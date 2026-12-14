@@ -1,7 +1,5 @@
 import { ensureMultiUserSchema, hashPin, jsonResponse, parseJsonBody } from '../../../shared/d1.js';
-
-const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
-const PIN_REGEX = /^\d{4,8}$/;
+import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation.js';
 
 const DEFAULT_WALLETS = [
   { name: 'Bank Utama', type: 'BANK' },
@@ -28,8 +26,9 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  if (!PIN_REGEX.test(pin)) {
-    return jsonResponse({ error: 'PIN harus berupa 4-8 digit angka.' }, 400);
+  const pinCheck = validatePinStrength(pin);
+  if (!pinCheck.valid) {
+    return jsonResponse({ error: pinCheck.error }, 400);
   }
 
   const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';

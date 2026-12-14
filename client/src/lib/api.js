@@ -81,6 +81,18 @@ export async function registerAccount({ username, pin, inviteCode }) {
   return createdUsername;
 }
 
+export async function resetUserPin({ username, inviteCode, newPin }) {
+  const normalizedUser = (username || '').trim();
+  return request('/api/auth/reset-pin', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: normalizedUser,
+      inviteCode,
+      newPin,
+    }),
+  });
+}
+
 export function fetchWallets() {
   return request('/api/wallets');
 }

@@ -1,6 +1,6 @@
 import { ensureMultiUserSchema, hashPin, jsonResponse } from '../../shared/d1.js';
 
-const PUBLIC_API_PATHS = new Set(['/api/health', '/api/auth/register']);
+const PUBLIC_API_PATHS = new Set(['/api/health', '/api/auth/register', '/api/auth/reset-pin']);
 
 export async function onRequest(context) {
   try {
