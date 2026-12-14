@@ -45,7 +45,7 @@ export async function onRequest(context) {
 
       const pinHash = await hashPin(pin);
       const user = await context.env.DB.prepare(
-        'SELECT id, username, pin_hash FROM users WHERE username = ?'
+        'SELECT id, username, pin_hash, avatar_url FROM users WHERE username = ?'
       )
         .bind(username)
         .first();
@@ -72,6 +72,7 @@ export async function onRequest(context) {
         id: user.id,
         username: user.username,
         isOwner: user.id === 'niko',
+        avatarUrl: user.avatar_url || null,
       };
     }
 

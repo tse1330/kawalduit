@@ -95,6 +95,12 @@ export async function ensureMultiUserSchema(db, env) {
       // Column already exists
     }
 
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
     await db
       .prepare(`
         CREATE TABLE IF NOT EXISTS auth_attempts (

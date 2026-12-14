@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
@@ -13,6 +13,7 @@ import BudgetSection from './components/BudgetSection';
 import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
+import AvatarModal from './components/AvatarModal';
 import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
   clearAuthSession,
@@ -29,7 +30,7 @@ import {
   updateTransaction,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
-import { getCurrentMonth } from './lib/format';
+import { formatMonthLabel, getCurrentMonth, shiftMonth } from './lib/format';
 import {
   applyThemeToDocument,
   getStoredTheme,
@@ -80,7 +81,9 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -112,6 +115,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       setWallets(walletsRes.wallets);
       setSummary(summaryRes);
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
+      setAvatarUrl(summaryRes?.user?.avatarUrl || null);
       setBudgets(budgetsRes.budgets || []);
       setErrorMsg('');
     } catch (err) {
@@ -228,24 +232,22 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
       <Header
-        month={month}
-        onMonthChange={setMonth}
-        onExportCsv={handleExportCsv}
-        exporting={exporting}
         onLock={onLock}
         theme={theme}
         onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
+        avatarUrl={avatarUrl}
         isOwner={isOwner}
         onOpenAdmin={() => setAdminModalOpen(true)}
+        onOpenAvatarModal={() => setAvatarModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
         <div className="rpg-window-frame">
-          {/* Decorative Console / Status Top Bar on Desktop (>= 1024px) */}
-          <div className="kd-surface-alt hidden items-center justify-between border-b-[length:var(--kd-border-w)] border-[color:var(--kd-border)] px-5 py-2.5 lg:flex">
-            <div className="flex items-center gap-3">
+          {/* Status & Period Bar */}
+          <div className="kd-surface-alt flex flex-wrap items-center justify-between gap-2 border-b-[length:var(--kd-border-w)] border-[color:var(--kd-border)] px-4 py-2.5 sm:px-5">
+            <div className="hidden items-center gap-3 lg:flex">
               <div className="flex items-center gap-1.5" aria-hidden="true">
                 <span
                   className={`h-3.5 w-3.5 border border-black/50 ${
@@ -276,12 +278,40 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               </span>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-xs font-bold opacity-85">
+            <div className="flex w-full items-center justify-between gap-3 font-mono text-xs font-bold lg:w-auto lg:justify-end">
               <span className="pixel-badge kd-accent-btn inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px]">
                 <span className="h-2 w-2 animate-pulse bg-current" />
                 ONLINE
               </span>
-              <span>PERIODE: {month}</span>
+
+              <div className="pixel-card-sm kd-surface flex items-center p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMonth(shiftMonth(month, -1))}
+                  aria-label="Bulan sebelumnya"
+                  className="p-1 transition hover:opacity-75"
+                >
+                  <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
+                </button>
+                <label className="relative flex cursor-pointer items-center px-2 font-mono text-xs font-bold sm:px-2.5">
+                  <span>{formatMonthLabel(month)}</span>
+                  <input
+                    type="month"
+                    value={month}
+                    onChange={(e) => e.target.value && setMonth(e.target.value)}
+                    aria-label="Pilih bulan dan tahun"
+                    className="absolute inset-0 cursor-pointer opacity-0"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setMonth(shiftMonth(month, 1))}
+                  aria-label="Bulan berikutnya"
+                  className="p-1 transition hover:opacity-75"
+                >
+                  <ChevronRight className="h-4 w-4 stroke-[2.5]" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -410,6 +440,14 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       />
 
       <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
+
+      <AvatarModal
+        isOpen={avatarModalOpen}
+        onClose={() => setAvatarModalOpen(false)}
+        username={username}
+        currentAvatarUrl={avatarUrl}
+        onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+      />
     </div>
   );
 }

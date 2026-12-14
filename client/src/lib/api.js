@@ -112,6 +112,13 @@ export function adminResetUserPin(userId) {
   });
 }
 
+export function updateAvatar(avatarUrl) {
+  return request('/api/user/avatar', {
+    method: 'POST',
+    body: JSON.stringify({ avatarUrl }),
+  });
+}
+
 export function fetchWallets() {
   return request('/api/wallets');
 }

@@ -1,0 +1,352 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { updateAvatar } from '../lib/api';
+
+const PRESET_SPECS = [
+  {
+    id: 'gold-crown',
+    label: 'Gold',
+    bg: '#18181b',
+    fg: '#d4af37',
+    accent: '#fef08a',
+    pattern: [
+      '00000000',
+      '01011010',
+      '01111110',
+      '01211210',
+      '01111110',
+      '01111110',
+      '00000000',
+      '00000000',
+    ],
+  },
+  {
+    id: 'cyber-bot',
+    label: 'Cyber',
+    bg: '#0f172a',
+    fg: '#22d3ee',
+    accent: '#f472b6',
+    pattern: [
+      '00011000',
+      '00111100',
+      '01111110',
+      '01211210',
+      '01111110',
+      '01122110',
+      '00111100',
+      '00000000',
+    ],
+  },
+  {
+    id: 'emerald-slime',
+    label: 'Slime',
+    bg: '#064e3b',
+    fg: '#34d399',
+    accent: '#ecfdf5',
+    pattern: [
+      '00000000',
+      '00111100',
+      '01111110',
+      '01211210',
+      '01111110',
+      '01111110',
+      '00111100',
+      '00000000',
+    ],
+  },
+  {
+    id: 'crimson-oni',
+    label: 'Oni',
+    bg: '#1f0909',
+    fg: '#ef4444',
+    accent: '#fde047',
+    pattern: [
+      '01000010',
+      '01111110',
+      '01111110',
+      '01211210',
+      '01111110',
+      '01222210',
+      '00111100',
+      '00000000',
+    ],
+  },
+  {
+    id: 'retro-coin',
+    label: 'Coin',
+    bg: '#1e1b4b',
+    fg: '#facc15',
+    accent: '#fef9c3',
+    pattern: [
+      '00111100',
+      '01122110',
+      '01211210',
+      '01211210',
+      '01211210',
+      '01122110',
+      '00111100',
+      '00000000',
+    ],
+  },
+  {
+    id: 'paper-cat',
+    label: 'Cat',
+    bg: '#fef3c7',
+    fg: '#1f2937',
+    accent: '#f43f5e',
+    pattern: [
+      '01000010',
+      '01100110',
+      '01111110',
+      '01211210',
+      '01122110',
+      '00111100',
+      '00000000',
+      '00000000',
+    ],
+  },
+];
+
+function renderPresetDataUrl(spec) {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.fillStyle = spec.bg;
+  ctx.fillRect(0, 0, 64, 64);
+
+  const cell = 8;
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const ch = spec.pattern[y][x];
+      if (ch === '0') continue;
+      ctx.fillStyle = ch === '2' ? spec.accent : spec.fg;
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  }
+  return canvas.toDataURL('image/png');
+}
+
+function cropAndCompressImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      try {
+        const size = Math.min(img.width, img.height);
+        const sx = Math.floor((img.width - size) / 2);
+        const sy = Math.floor((img.height - size) / 2);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas tidak didukung browser.'));
+          return;
+        }
+
+        ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve(dataUrl);
+      } catch (err) {
+        reject(err);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Gagal membaca file gambar.'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
+export default function AvatarModal({ isOpen, onClose, username, currentAvatarUrl, onSaved }) {
+  const [draftAvatar, setDraftAvatar] = useState(currentAvatarUrl || null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
+
+  const presets = useMemo(
+    () =>
+      PRESET_SPECS.map((spec) => ({
+        ...spec,
+        dataUrl: renderPresetDataUrl(spec),
+      })),
+    []
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      setDraftAvatar(currentAvatarUrl || null);
+      setError('');
+    }
+  }, [isOpen, currentAvatarUrl]);
+
+  if (!isOpen) return null;
+
+  async function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError('');
+    try {
+      const compressed = await cropAndCompressImage(file);
+      if (compressed.length > 40000) {
+        setError('Ukuran gambar setelah kompresi masih terlalu besar.');
+        return;
+      }
+      setDraftAvatar(compressed);
+    } catch (err) {
+      setError(err.message || 'Gagal memproses gambar.');
+    }
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    setError('');
+    try {
+      const res = await updateAvatar(draftAvatar);
+      onSaved(res.avatarUrl ?? null);
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Gagal menyimpan avatar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Profil dan Avatar"
+    >
+      <div className="pixel-card kd-surface relative max-h-[90vh] w-full max-w-md overflow-y-auto p-5 sm:p-6">
+        <div className="flex items-center justify-between border-b border-current/15 pb-3">
+          <div>
+            <h2 className="font-pixel text-xs uppercase sm:text-sm">Profil &amp; Avatar</h2>
+            {username && (
+              <p className="mt-1 font-mono text-xs font-bold opacity-75">@{username}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal avatar"
+            className="pixel-btn-sm kd-surface-alt p-1.5"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-5 flex flex-col items-center gap-3">
+          <div className="pixel-badge kd-accent-btn flex h-24 w-24 items-center justify-center overflow-hidden">
+            {draftAvatar ? (
+              <img
+                src={draftAvatar}
+                alt="Preview avatar"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <Wallet className="h-10 w-10 stroke-[2.2]" />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 font-mono">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>Upload Foto</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDraftAvatar(null)}
+              className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset ke Ikon Bawaan</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 font-mono">
+          <div className="mb-2 text-xs font-bold uppercase opacity-80">
+            Pilih Preset Pixel
+          </div>
+          <div className="grid grid-cols-6 gap-2">
+            {presets.map((preset) => {
+              const isSelected = draftAvatar === preset.dataUrl;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setDraftAvatar(preset.dataUrl)}
+                  title={preset.label}
+                  className={`pixel-card-sm overflow-hidden p-0.5 transition ${
+                    isSelected ? 'ring-2 ring-current ring-offset-1' : 'opacity-85 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={preset.dataUrl}
+                    alt={preset.label}
+                    className="aspect-square w-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 border-2 border-black/50 bg-rose-600 px-3 py-2 text-center font-mono text-xs font-bold text-white"
+          >
+            {error}
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-end gap-2 font-mono">
+          <button
+            type="button"
+            onClick={onClose}
+            className="pixel-btn-sm kd-surface-alt px-3.5 py-2 text-xs font-bold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSave}
+            className="pixel-btn kd-accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{saving ? 'Menyimpan...' : 'Simpan Avatar'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
