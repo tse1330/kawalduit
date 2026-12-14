@@ -1,5 +1,5 @@
 export const THEME_STORAGE_KEY = 'kawalduit_theme';
-export const DEFAULT_THEME = '8bit-dark';
+export const DEFAULT_THEME = 'solarpaper';
 
 export const THEMES = [
   {
