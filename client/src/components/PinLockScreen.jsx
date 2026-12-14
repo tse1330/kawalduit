@@ -245,19 +245,13 @@ export default function PinLockScreen({ onUnlock }) {
         style={{ boxShadow: '6px 6px 0 var(--kd-accent)' }}
       >
         {/* Terminal Top Bar */}
-        <div className="kd-surface-alt flex items-center justify-between border-b-2 border-black/40 px-3.5 py-2 font-mono text-[10px] font-bold">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1" aria-hidden="true">
-              <span className="inline-block h-2 w-2 bg-rose-500" />
-              <span className="inline-block h-2 w-2 bg-amber-400" />
-              <span className="inline-block h-2 w-2 bg-emerald-400" />
-            </div>
-            <span className="tracking-wider opacity-85">VAULT.OS // AUTH GATE</span>
+        <div className="kd-surface-alt flex items-center gap-2 border-b-2 border-black/40 px-3.5 py-2 font-mono text-[10px] font-bold">
+          <div className="flex items-center gap-1" aria-hidden="true">
+            <span className="inline-block h-2 w-2 bg-rose-500" />
+            <span className="inline-block h-2 w-2 bg-amber-400" />
+            <span className="inline-block h-2 w-2 bg-emerald-400" />
           </div>
-          <div className="flex items-center gap-1.5 text-emerald-400">
-            <span className="inline-block h-1.5 w-1.5 animate-pulse bg-emerald-400" />
-            <span>D1 SECURE</span>
-          </div>
+          <span className="tracking-wider opacity-85">AUTH GATE</span>
         </div>
 
         <div className="p-6 sm:p-8">
@@ -487,11 +481,6 @@ export default function PinLockScreen({ onUnlock }) {
             </div>
           )}
         </form>
-        </div>
-
-        {/* Footer Strip */}
-        <div className="kd-surface-alt border-t-2 border-black/40 px-3.5 py-2 text-center font-mono text-[9px] font-bold tracking-widest opacity-70">
-          END-TO-END D1 VAULT • ANTI BRUTE-FORCE
         </div>
       </div>
     </div>
