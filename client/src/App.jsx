@@ -29,6 +29,12 @@ import {
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
 import { getCurrentMonth } from './lib/format';
+import {
+  applyThemeToDocument,
+  getStoredTheme,
+  getThemeMeta,
+  saveTheme,
+} from './lib/themes';
 
 const INITIAL_FILTERS = {
   type: '',
@@ -37,18 +43,9 @@ const INITIAL_FILTERS = {
   search: '',
 };
 
-const THEME_STORAGE_KEY = 'kawalduit_theme';
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
 const AUTO_LOCK_SECONDS = 30;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
-
-function getInitialTheme() {
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
 
 function getInitialHideBalance() {
   try {
@@ -58,16 +55,7 @@ function getInitialHideBalance() {
   }
 }
 
-function applyThemeToDocument(theme) {
-  const isDark = theme === 'dark';
-  document.documentElement.classList.toggle('dark', isDark);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute('content', isDark ? '#0B0D14' : '#F3EFE6');
-  }
-}
-
-function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
+function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -212,22 +200,28 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
     setFilters((prev) => ({ ...prev, ...patch }));
   }
 
-  return (
-    <div className="relative min-h-screen pb-24 text-[#111827] dark:text-zinc-100">
-      {/* Light mode pixel sky accents in background corners */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-75 dark:hidden"
-        aria-hidden="true"
-      >
-        <PixelCloudSvg className="absolute left-6 top-20 h-10 w-24 opacity-80" />
-        <PixelCloudSvg className="absolute right-10 top-28 h-12 w-28 opacity-75" />
-        <PixelStarSvg className="absolute left-14 top-44 h-5 w-5 opacity-80" />
-        <PixelStarSvg className="absolute right-20 bottom-20 h-6 w-6 opacity-75" />
-        <PixelCloudSvg className="absolute bottom-14 left-10 h-10 w-24 opacity-65" />
-      </div>
+  const activeTheme = getThemeMeta(theme);
 
-      {/* Dark mode subtle CRT scanline overlay */}
+  return (
+    <div className="relative min-h-screen pb-24">
+      {/* 8-Bit Paper Light sky accents in background corners */}
+      {theme === '8bit-light' && (
+        <div
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-75"
+          aria-hidden="true"
+        >
+          <PixelCloudSvg className="absolute left-6 top-20 h-10 w-24 opacity-80" />
+          <PixelCloudSvg className="absolute right-10 top-28 h-12 w-28 opacity-75" />
+          <PixelStarSvg className="absolute left-14 top-44 h-5 w-5 opacity-80" />
+          <PixelStarSvg className="absolute bottom-20 right-20 h-6 w-6 opacity-75" />
+          <PixelCloudSvg className="absolute bottom-14 left-10 h-10 w-24 opacity-65" />
+        </div>
+      )}
+
+      {/* Subtle CRT scanline overlay (8-Bit Dark & Cyberpunk) */}
       <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+      {/* Radikal Gore crimson vignette overlay */}
+      <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
       <Header
         month={month}
@@ -236,28 +230,48 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
         exporting={exporting}
         onLock={onLock}
         theme={theme}
-        onToggleTheme={onToggleTheme}
+        onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
-        <div className="rpg-window-frame lg:bg-[#FFFDF8]/80 lg:dark:bg-[#10131D]/90">
-          {/* Decorative Console / RPG Window Top Bar on Desktop (>= 1024px) */}
-          <div className="hidden items-center justify-between border-b-[3px] border-[#111827] bg-[#EAE4D5] px-5 py-2.5 dark:border-[#FACC15] dark:bg-[#181D2C] lg:flex">
+        <div className="rpg-window-frame">
+          {/* Decorative Console / Status Top Bar on Desktop (>= 1024px) */}
+          <div className="kd-surface-alt hidden items-center justify-between border-b-[length:var(--kd-border-w)] border-[color:var(--kd-border)] px-5 py-2.5 lg:flex">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-3.5 w-3.5 border-2 border-[#111827] bg-rose-400" />
-                <span className="h-3.5 w-3.5 border-2 border-[#111827] bg-amber-300" />
-                <span className="h-3.5 w-3.5 border-2 border-[#111827] bg-emerald-400" />
+                <span
+                  className={`h-3.5 w-3.5 border border-black/50 ${
+                    theme === 'noir-gold' ? 'rounded-full bg-[#D4AF37]' : 'bg-rose-500'
+                  }`}
+                />
+                <span
+                  className={`h-3.5 w-3.5 border border-black/50 ${
+                    theme === 'noir-gold'
+                      ? 'rounded-full bg-zinc-500'
+                      : theme === 'gore-brutal'
+                        ? 'bg-red-800'
+                        : 'bg-amber-300'
+                  }`}
+                />
+                <span
+                  className={`h-3.5 w-3.5 border border-black/50 ${
+                    theme === 'noir-gold'
+                      ? 'rounded-full bg-zinc-700'
+                      : theme === 'gore-brutal'
+                        ? 'bg-zinc-800'
+                        : 'bg-emerald-400'
+                  }`}
+                />
               </div>
-              <span className="font-pixel text-[10px] tracking-wider text-[#111827] dark:text-[#FACC15]">
-                MODE: 8-BIT // D1 SYNCED
+              <span className="kd-heading-accent font-pixel text-[10px] tracking-wider">
+                {activeTheme.modeLabel}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-xs font-bold text-slate-700 dark:text-zinc-300">
-              <span className="inline-flex items-center gap-1.5 border-2 border-[#111827] bg-emerald-300 px-2 py-0.5 text-[10px] text-[#111827]">
-                <span className="h-2 w-2 animate-pulse bg-[#111827]" />
+            <div className="flex items-center gap-3 font-mono text-xs font-bold opacity-85">
+              <span className="pixel-badge kd-accent-btn inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px]">
+                <span className="h-2 w-2 animate-pulse bg-current" />
                 ONLINE
               </span>
               <span>PERIODE: {month}</span>
@@ -266,7 +280,7 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
 
           <main className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
             {errorMsg && (
-              <div className="pixel-card-sm bg-rose-300 px-4 py-3 font-mono text-xs font-bold text-[#111827]">
+              <div className="pixel-card-sm bg-rose-600 px-4 py-3 font-mono text-xs font-bold text-white">
                 {errorMsg}
               </div>
             )}
@@ -278,6 +292,7 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
               onToggleHideBalance={handleToggleHideBalance}
               walletsCount={wallets.length}
               budgets={budgets}
+              theme={theme}
               onQuickAddTx={() => {
                 setEditingTx(null);
                 setTxModalOpen(true);
@@ -293,6 +308,7 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
               wallets={wallets}
               selectedWalletId={filters.wallet_id}
               hideBalance={hideBalance}
+              theme={theme}
               onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
               onAddWallet={() => setWalletModalOpen(true)}
               onOpenTransfer={() => setTransferModalOpen(true)}
@@ -304,6 +320,7 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
               budgets={budgets}
               expenseByCategory={summary?.expenseByCategory}
               loading={loadingDashboard}
+              theme={theme}
               onAddBudget={() => {
                 setEditingBudget(null);
                 setBudgetModalOpen(true);
@@ -344,7 +361,7 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
           setTxModalOpen(true);
         }}
         aria-label="Tambah transaksi baru"
-        className="pixel-btn fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 text-[#111827] sm:bottom-8 sm:right-8"
+        className="pixel-btn kd-accent-btn fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center sm:bottom-8 sm:right-8"
       >
         <Plus className="h-7 w-7 stroke-[3]" />
       </button>
@@ -390,17 +407,13 @@ function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
 
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [theme, setTheme] = useState(getInitialTheme);
+  const [theme, setTheme] = useState(getStoredTheme);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_SECONDS * 1000);
 
   useEffect(() => {
-    applyThemeToDocument(theme);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage errors
-    }
+    const normalized = applyThemeToDocument(theme);
+    saveTheme(normalized);
   }, [theme]);
 
   useEffect(() => {
@@ -451,8 +464,8 @@ export default function App() {
     };
   }, [isUnlocked, handleLock]);
 
-  function handleToggleTheme() {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  function handleSelectTheme(nextTheme) {
+    setTheme(saveTheme(nextTheme));
   }
 
   if (!isUnlocked) {
@@ -463,7 +476,7 @@ export default function App() {
     <Dashboard
       onLock={handleLock}
       theme={theme}
-      onToggleTheme={handleToggleTheme}
+      onSelectTheme={handleSelectTheme}
       idleSecondsLeft={idleSecondsLeft}
     />
   );

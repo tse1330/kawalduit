@@ -15,9 +15,9 @@ export default {
         },
       },
       fontFamily: {
-        pixel: ['"Press Start 2P"', 'monospace'],
-        mono: ['"Space Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-        sans: ['"Space Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        pixel: ['var(--kd-heading-font)', 'monospace'],
+        mono: ['var(--kd-body-font)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         sheetUp: {

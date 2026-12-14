@@ -98,24 +98,22 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
         role="dialog"
         aria-modal="true"
         aria-label="Transfer Antar Dompet"
-        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-lg overflow-y-auto bg-white p-5 text-[#111827] dark:bg-[#18181B] dark:text-zinc-100 sm:animate-none sm:p-6"
+        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:animate-none sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 bg-[#111827]/30 dark:bg-[#FACC15]/40 sm:hidden" />
+        <div className="mx-auto mb-3 h-1.5 w-12 bg-current opacity-25 sm:hidden" />
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="pixel-badge flex h-8 w-8 items-center justify-center bg-gradient-to-br from-cyan-300 to-sky-400 text-[#111827]">
+            <div className="pixel-badge kd-transfer-btn flex h-8 w-8 items-center justify-center">
               <ArrowLeftRight className="h-4 w-4 stroke-[2.5]" />
             </div>
-            <h3 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
-              Transfer Saldo
-            </h3>
+            <h3 className="kd-heading-accent font-pixel text-xs uppercase">Transfer Saldo</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal transfer"
-            className="pixel-btn-sm bg-slate-100 p-1.5 text-[#111827] dark:bg-zinc-800 dark:text-zinc-100"
+            className="pixel-btn-sm kd-surface-alt p-1.5"
           >
             <X className="h-4 w-4 stroke-[2.5]" />
           </button>
@@ -123,17 +121,17 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4 font-mono">
           {wallets.length < 2 ? (
-            <div className="border-[3px] border-[#111827] bg-amber-100 p-3 text-xs font-bold text-[#111827] dark:border-[#FACC15] dark:bg-amber-950/40 dark:text-amber-200">
+            <div className="kd-surface-alt border-2 border-current/30 p-3 text-xs font-bold">
               Tambahkan minimal 2 dompet terlebih dahulu untuk melakukan transfer antar dompet.
             </div>
           ) : (
             <>
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                <label className="mb-1.5 block text-xs font-bold uppercase opacity-80">
                   Nominal Transfer
                 </label>
-                <div className="pixel-input flex items-center bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F0F11]">
-                  <span className="mr-2 font-pixel text-xs text-slate-500 dark:text-zinc-400">Rp</span>
+                <div className="pixel-input kd-surface-alt flex items-center px-3.5 py-2.5">
+                  <span className="mr-2 font-pixel text-xs opacity-60">Rp</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -141,20 +139,20 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                     value={amountText}
                     onChange={(e) => setAmountText(formatThousandInput(e.target.value))}
                     placeholder="0"
-                    className="w-full bg-transparent font-pixel text-lg tabular-nums text-[#111827] placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-700"
+                    className="w-full bg-transparent font-pixel text-lg tabular-nums placeholder:opacity-40 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                  <label className="mb-1.5 block text-xs font-bold uppercase opacity-80">
                     Dari Dompet
                   </label>
                   <select
                     value={walletId}
                     onChange={(e) => setWalletId(e.target.value)}
-                    className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
+                    className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-bold focus:outline-none"
                   >
                     {wallets.map((w) => (
                       <option key={w.id} value={String(w.id)}>
@@ -169,19 +167,19 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                   onClick={handleSwap}
                   title="Tukar dompet asal & tujuan"
                   aria-label="Tukar dompet asal dan tujuan"
-                  className="pixel-btn-sm mx-auto flex h-10 w-10 items-center justify-center bg-amber-300 text-[#111827] dark:bg-[#FACC15]"
+                  className="pixel-btn-sm kd-accent-btn mx-auto flex h-10 w-10 items-center justify-center"
                 >
                   <ArrowUpDown className="h-4 w-4 stroke-[2.5] sm:rotate-90" />
                 </button>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                  <label className="mb-1.5 block text-xs font-bold uppercase opacity-80">
                     Ke Dompet
                   </label>
                   <select
                     value={toWalletId}
                     onChange={(e) => setToWalletId(e.target.value)}
-                    className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
+                    className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-bold focus:outline-none"
                   >
                     {wallets.map((w) => (
                       <option key={w.id} value={String(w.id)}>
@@ -194,7 +192,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                  <label className="mb-1.5 block text-xs font-bold uppercase opacity-80">
                     Tanggal & Waktu
                   </label>
                   <input
@@ -202,12 +200,12 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     required
-                    className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
+                    className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-bold focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                  <label className="mb-1.5 block text-xs font-bold uppercase opacity-80">
                     Catatan (opsional)
                   </label>
                   <input
@@ -216,17 +214,17 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Misal: Top-up QRIS"
                     maxLength={120}
-                    className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                    className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm placeholder:opacity-50 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <p className="border-2 border-[#111827]/25 bg-cyan-50 px-3 py-2 text-[11px] font-bold text-slate-700 dark:border-cyan-500/40 dark:bg-cyan-950/30 dark:text-cyan-200">
+              <p className="kd-surface-alt border border-current/25 px-3 py-2 text-[11px] font-bold opacity-85">
                 Kategori otomatis: <span className="underline">Transfer</span> (tidak dihitung ke total Pemasukan, Pengeluaran, maupun grafik Kategori).
               </p>
 
               {error && (
-                <div className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-xs font-bold text-[#111827]">
+                <div className="border-2 border-black/40 bg-rose-600 px-3 py-2 text-xs font-bold text-white">
                   {error}
                 </div>
               )}
@@ -234,7 +232,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
               <button
                 type="submit"
                 disabled={submitting}
-                className="pixel-btn w-full bg-gradient-to-r from-cyan-300 to-sky-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:opacity-50"
+                className="pixel-btn kd-transfer-btn w-full py-3 font-pixel text-xs uppercase disabled:opacity-50"
               >
                 {submitting ? 'Memproses...' : 'Kirim Transfer'}
               </button>

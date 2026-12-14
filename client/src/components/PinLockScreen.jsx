@@ -34,17 +34,20 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 text-[#111827] dark:text-zinc-100">
-      <div className="pixel-card w-full max-w-sm bg-white p-6 dark:bg-[#18181B] sm:p-8">
+    <div className="relative flex min-h-screen items-center justify-center px-4">
+      <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+      <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+
+      <div className="pixel-card kd-surface relative z-10 w-full max-w-sm p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="pixel-badge flex h-14 w-14 items-center justify-center bg-gradient-to-br from-amber-300 to-orange-400 text-[#111827]">
+          <div className="pixel-badge kd-accent-btn flex h-14 w-14 items-center justify-center">
             <Lock className="h-6 w-6 stroke-[2.5]" />
           </div>
 
-          <h1 className="mt-5 font-pixel text-base tracking-tight text-[#111827] dark:text-[#FACC15]">
-            KAWAL<span className="text-orange-600 dark:text-amber-200">DUIT</span>
+          <h1 className="kd-heading-accent mt-5 font-pixel text-base tracking-tight">
+            KAWALDUIT
           </h1>
-          <p className="mt-2 font-mono text-xs font-bold text-slate-600 dark:text-zinc-400">
+          <p className="mt-2 font-mono text-xs font-bold opacity-75">
             Masukkan PIN angka untuk membuka dashboard
           </p>
         </div>
@@ -53,7 +56,7 @@ export default function PinLockScreen({ onUnlock }) {
           <div>
             <label
               htmlFor="app-pin-input"
-              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+              className="mb-1.5 block text-xs font-bold uppercase opacity-80"
             >
               PIN Akses
             </label>
@@ -69,13 +72,13 @@ export default function PinLockScreen({ onUnlock }) {
                 onChange={handlePinChange}
                 placeholder="••••••"
                 aria-label="PIN Akses"
-                className="pixel-input w-full bg-slate-50 px-11 py-3 text-center text-lg font-bold tracking-[0.35em] tabular-nums text-[#111827] placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                className="pixel-input kd-surface-alt w-full px-11 py-3 text-center text-lg font-bold tracking-[0.35em] tabular-nums placeholder:tracking-[0.35em] placeholder:opacity-45 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPin((prev) => !prev)}
                 aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-                className="absolute right-3 z-10 p-1.5 text-slate-500 transition hover:text-[#111827] dark:text-zinc-400 dark:hover:text-zinc-100"
+                className="absolute right-3 z-10 p-1.5 opacity-65 transition hover:opacity-100"
               >
                 {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -85,7 +88,7 @@ export default function PinLockScreen({ onUnlock }) {
           {error && (
             <div
               role="alert"
-              className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-center text-xs font-bold text-[#111827]"
+              className="border-2 border-black/50 bg-rose-600 px-3 py-2 text-center text-xs font-bold text-white"
             >
               {error}
             </div>
@@ -94,7 +97,7 @@ export default function PinLockScreen({ onUnlock }) {
           <button
             type="submit"
             disabled={submitting || !pin}
-            className="pixel-btn flex w-full items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:cursor-not-allowed disabled:opacity-50"
+            className="pixel-btn kd-accent-btn flex w-full items-center justify-center gap-2 py-3 font-pixel text-xs uppercase disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4 stroke-[2.5]" />
             <span>{submitting ? 'Memverifikasi...' : 'Buka Dashboard'}</span>

@@ -85,19 +85,19 @@ export default function BudgetModal({
         role="dialog"
         aria-modal="true"
         aria-label={editingBudget ? 'Edit Budget Kategori' : 'Atur Budget Kategori'}
-        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-md overflow-y-auto bg-white p-5 text-[#111827] dark:bg-[#18181B] dark:text-zinc-100 sm:animate-none sm:p-6"
+        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:animate-none sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 bg-[#111827]/30 dark:bg-[#FACC15]/40 sm:hidden" />
+        <div className="mx-auto mb-3 h-1.5 w-12 bg-current opacity-25 sm:hidden" />
 
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
+          <h3 className="kd-heading-accent font-pixel text-xs uppercase">
             {editingBudget ? 'Edit Budget' : 'Atur Budget'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal budget"
-            className="pixel-btn-sm bg-slate-100 p-1.5 text-[#111827] dark:bg-zinc-800 dark:text-zinc-100"
+            className="pixel-btn-sm kd-surface-alt p-1.5"
           >
             <X className="h-4 w-4 stroke-[2.5]" />
           </button>
@@ -107,7 +107,7 @@ export default function BudgetModal({
           <div>
             <label
               htmlFor="budget-category"
-              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+              className="mb-1.5 block text-xs font-bold uppercase opacity-80"
             >
               Kategori Pengeluaran
             </label>
@@ -116,7 +116,7 @@ export default function BudgetModal({
               value={category}
               disabled={Boolean(editingBudget)}
               onChange={(e) => setCategory(e.target.value)}
-              className="pixel-input w-full bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-[#111827] focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 dark:bg-[#0F0F11] dark:text-zinc-100"
+              className="pixel-input kd-surface-alt w-full px-3.5 py-2.5 text-sm font-bold focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
             >
               {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
@@ -129,12 +129,12 @@ export default function BudgetModal({
           <div>
             <label
               htmlFor="budget-limit"
-              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+              className="mb-1.5 block text-xs font-bold uppercase opacity-80"
             >
               Batas Maksimal Bulanan
             </label>
-            <div className="pixel-input flex items-center bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F0F11]">
-              <span className="mr-2 font-pixel text-xs text-slate-500 dark:text-zinc-400">Rp</span>
+            <div className="pixel-input kd-surface-alt flex items-center px-3.5 py-2.5">
+              <span className="mr-2 font-pixel text-xs opacity-60">Rp</span>
               <input
                 id="budget-limit"
                 type="text"
@@ -143,13 +143,13 @@ export default function BudgetModal({
                 value={limitText}
                 onChange={(e) => setLimitText(formatThousandInput(e.target.value))}
                 placeholder="1.500.000"
-                className="w-full bg-transparent font-pixel text-base tabular-nums text-[#111827] placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-700"
+                className="w-full bg-transparent font-pixel text-base tabular-nums placeholder:opacity-40 focus:outline-none"
               />
             </div>
           </div>
 
           {error && (
-            <div className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-xs font-bold text-[#111827]">
+            <div className="border-2 border-black/40 bg-rose-600 px-3 py-2 text-xs font-bold text-white">
               {error}
             </div>
           )}
@@ -157,7 +157,7 @@ export default function BudgetModal({
           <button
             type="submit"
             disabled={submitting}
-            className="pixel-btn w-full bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:opacity-50"
+            className="pixel-btn kd-accent-btn w-full py-3 font-pixel text-xs uppercase disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : 'Simpan Budget'}
           </button>

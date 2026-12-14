@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
       rel="stylesheet"
     />
     <link
@@ -23,11 +23,21 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('kawalduit_theme');
-          var isLight = saved === 'light';
-          document.documentElement.classList.toggle('dark', !isLight);
+          var raw = localStorage.getItem('kawalduit_theme');
+          var theme = raw === 'light' ? '8bit-light' : raw === 'dark' ? '8bit-dark' : raw;
+          var colors = {
+            '8bit-dark': '#0B0D14',
+            '8bit-light': '#F3EFE6',
+            'gore-brutal': '#070506',
+            'cyber-neon': '#090414',
+            'noir-gold': '#0F0F11',
+          };
+          if (!colors[theme]) theme = '8bit-dark';
+          var isDark = theme !== '8bit-light';
+          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.classList.toggle('dark', isDark);
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isLight ? '#F3EFE6' : '#0B0D14');
+          if (meta) meta.setAttribute('content', colors[theme]);
         } catch (e) {}
       })();
     </script>

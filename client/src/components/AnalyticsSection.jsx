@@ -15,13 +15,71 @@ import {
 import { CATEGORY_COLORS } from '../lib/constants';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
 
+const CHART_PALETTES = {
+  '8bit-light': {
+    sliceStroke: '#111827',
+    tick: '#334155',
+    grid: '#CBD5E1',
+    cursor: '#E2E8F0',
+    incomeBar: '#10B981',
+    expenseBar: '#F43F5E',
+    barStroke: '#111827',
+    barStrokeWidth: 2,
+    barRadius: [0, 0, 0, 0],
+  },
+  '8bit-dark': {
+    sliceStroke: '#0B0D14',
+    tick: '#94A3B8',
+    grid: '#27272A',
+    cursor: '#1E293B',
+    incomeBar: '#10B981',
+    expenseBar: '#F43F5E',
+    barStroke: '#0B0D14',
+    barStrokeWidth: 2,
+    barRadius: [0, 0, 0, 0],
+  },
+  'gore-brutal': {
+    sliceStroke: '#070506',
+    tick: '#FCA5A5',
+    grid: '#450A0A',
+    cursor: '#450A0A',
+    incomeBar: '#16A34A',
+    expenseBar: '#DC2626',
+    barStroke: '#070506',
+    barStrokeWidth: 2,
+    barRadius: [0, 0, 0, 0],
+  },
+  'cyber-neon': {
+    sliceStroke: '#090414',
+    tick: '#67E8F9',
+    grid: '#3B0764',
+    cursor: '#3B0764',
+    incomeBar: '#06B6D4',
+    expenseBar: '#EC4899',
+    barStroke: '#090414',
+    barStrokeWidth: 2,
+    barRadius: [0, 0, 0, 0],
+  },
+  'noir-gold': {
+    sliceStroke: '#18181B',
+    tick: '#71717A',
+    grid: '#27272A',
+    cursor: '#27272A',
+    incomeBar: '#10B981',
+    expenseBar: '#F43F5E',
+    barStroke: 'none',
+    barStrokeWidth: 0,
+    barRadius: [4, 4, 0, 0],
+  },
+};
+
 function DonutTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const item = payload[0].payload;
   return (
-    <div className="pixel-card-sm bg-white px-3 py-2 font-mono text-xs text-[#111827] dark:bg-[#18181B] dark:text-zinc-100">
+    <div className="pixel-card-sm kd-surface px-3 py-2 font-mono text-xs">
       <p className="font-bold">{item.category}</p>
-      <p className="mt-0.5 tabular-nums">
+      <p className="mt-0.5 tabular-nums opacity-85">
         {formatRupiah(item.total)} ({item.percentage}%)
       </p>
     </div>
@@ -34,12 +92,12 @@ function CashflowTooltip({ active, payload, label }) {
   const expense = payload.find((p) => p.dataKey === 'expense')?.value ?? 0;
 
   return (
-    <div className="pixel-card-sm bg-white px-3 py-2 font-mono text-xs text-[#111827] dark:bg-[#18181B] dark:text-zinc-100">
+    <div className="pixel-card-sm kd-surface px-3 py-2 font-mono text-xs">
       <p className="font-bold">{label}</p>
-      <p className="mt-1 font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+      <p className="mt-1 font-bold tabular-nums text-emerald-500">
         Masuk: {formatRupiah(income)}
       </p>
-      <p className="font-bold tabular-nums text-rose-600 dark:text-rose-400">
+      <p className="font-bold tabular-nums text-rose-500">
         Keluar: {formatRupiah(expense)}
       </p>
     </div>
@@ -63,9 +121,9 @@ function renderActiveSlice(props) {
   );
 }
 
-export default function AnalyticsSection({ summary, days, onDaysChange, theme }) {
+export default function AnalyticsSection({ summary, days, onDaysChange, theme = '8bit-dark' }) {
   const [activeIndex, setActiveIndex] = useState(null);
-  const isDark = theme === 'dark';
+  const palette = CHART_PALETTES[theme] || CHART_PALETTES['8bit-dark'];
 
   const categories = useMemo(
     () =>
@@ -78,30 +136,27 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
   const daily = summary?.dailyCashflow ?? [];
   const totalExpense = summary?.expense ?? 0;
   const activeItem = activeIndex !== null ? categories[activeIndex] : null;
-  const sliceStroke = isDark ? '#0F0F11' : '#111827';
-  const tickColor = isDark ? '#A1A1AA' : '#334155';
-  const gridColor = isDark ? '#27272A' : '#CBD5E1';
 
   return (
     <section aria-label="Analitik Arus Kas" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {/* 8-Bit Interactive Donut Chart */}
-      <div className="pixel-card bg-[#FFFDF8] p-4 dark:bg-[#141824] sm:p-5">
+      {/* Interactive Donut Chart */}
+      <div className="pixel-card kd-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
+            <h2 className="kd-heading-accent font-pixel text-xs uppercase">
               Pengeluaran per Kategori
             </h2>
-            <p className="mt-1 font-mono text-xs text-slate-600 dark:text-zinc-400">
+            <p className="mt-1 font-mono text-xs opacity-70">
               Ketuk / arahkan ke grafik untuk detail %
             </p>
           </div>
-          <span className="border-2 border-[#111827] bg-rose-300 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-[#111827] dark:border-[#FACC15]">
+          <span className="pixel-badge bg-rose-500/20 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-rose-400">
             {formatRupiah(totalExpense)}
           </span>
         </div>
 
         {categories.length === 0 ? (
-          <div className="mt-4 flex h-56 items-center justify-center border-2 border-dashed border-[#111827]/30 bg-slate-50 text-center font-mono text-xs text-slate-500 dark:border-zinc-700 dark:bg-[#0F0F11] dark:text-zinc-400">
+          <div className="kd-surface-alt mt-4 flex h-56 items-center justify-center border-2 border-dashed border-current/25 text-center font-mono text-xs opacity-70">
             Belum ada pengeluaran di bulan ini.
           </div>
         ) : (
@@ -118,8 +173,8 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
                     innerRadius={52}
                     outerRadius={80}
                     paddingAngle={3}
-                    stroke={sliceStroke}
-                    strokeWidth={3}
+                    stroke={palette.sliceStroke}
+                    strokeWidth={theme === 'noir-gold' ? 0 : 3}
                     activeIndex={activeIndex ?? undefined}
                     activeShape={renderActiveSlice}
                     onMouseEnter={(_, idx) => setActiveIndex(idx)}
@@ -142,21 +197,19 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
                 {activeItem ? (
                   <>
-                    <span className="font-pixel text-sm text-[#111827] dark:text-[#FACC15]">
+                    <span className="kd-heading-accent font-pixel text-sm">
                       {activeItem.percentage}%
                     </span>
-                    <span className="mt-1 max-w-[92px] truncate font-mono text-[10px] font-bold text-slate-600 dark:text-zinc-300">
+                    <span className="mt-1 max-w-[92px] truncate font-mono text-[10px] font-bold opacity-85">
                       {activeItem.category}
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="font-mono text-[10px] font-bold uppercase text-slate-500 dark:text-zinc-400">
+                    <span className="font-mono text-[10px] font-bold uppercase opacity-65">
                       Kategori
                     </span>
-                    <span className="mt-0.5 font-pixel text-base text-[#111827] dark:text-zinc-100">
-                      {categories.length}
-                    </span>
+                    <span className="mt-0.5 font-pixel text-base">{categories.length}</span>
                   </>
                 )}
               </div>
@@ -173,21 +226,21 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
                     onMouseEnter={() => setActiveIndex(idx)}
                     onMouseLeave={() => setActiveIndex(null)}
                     onClick={() => setActiveIndex((prev) => (prev === idx ? null : idx))}
-                    className={`flex w-full items-center justify-between gap-2 border-2 px-2.5 py-1.5 text-left font-mono text-xs transition ${
+                    className={`flex w-full items-center justify-between gap-2 border px-2.5 py-1.5 text-left font-mono text-xs transition ${
                       isActive
-                        ? 'border-[#111827] bg-amber-200 text-[#111827] shadow-[2px_2px_0px_#111827] dark:border-[#FACC15] dark:bg-zinc-800 dark:text-zinc-100'
-                        : 'border-transparent bg-slate-100 text-[#111827] hover:border-[#111827] dark:bg-[#0F0F11] dark:text-zinc-200 dark:hover:border-zinc-600'
+                        ? 'kd-accent-btn border-[color:var(--kd-border)]'
+                        : 'kd-surface-alt border-transparent hover:border-[color:var(--kd-border)]'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className="h-3 w-3 shrink-0 border-2 border-[#111827]"
+                        className="h-3 w-3 shrink-0 border border-black/50"
                         style={{ backgroundColor: color }}
                       />
                       <span className="truncate font-bold">{item.category}</span>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
-                      <span className="border border-[#111827] bg-white px-1.5 py-0.5 font-pixel text-[8px] text-[#111827]">
+                      <span className="kd-surface border border-current/25 px-1.5 py-0.5 font-pixel text-[8px]">
                         {item.percentage}%
                       </span>
                       <span className="text-[11px] font-bold opacity-80">
@@ -202,14 +255,12 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
         )}
       </div>
 
-      {/* 8-Bit Bar Chart */}
-      <div className="pixel-card bg-[#FFFDF8] p-4 dark:bg-[#141824] sm:p-5">
+      {/* Bar Chart */}
+      <div className="pixel-card kd-surface p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
-              Arus Kas Harian
-            </h2>
-            <p className="mt-1 font-mono text-xs text-slate-600 dark:text-zinc-400">
+            <h2 className="kd-heading-accent font-pixel text-xs uppercase">Arus Kas Harian</h2>
+            <p className="mt-1 font-mono text-xs opacity-70">
               Masuk vs keluar {days} hari terakhir
             </p>
           </div>
@@ -220,9 +271,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
                 type="button"
                 onClick={() => onDaysChange(d)}
                 className={`pixel-btn-sm px-2.5 py-1 font-pixel text-[9px] ${
-                  days === d
-                    ? 'bg-amber-300 text-[#111827] dark:bg-[#FACC15]'
-                    : 'bg-slate-100 text-slate-700 dark:bg-[#0F0F11] dark:text-zinc-300'
+                  days === d ? 'kd-accent-btn' : 'kd-surface-alt'
                 }`}
               >
                 {d}H
@@ -234,42 +283,42 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
         <div className="mt-4 h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={daily} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="4 4" stroke={gridColor} vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: tickColor, fontSize: 11, fontFamily: 'Space Mono' }}
-                axisLine={{ stroke: gridColor }}
+                tick={{ fill: palette.tick, fontSize: 11 }}
+                axisLine={{ stroke: palette.grid }}
                 tickLine={false}
                 interval={days === 14 ? 1 : 0}
               />
               <YAxis
                 tickFormatter={formatCompactRupiah}
-                tick={{ fill: tickColor, fontSize: 11, fontFamily: 'Space Mono' }}
+                tick={{ fill: palette.tick, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={52}
               />
               <Tooltip
                 content={<CashflowTooltip />}
-                cursor={{ fill: isDark ? '#27272A' : '#E2E8F0', opacity: 0.5 }}
+                cursor={{ fill: palette.cursor, opacity: 0.45 }}
               />
               <Bar
                 dataKey="income"
                 name="Pemasukan"
-                fill="#10B981"
-                stroke="#111827"
-                strokeWidth={2}
-                radius={[0, 0, 0, 0]}
+                fill={palette.incomeBar}
+                stroke={palette.barStroke}
+                strokeWidth={palette.barStrokeWidth}
+                radius={palette.barRadius}
                 maxBarSize={18}
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="expense"
                 name="Pengeluaran"
-                fill="#F43F5E"
-                stroke="#111827"
-                strokeWidth={2}
-                radius={[0, 0, 0, 0]}
+                fill={palette.expenseBar}
+                stroke={palette.barStroke}
+                strokeWidth={palette.barStrokeWidth}
+                radius={palette.barRadius}
                 maxBarSize={18}
                 isAnimationActive={false}
               />
