@@ -47,6 +47,42 @@ export const THEMES = [
     isDark: true,
     swatches: ['#0F0F11', '#D4AF37', '#27272A'],
   },
+  {
+    id: 'gameboy',
+    name: 'GAMEBOY 1989',
+    shortName: 'GAMEBOY 1989',
+    modeLabel: 'MODE: DMG-01 // LCD 1989',
+    themeColor: '#8BAC0F',
+    isDark: false,
+    swatches: ['#9BBC0F', '#306230', '#0F380F'],
+  },
+  {
+    id: 'pipboy',
+    name: 'PIP-BOY CRT',
+    shortName: 'PIP-BOY CRT',
+    modeLabel: 'MODE: VAULT-TEC // CRT 3000',
+    themeColor: '#040804',
+    isDark: true,
+    swatches: ['#040804', '#14FE17', '#8CFF8E'],
+  },
+  {
+    id: 'solarpaper',
+    name: 'SOLAR PAPER',
+    shortName: 'SOLAR PAPER',
+    modeLabel: 'MODE: E-INK // RETRO RECEIPT',
+    themeColor: '#F4F1EA',
+    isDark: false,
+    swatches: ['#F4F1EA', '#EA580C', '#1C1917'],
+  },
+  {
+    id: 'sakura',
+    name: 'SAKURA COZY',
+    shortName: 'SAKURA COZY',
+    modeLabel: 'MODE: NIGHT RPG // SAKURA',
+    themeColor: '#1A1320',
+    isDark: true,
+    swatches: ['#1A1320', '#FF7EB6', '#7AF8CA'],
+  },
 ];
 
 const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));

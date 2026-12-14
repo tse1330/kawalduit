@@ -544,6 +544,241 @@ html[data-theme='noir-gold'] .kd-transfer-btn {
   border-color: rgba(212, 175, 55, 0.4);
 }
 
+/* ============================================================================
+   THEME 6: GAMEBOY CLASSIC ("gameboy")
+   ============================================================================ */
+html[data-theme='gameboy'] {
+  --kd-bg: #8BAC0F;
+  --kd-surface: #9BBC0F;
+  --kd-surface-alt: #8BAC0F;
+  --kd-text: #0F380F;
+  --kd-muted: #306230;
+  --kd-border: #0F380F;
+  --kd-shadow: #0F380F;
+  --kd-accent: #306230;
+  --kd-border-w: 3px;
+  --kd-radius: 0px;
+  --kd-radius-sm: 0px;
+  --kd-radius-btn: 0px;
+  --kd-shadow-card: 4px 4px 0px #0F380F;
+  --kd-shadow-sm: 3px 3px 0px #0F380F;
+  --kd-shadow-btn: 4px 4px 0px #0F380F;
+  --kd-shadow-btn-sm: 2px 2px 0px #0F380F;
+  --kd-shadow-frame: 8px 8px 0px #0F380F;
+  --kd-heading-font: 'Press Start 2P', monospace;
+  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --kd-accent-text: #0F380F;
+  color-scheme: light;
+}
+
+html[data-theme='gameboy'] .kd-hero-card,
+html[data-theme='gameboy'] .kd-income-card,
+html[data-theme='gameboy'] .kd-expense-card,
+html[data-theme='gameboy'] .kd-net-card,
+html[data-theme='gameboy'] .kd-wallet-bank,
+html[data-theme='gameboy'] .kd-wallet-ewallet,
+html[data-theme='gameboy'] .kd-wallet-cash {
+  background-color: #9BBC0F;
+  color: #0F380F;
+}
+
+html[data-theme='gameboy'] .kd-accent-btn {
+  background-color: #306230;
+  color: #9BBC0F;
+  border-color: #0F380F;
+}
+
+html[data-theme='gameboy'] .kd-transfer-btn {
+  background-color: #8BAC0F;
+  color: #0F380F;
+  border-color: #0F380F;
+}
+
+/* ============================================================================
+   THEME 7: FALLOUT PIP-BOY ("pipboy")
+   ============================================================================ */
+html[data-theme='pipboy'] {
+  --kd-bg: #040804;
+  --kd-surface: #081208;
+  --kd-surface-alt: #0D1E0D;
+  --kd-text: #8CFF8E;
+  --kd-muted: #45B847;
+  --kd-border: #14FE17;
+  --kd-shadow: #0B7A0D;
+  --kd-accent: #14FE17;
+  --kd-border-w: 2px;
+  --kd-radius: 0px;
+  --kd-radius-sm: 0px;
+  --kd-radius-btn: 0px;
+  --kd-shadow-card: 4px 4px 0px #0B7A0D;
+  --kd-shadow-sm: 3px 3px 0px #0B7A0D;
+  --kd-shadow-btn: 4px 4px 0px #0B7A0D;
+  --kd-shadow-btn-sm: 2px 2px 0px #0B7A0D;
+  --kd-shadow-frame: 8px 8px 0px #0B7A0D;
+  --kd-heading-font: 'Press Start 2P', monospace;
+  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --kd-accent-text: #14FE17;
+  color-scheme: dark;
+}
+
+html[data-theme='pipboy'] .crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(20, 254, 23, 0.04) 0px,
+    rgba(20, 254, 23, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+html[data-theme='pipboy'] .kd-hero-card,
+html[data-theme='pipboy'] .kd-income-card,
+html[data-theme='pipboy'] .kd-expense-card,
+html[data-theme='pipboy'] .kd-net-card,
+html[data-theme='pipboy'] .kd-wallet-bank,
+html[data-theme='pipboy'] .kd-wallet-ewallet,
+html[data-theme='pipboy'] .kd-wallet-cash {
+  background-color: #081208;
+  color: #8CFF8E;
+  box-shadow: 4px 4px 0px #0B7A0D, 0 0 12px rgba(20, 254, 23, 0.14);
+}
+
+html[data-theme='pipboy'] .kd-accent-btn {
+  background-color: #14FE17;
+  color: #040804;
+  border-color: #14FE17;
+}
+
+html[data-theme='pipboy'] .kd-transfer-btn {
+  background-color: #0D1E0D;
+  color: #14FE17;
+  border-color: #14FE17;
+}
+
+/* ============================================================================
+   THEME 8: SOLAR PAPER ("solarpaper")
+   ============================================================================ */
+html[data-theme='solarpaper'] {
+  --kd-bg: #F4F1EA;
+  --kd-surface: #FFFDF9;
+  --kd-surface-alt: #EAE5DC;
+  --kd-text: #1C1917;
+  --kd-muted: #57534E;
+  --kd-border: #1C1917;
+  --kd-shadow: #1C1917;
+  --kd-accent: #EA580C;
+  --kd-border-w: 3px;
+  --kd-radius: 0px;
+  --kd-radius-sm: 0px;
+  --kd-radius-btn: 0px;
+  --kd-shadow-card: 4px 4px 0px #1C1917;
+  --kd-shadow-sm: 3px 3px 0px #1C1917;
+  --kd-shadow-btn: 4px 4px 0px #1C1917;
+  --kd-shadow-btn-sm: 2px 2px 0px #1C1917;
+  --kd-shadow-frame: 8px 8px 0px #1C1917;
+  --kd-heading-font: 'Press Start 2P', monospace;
+  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --kd-accent-text: #EA580C;
+  color-scheme: light;
+}
+
+html[data-theme='solarpaper'] .kd-hero-card {
+  background-image: linear-gradient(135deg, #FFEDD5 0%, #FED7AA 100%);
+  color: #1C1917;
+}
+
+html[data-theme='solarpaper'] .kd-income-card {
+  background-image: linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%);
+  color: #1C1917;
+}
+
+html[data-theme='solarpaper'] .kd-expense-card {
+  background-image: linear-gradient(135deg, #FFE4E6 0%, #FECDD3 100%);
+  color: #1C1917;
+}
+
+html[data-theme='solarpaper'] .kd-net-card,
+html[data-theme='solarpaper'] .kd-wallet-bank,
+html[data-theme='solarpaper'] .kd-wallet-ewallet,
+html[data-theme='solarpaper'] .kd-wallet-cash {
+  background-color: #FFFDF9;
+  color: #1C1917;
+}
+
+html[data-theme='solarpaper'] .kd-accent-btn {
+  background-color: #EA580C;
+  color: #FFFDF9;
+  border-color: #1C1917;
+}
+
+html[data-theme='solarpaper'] .kd-transfer-btn {
+  background-color: #EAE5DC;
+  color: #1C1917;
+  border-color: #1C1917;
+}
+
+/* ============================================================================
+   THEME 9: SAKURA COZY ("sakura")
+   ============================================================================ */
+html[data-theme='sakura'] {
+  --kd-bg: #1A1320;
+  --kd-surface: #241B2D;
+  --kd-surface-alt: #32253E;
+  --kd-text: #FDF4FF;
+  --kd-muted: #D8B4FE;
+  --kd-border: #FF7EB6;
+  --kd-shadow: #9D174D;
+  --kd-accent: #FF7EB6;
+  --kd-border-w: 3px;
+  --kd-radius: 0px;
+  --kd-radius-sm: 0px;
+  --kd-radius-btn: 0px;
+  --kd-shadow-card: 4px 4px 0px #9D174D;
+  --kd-shadow-sm: 3px 3px 0px #9D174D;
+  --kd-shadow-btn: 4px 4px 0px #9D174D;
+  --kd-shadow-btn-sm: 2px 2px 0px #9D174D;
+  --kd-shadow-frame: 8px 8px 0px #9D174D;
+  --kd-heading-font: 'Press Start 2P', monospace;
+  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --kd-accent-text: #FF7EB6;
+  color-scheme: dark;
+}
+
+html[data-theme='sakura'] .kd-hero-card {
+  background-image: linear-gradient(135deg, #4C1D95 0%, #831843 100%);
+  color: #FDF4FF;
+}
+
+html[data-theme='sakura'] .kd-income-card {
+  background-image: linear-gradient(135deg, #134E4A 0%, #0F766E 100%);
+  color: #7AF8CA;
+}
+
+html[data-theme='sakura'] .kd-expense-card {
+  background-image: linear-gradient(135deg, #831843 0%, #9D174D 100%);
+  color: #FDF4FF;
+}
+
+html[data-theme='sakura'] .kd-net-card,
+html[data-theme='sakura'] .kd-wallet-bank,
+html[data-theme='sakura'] .kd-wallet-ewallet,
+html[data-theme='sakura'] .kd-wallet-cash {
+  background-color: #241B2D;
+  color: #FDF4FF;
+}
+
+html[data-theme='sakura'] .kd-accent-btn {
+  background-color: #FF7EB6;
+  color: #1A1320;
+  border-color: #FF7EB6;
+}
+
+html[data-theme='sakura'] .kd-transfer-btn {
+  background-color: #32253E;
+  color: #7AF8CA;
+  border-color: #7AF8CA;
+}
+
 /* Subtle horizontal scrollbar for wallet strip on desktop */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
