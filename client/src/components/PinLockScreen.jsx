@@ -34,24 +34,27 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0F0F11] px-4 text-zinc-100">
-      <div className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-[#18181B] p-6 shadow-2xl sm:p-8">
+    <div className="flex min-h-screen items-center justify-center px-4 text-[#111827] dark:text-zinc-100">
+      <div className="pixel-card w-full max-w-sm bg-white p-6 dark:bg-[#18181B] sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D4AF37]/30 bg-[#D4AF37]/15 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
-            <Lock className="h-6 w-6" />
+          <div className="pixel-badge flex h-14 w-14 items-center justify-center bg-gradient-to-br from-amber-300 to-orange-400 text-[#111827]">
+            <Lock className="h-6 w-6 stroke-[2.5]" />
           </div>
 
-          <h1 className="mt-4 text-xl font-bold tracking-tight text-zinc-100">
-            Kawal<span className="text-[#D4AF37]">Duit</span>
+          <h1 className="mt-5 font-pixel text-base tracking-tight text-[#111827] dark:text-[#FACC15]">
+            KAWAL<span className="text-orange-600 dark:text-amber-200">DUIT</span>
           </h1>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-2 font-mono text-xs font-bold text-slate-600 dark:text-zinc-400">
             Masukkan PIN angka untuk membuka dashboard
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4 font-mono">
           <div>
-            <label htmlFor="app-pin-input" className="mb-1.5 block text-xs font-medium text-zinc-400">
+            <label
+              htmlFor="app-pin-input"
+              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+            >
               PIN Akses
             </label>
             <div className="relative flex items-center">
@@ -66,13 +69,13 @@ export default function PinLockScreen({ onUnlock }) {
                 onChange={handlePinChange}
                 placeholder="••••••"
                 aria-label="PIN Akses"
-                className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] py-3 pl-4 pr-11 text-center text-lg font-bold tracking-[0.35em] tabular-nums text-zinc-100 placeholder:tracking-[0.35em] placeholder:text-zinc-600 focus:border-[#D4AF37] focus:outline-none"
+                className="pixel-input w-full bg-slate-50 py-3 pl-4 pr-11 text-center text-lg font-bold tracking-[0.35em] tabular-nums text-[#111827] placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
               <button
                 type="button"
                 onClick={() => setShowPin((prev) => !prev)}
                 aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-                className="absolute right-3 rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-800 hover:text-zinc-200"
+                className="absolute right-3 p-1.5 text-slate-500 transition hover:text-[#111827] dark:text-zinc-400 dark:hover:text-zinc-100"
               >
                 {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -82,7 +85,7 @@ export default function PinLockScreen({ onUnlock }) {
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-400"
+              className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-center text-xs font-bold text-[#111827]"
             >
               {error}
             </div>
@@ -91,9 +94,9 @@ export default function PinLockScreen({ onUnlock }) {
           <button
             type="submit"
             disabled={submitting || !pin}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] py-3 text-sm font-bold text-zinc-950 transition hover:bg-[#E5C65C] disabled:cursor-not-allowed disabled:opacity-50"
+            className="pixel-btn flex w-full items-center justify-center gap-2 bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <ShieldCheck className="h-4 w-4" />
+            <ShieldCheck className="h-4 w-4 stroke-[2.5]" />
             <span>{submitting ? 'Memverifikasi...' : 'Buka Dashboard'}</span>
           </button>
         </form>

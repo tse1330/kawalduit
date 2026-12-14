@@ -2,21 +2,116 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --kd-bg: #F8FAFC;
+  --kd-surface: #FFFFFF;
+  --kd-surface-alt: #F1F5F9;
+  --kd-text: #111827;
+  --kd-muted: #4B5563;
+  --kd-border: #111827;
+  --kd-shadow: #111827;
+  --kd-dot: rgba(17, 24, 39, 0.08);
+  color-scheme: light;
+}
+
+html.dark {
+  --kd-bg: #0F0F11;
+  --kd-surface: #18181B;
+  --kd-surface-alt: #23232A;
+  --kd-text: #F8FAFC;
+  --kd-muted: #A1A1AA;
+  --kd-border: #FACC15;
+  --kd-shadow: #B59226;
+  --kd-dot: rgba(250, 204, 21, 0.08);
+  color-scheme: dark;
+}
+
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: #0F0F11;
+    background-color: var(--kd-bg);
+    color: var(--kd-text);
   }
 
   body {
-    background-color: #0F0F11;
-    color: #F4F4F5;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background-color: var(--kd-bg);
+    background-image: radial-gradient(var(--kd-dot) 1.5px, transparent 1.5px);
+    background-size: 18px 18px;
+    color: var(--kd-text);
+    font-family: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* 8-Bit Arcade Cartoon Primitives: 3px solid border, crisp corners, 4px hard offset shadow */
+.pixel-card {
+  border: 3px solid var(--kd-border);
+  border-radius: 0px;
+  box-shadow: 4px 4px 0px var(--kd-shadow);
+}
+
+.pixel-card-sm {
+  border: 3px solid var(--kd-border);
+  border-radius: 0px;
+  box-shadow: 3px 3px 0px var(--kd-shadow);
+}
+
+.pixel-btn {
+  border: 3px solid var(--kd-border);
+  border-radius: 0px;
+  box-shadow: 4px 4px 0px var(--kd-shadow);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px var(--kd-shadow);
+}
+
+.pixel-btn-sm {
+  border: 3px solid var(--kd-border);
+  border-radius: 0px;
+  box-shadow: 2px 2px 0px var(--kd-shadow);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+
+.pixel-btn-sm:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--kd-shadow);
+}
+
+.pixel-input {
+  border: 3px solid var(--kd-border);
+  border-radius: 0px;
+}
+
+.pixel-badge {
+  border: 2px solid var(--kd-border);
+  border-radius: 0px;
+  box-shadow: 2px 2px 0px var(--kd-shadow);
+}
+
+/* Mobile bottom sheet & desktop centered dialog */
+.pixel-sheet {
+  border-top: 3px solid var(--kd-border);
+  border-left: 3px solid var(--kd-border);
+  border-right: 3px solid var(--kd-border);
+  border-bottom: 0;
+  border-radius: 0px;
+  box-shadow: 0px -4px 0px var(--kd-shadow);
+}
+
+@media (min-width: 640px) {
+  .pixel-sheet {
+    border: 3px solid var(--kd-border);
+    box-shadow: 6px 6px 0px var(--kd-shadow);
+  }
 }
 
 /* Subtle horizontal scrollbar for wallet strip on desktop */

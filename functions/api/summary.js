@@ -42,13 +42,17 @@ export async function onRequestGet({ request, env }) {
     env.DB.prepare(`
       SELECT type, COALESCE(SUM(amount), 0) AS total
       FROM transactions
-      WHERE substr(date, 1, 7) = ? AND type IN ('INCOME', 'EXPENSE')
+      WHERE substr(date, 1, 7) = ?
+        AND type IN ('INCOME', 'EXPENSE')
+        AND LOWER(category) != 'transfer'
       GROUP BY type
     `).bind(month),
     env.DB.prepare(`
       SELECT category, COALESCE(SUM(amount), 0) AS total
       FROM transactions
-      WHERE substr(date, 1, 7) = ? AND type = 'EXPENSE'
+      WHERE substr(date, 1, 7) = ?
+        AND type = 'EXPENSE'
+        AND LOWER(category) != 'transfer'
       GROUP BY category
       ORDER BY total DESC
     `).bind(month),
@@ -60,6 +64,7 @@ export async function onRequestGet({ request, env }) {
       FROM transactions
       WHERE substr(date, 1, 10) BETWEEN ? AND ?
         AND type IN ('INCOME', 'EXPENSE')
+        AND LOWER(category) != 'transfer'
       GROUP BY day, type
     `).bind(startKey, endKey),
   ]);

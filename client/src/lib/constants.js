@@ -17,17 +17,29 @@ export const WALLET_TYPES = [
 ];
 
 export const TRANSACTION_TABS = [
-  { value: 'EXPENSE', label: 'Keluar', colorClass: 'text-rose-400', activeBg: 'bg-rose-500/15 text-rose-400 border-rose-500/40' },
-  { value: 'INCOME', label: 'Masuk', colorClass: 'text-emerald-400', activeBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' },
-  { value: 'TRANSFER', label: 'Transfer', colorClass: 'text-sky-400', activeBg: 'bg-sky-500/15 text-sky-400 border-sky-500/40' },
+  {
+    value: 'EXPENSE',
+    label: 'Keluar',
+    activeBg: 'bg-gradient-to-r from-rose-400 to-red-400 text-[#111827]',
+  },
+  {
+    value: 'INCOME',
+    label: 'Masuk',
+    activeBg: 'bg-gradient-to-r from-emerald-300 to-lime-400 text-[#111827]',
+  },
+  {
+    value: 'TRANSFER',
+    label: 'Transfer',
+    activeBg: 'bg-gradient-to-r from-cyan-300 to-sky-400 text-[#111827]',
+  },
 ];
 
 export const CATEGORY_COLORS = [
-  '#D4AF37',
+  '#FACC15',
   '#F43F5E',
-  '#38BDF8',
+  '#06B6D4',
   '#10B981',
   '#A855F7',
   '#FB923C',
-  '#94A3B8',
+  '#3B82F6',
 ];

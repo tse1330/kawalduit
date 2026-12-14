@@ -38,6 +38,15 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
     }
   }, [isOpen, editingTx, wallets]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   function handleTabChange(nextType) {
@@ -101,30 +110,37 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
-        className="w-full max-w-lg rounded-t-3xl border border-zinc-800 bg-[#18181B] p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-lg overflow-y-auto bg-white p-5 text-[#111827] dark:bg-[#18181B] dark:text-zinc-100 sm:animate-none sm:p-6"
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-zinc-100">
-            {editingTx ? 'Edit Transaksi' : 'Catat Transaksi Cepat'}
+        <div className="mx-auto mb-3 h-1.5 w-12 bg-[#111827]/30 dark:bg-[#FACC15]/40 sm:hidden" />
+
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
+            {editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            className="pixel-btn-sm bg-slate-100 p-1.5 text-[#111827] dark:bg-zinc-800 dark:text-zinc-100"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4 stroke-[2.5]" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4 font-mono">
           {/* Type Switcher */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-zinc-800 bg-[#0F0F11] p-1">
+          <div className="pixel-input grid grid-cols-3 gap-1.5 bg-slate-100 p-1 dark:bg-[#0F0F11]">
             {TRANSACTION_TABS.map((tab) => {
               const active = type === tab.value;
               return (
@@ -132,8 +148,10 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
                   key={tab.value}
                   type="button"
                   onClick={() => handleTabChange(tab.value)}
-                  className={`rounded-lg border py-2 text-xs font-semibold transition sm:text-sm ${
-                    active ? tab.activeBg : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  className={`border-2 py-2 font-pixel text-[9px] uppercase transition ${
+                    active
+                      ? `border-[#111827] shadow-[2px_2px_0px_#111827] ${tab.activeBg}`
+                      : 'border-transparent text-slate-600 hover:text-[#111827] dark:text-zinc-400 dark:hover:text-zinc-100'
                   }`}
                 >
                   {tab.label}
@@ -144,9 +162,11 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
 
           {/* Nominal */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-400">Nominal</label>
-            <div className="flex items-center rounded-xl border border-zinc-800 bg-[#0F0F11] px-3.5 py-2.5 focus-within:border-[#D4AF37]">
-              <span className="mr-2 text-base font-semibold text-zinc-500">Rp</span>
+            <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+              Nominal
+            </label>
+            <div className="pixel-input flex items-center bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F0F11]">
+              <span className="mr-2 font-pixel text-xs text-slate-500 dark:text-zinc-400">Rp</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -154,7 +174,7 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
                 value={amountText}
                 onChange={(e) => setAmountText(formatThousandInput(e.target.value))}
                 placeholder="0"
-                className="w-full bg-transparent text-2xl font-bold tabular-nums text-zinc-100 placeholder:text-zinc-700 focus:outline-none"
+                className="w-full bg-transparent font-pixel text-lg tabular-nums text-[#111827] placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-700"
               />
             </div>
           </div>
@@ -162,7 +182,9 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
           {/* Category (for INCOME / EXPENSE) */}
           {type !== 'TRANSFER' && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Kategori</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                Kategori
+              </label>
               <div className="flex flex-wrap gap-1.5">
                 {DEFAULT_CATEGORIES.map((cat) => {
                   const selected = category === cat;
@@ -171,10 +193,10 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
                       key={cat}
                       type="button"
                       onClick={() => setCategory(cat)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      className={`border-2 px-3 py-1.5 text-xs font-bold transition ${
                         selected
-                          ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]'
-                          : 'border-zinc-800 bg-[#0F0F11] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                          ? 'border-[#111827] bg-amber-300 text-[#111827] shadow-[2px_2px_0px_#111827] dark:border-[#FACC15] dark:bg-[#FACC15]'
+                          : 'border-[#111827]/40 bg-slate-100 text-slate-700 hover:border-[#111827] dark:border-zinc-700 dark:bg-[#0F0F11] dark:text-zinc-300 dark:hover:border-[#FACC15]'
                       }`}
                     >
                       {cat}
@@ -188,13 +210,13 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
           {/* Wallets */}
           <div className={`grid gap-3 ${type === 'TRANSFER' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
                 {type === 'TRANSFER' ? 'Dari Dompet' : 'Dompet'}
               </label>
               <select
                 value={walletId}
                 onChange={(e) => setWalletId(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] px-3 py-2.5 text-sm text-zinc-100 focus:border-[#D4AF37] focus:outline-none"
+                className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
               >
                 {wallets.map((w) => (
                   <option key={w.id} value={String(w.id)}>
@@ -206,11 +228,13 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
 
             {type === 'TRANSFER' && (
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-400">Ke Dompet</label>
+                <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                  Ke Dompet
+                </label>
                 <select
                   value={toWalletId}
                   onChange={(e) => setToWalletId(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] px-3 py-2.5 text-sm text-zinc-100 focus:border-[#D4AF37] focus:outline-none"
+                  className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
                 >
                   {wallets.map((w) => (
                     <option key={w.id} value={String(w.id)}>
@@ -225,31 +249,35 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
           {/* Date & Note */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Tanggal & Waktu</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                Tanggal & Waktu
+              </label>
               <input
                 type="datetime-local"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] px-3 py-2.5 text-sm text-zinc-100 focus:border-[#D4AF37] focus:outline-none"
+                className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm font-bold text-[#111827] focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Catatan (opsional)</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300">
+                Catatan (opsional)
+              </label>
               <input
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Misal: Kopi pagi"
                 maxLength={120}
-                className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#D4AF37] focus:outline-none"
+                className="pixel-input w-full bg-slate-50 px-3 py-2.5 text-sm text-[#111827] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
             </div>
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+            <div className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-xs font-bold text-[#111827]">
               {error}
             </div>
           )}
@@ -257,7 +285,7 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[#D4AF37] py-3 text-sm font-bold text-zinc-950 transition hover:bg-[#E5C65C] disabled:opacity-50"
+            className="pixel-btn w-full bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : editingTx ? 'Simpan Perubahan' : 'Catat Sekarang'}
           </button>

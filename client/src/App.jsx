@@ -7,6 +7,7 @@ import AnalyticsSection from './components/AnalyticsSection';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import TransactionModal from './components/TransactionModal';
+import TransferModal from './components/TransferModal';
 import WalletModal from './components/WalletModal';
 import BudgetSection from './components/BudgetSection';
 import BudgetModal from './components/BudgetModal';
@@ -35,11 +36,40 @@ const INITIAL_FILTERS = {
   search: '',
 };
 
-function Dashboard({ onLock }) {
+const THEME_STORAGE_KEY = 'kawalduit_theme';
+const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
+
+function getInitialTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function getInitialHideBalance() {
+  try {
+    return localStorage.getItem(HIDE_BALANCE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function applyThemeToDocument(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', isDark ? '#0F0F11' : '#F8FAFC');
+  }
+}
+
+function Dashboard({ onLock, theme, onToggleTheme }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [hideBalance, setHideBalance] = useState(getInitialHideBalance);
 
   const [wallets, setWallets] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -53,6 +83,7 @@ function Dashboard({ onLock }) {
 
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
+  const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState(null);
@@ -63,6 +94,18 @@ function Dashboard({ onLock }) {
     }, 220);
     return () => clearTimeout(timer);
   }, [filters.search]);
+
+  function handleToggleHideBalance() {
+    setHideBalance((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(HIDE_BALANCE_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   const loadWalletsAndSummary = useCallback(async () => {
     setLoadingDashboard(true);
@@ -123,6 +166,11 @@ function Dashboard({ onLock }) {
     await refreshAll();
   }
 
+  async function handleTransferSubmit(payload) {
+    await createTransaction(payload);
+    await refreshAll();
+  }
+
   async function handleDeleteTransaction(id) {
     await deleteTransaction(id);
     await refreshAll();
@@ -162,32 +210,41 @@ function Dashboard({ onLock }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F0F11] pb-24 text-zinc-100">
+    <div className="min-h-screen pb-24 text-[#111827] dark:text-zinc-100">
       <Header
         month={month}
         onMonthChange={setMonth}
         onExportCsv={handleExportCsv}
         exporting={exporting}
         onLock={onLock}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
         {errorMsg && (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
+          <div className="pixel-card-sm bg-rose-300 px-4 py-3 font-mono text-xs font-bold text-[#111827]">
             {errorMsg}
           </div>
         )}
 
-        <SummaryCards summary={summary} loading={loadingDashboard} />
+        <SummaryCards
+          summary={summary}
+          loading={loadingDashboard}
+          hideBalance={hideBalance}
+          onToggleHideBalance={handleToggleHideBalance}
+        />
 
         <WalletStrip
           wallets={wallets}
           selectedWalletId={filters.wallet_id}
+          hideBalance={hideBalance}
           onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
           onAddWallet={() => setWalletModalOpen(true)}
+          onOpenTransfer={() => setTransferModalOpen(true)}
         />
 
-        <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} />
+        <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
 
         <BudgetSection
           budgets={budgets}
@@ -204,7 +261,7 @@ function Dashboard({ onLock }) {
           onDeleteBudget={handleDeleteBudget}
         />
 
-        <section className="space-y-3">
+        <section className="space-y-3.5">
           <FilterBar
             filters={filters}
             wallets={wallets}
@@ -231,9 +288,9 @@ function Dashboard({ onLock }) {
           setTxModalOpen(true);
         }}
         aria-label="Tambah transaksi baru"
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#D4AF37] text-zinc-950 shadow-lg shadow-[#D4AF37]/25 transition hover:scale-105 hover:bg-[#E5C65C] active:scale-95 sm:bottom-8 sm:right-8"
+        className="pixel-btn fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 text-[#111827] sm:bottom-8 sm:right-8"
       >
-        <Plus className="h-6 w-6 stroke-[2.5]" />
+        <Plus className="h-7 w-7 stroke-[3]" />
       </button>
 
       <TransactionModal
@@ -245,6 +302,14 @@ function Dashboard({ onLock }) {
           setEditingTx(null);
         }}
         onSubmit={handleSaveTransaction}
+      />
+
+      <TransferModal
+        isOpen={transferModalOpen}
+        wallets={wallets}
+        hideBalance={hideBalance}
+        onClose={() => setTransferModalOpen(false)}
+        onSubmit={handleTransferSubmit}
       />
 
       <WalletModal
@@ -269,6 +334,16 @@ function Dashboard({ onLock }) {
 
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [theme, setTheme] = useState(getInitialTheme);
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -276,6 +351,10 @@ export default function App() {
     });
     return () => setUnauthorizedHandler(null);
   }, []);
+
+  function handleToggleTheme() {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }
 
   function handleLock() {
     clearStoredPin();
@@ -286,5 +365,5 @@ export default function App() {
     return <PinLockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
 
-  return <Dashboard onLock={handleLock} />;
+  return <Dashboard onLock={handleLock} theme={theme} onToggleTheme={handleToggleTheme} />;
 }

@@ -1,34 +1,46 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Download, Lock, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Lock, Moon, Sun, Wallet } from 'lucide-react';
 import { formatMonthLabel, shiftMonth } from '../lib/format';
 
-export default function Header({ month, onMonthChange, onExportCsv, exporting, onLock }) {
+export default function Header({
+  month,
+  onMonthChange,
+  onExportCsv,
+  exporting,
+  onLock,
+  theme,
+  onToggleTheme,
+}) {
+  const isDark = theme === 'dark';
+
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#0F0F11]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+    <header className="sticky top-0 z-30 border-b-[3px] border-[#111827] bg-[#F8FAFC]/90 backdrop-blur-md dark:border-[#FACC15] dark:bg-[#0F0F11]/90">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#D4AF37]">
-            <Wallet className="h-5 w-5" />
+          <div className="pixel-badge flex h-10 w-10 items-center justify-center bg-gradient-to-br from-amber-300 to-orange-400 text-[#111827]">
+            <Wallet className="h-5 w-5 stroke-[2.5]" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight text-zinc-100 sm:text-lg">
-              Kawal<span className="text-[#D4AF37]">Duit</span>
+            <h1 className="font-pixel text-xs tracking-tight text-[#111827] dark:text-[#FACC15] sm:text-sm">
+              KAWAL<span className="text-orange-600 dark:text-amber-200">DUIT</span>
             </h1>
-            <p className="hidden text-xs text-zinc-400 sm:block">Personal Cashflow Tracker</p>
+            <p className="hidden font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 sm:block">
+              8-Bit Cashflow RPG
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl border border-zinc-800 bg-[#18181B] p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="pixel-card-sm flex items-center bg-white p-0.5 dark:bg-[#18181B]">
             <button
               type="button"
               onClick={() => onMonthChange(shiftMonth(month, -1))}
               aria-label="Bulan sebelumnya"
-              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+              className="p-1.5 text-[#111827] transition hover:bg-amber-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
             </button>
-            <label className="relative flex cursor-pointer items-center px-2.5 text-xs font-medium text-zinc-200 sm:text-sm">
+            <label className="relative flex cursor-pointer items-center px-2 font-mono text-xs font-bold text-[#111827] dark:text-zinc-100 sm:px-2.5 sm:text-sm">
               <span>{formatMonthLabel(month)}</span>
               <input
                 type="month"
@@ -42,21 +54,31 @@ export default function Header({ month, onMonthChange, onExportCsv, exporting, o
               type="button"
               onClick={() => onMonthChange(shiftMonth(month, 1))}
               aria-label="Bulan berikutnya"
-              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+              className="p-1.5 text-[#111827] transition hover:bg-amber-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 stroke-[2.5]" />
             </button>
           </div>
 
           <button
             type="button"
+            onClick={onToggleTheme}
+            title={isDark ? 'Ganti ke Tema Putih (Light Mode)' : 'Ganti ke Tema Gelap (Dark Mode)'}
+            aria-label={isDark ? 'Aktifkan Tema Putih' : 'Aktifkan Tema Gelap'}
+            className="pixel-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-2 font-mono text-xs font-bold text-[#111827] dark:bg-[#18181B] dark:text-[#FACC15]"
+          >
+            {isDark ? <Sun className="h-4 w-4 stroke-[2.5]" /> : <Moon className="h-4 w-4 stroke-[2.5]" />}
+            <span className="hidden md:inline">{isDark ? 'Light' : 'Dark'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onExportCsv}
             disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-[#18181B] px-3 py-2 text-xs font-medium text-zinc-200 transition hover:border-[#D4AF37]/50 hover:text-[#D4AF37] disabled:opacity-50 sm:text-sm"
+            className="pixel-btn-sm inline-flex items-center gap-1.5 bg-emerald-300 px-2.5 py-2 font-mono text-xs font-bold text-[#111827] disabled:opacity-50 dark:bg-emerald-400 sm:px-3"
           >
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">Export CSV</span>
-            <span className="sm:hidden">CSV</span>
+            <Download className="h-4 w-4 stroke-[2.5]" />
+            <span className="hidden sm:inline">CSV</span>
           </button>
 
           <button
@@ -64,9 +86,9 @@ export default function Header({ month, onMonthChange, onExportCsv, exporting, o
             onClick={onLock}
             title="Kunci"
             aria-label="Kunci"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-[#18181B] px-2.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-[#D4AF37] sm:px-3 sm:text-sm"
+            className="pixel-btn-sm inline-flex items-center gap-1.5 bg-rose-300 px-2.5 py-2 font-mono text-xs font-bold text-[#111827] dark:bg-rose-400 sm:px-3"
           >
-            <Lock className="h-4 w-4" />
+            <Lock className="h-4 w-4 stroke-[2.5]" />
             <span className="hidden sm:inline">Kunci</span>
           </button>
         </div>

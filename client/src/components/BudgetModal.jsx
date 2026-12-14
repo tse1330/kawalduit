@@ -35,6 +35,15 @@ export default function BudgetModal({
     }
   }, [isOpen, editingBudget, existingCategories]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   async function handleSubmit(e) {
@@ -66,30 +75,40 @@ export default function BudgetModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingBudget ? 'Edit Budget Kategori' : 'Atur Budget Kategori'}
-        className="w-full max-w-md rounded-t-3xl border border-zinc-800 bg-[#18181B] p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-md overflow-y-auto bg-white p-5 text-[#111827] dark:bg-[#18181B] dark:text-zinc-100 sm:animate-none sm:p-6"
       >
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-zinc-100">
-            {editingBudget ? 'Edit Budget Kategori' : 'Atur Budget Kategori'}
+        <div className="mx-auto mb-3 h-1.5 w-12 bg-[#111827]/30 dark:bg-[#FACC15]/40 sm:hidden" />
+
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
+            {editingBudget ? 'Edit Budget' : 'Atur Budget'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup modal budget"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            className="pixel-btn-sm bg-slate-100 p-1.5 text-[#111827] dark:bg-zinc-800 dark:text-zinc-100"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4 stroke-[2.5]" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4 font-mono">
           <div>
-            <label htmlFor="budget-category" className="mb-1.5 block text-xs font-medium text-zinc-400">
+            <label
+              htmlFor="budget-category"
+              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+            >
               Kategori Pengeluaran
             </label>
             <select
@@ -97,7 +116,7 @@ export default function BudgetModal({
               value={category}
               disabled={Boolean(editingBudget)}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-xl border border-zinc-800 bg-[#0F0F11] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-[#D4AF37] focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+              className="pixel-input w-full bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-[#111827] focus:outline-none disabled:cursor-not-allowed disabled:opacity-70 dark:bg-[#0F0F11] dark:text-zinc-100"
             >
               {categoryOptions.map((cat) => (
                 <option key={cat} value={cat}>
@@ -108,11 +127,14 @@ export default function BudgetModal({
           </div>
 
           <div>
-            <label htmlFor="budget-limit" className="mb-1.5 block text-xs font-medium text-zinc-400">
+            <label
+              htmlFor="budget-limit"
+              className="mb-1.5 block text-xs font-bold uppercase text-slate-700 dark:text-zinc-300"
+            >
               Batas Maksimal Bulanan
             </label>
-            <div className="flex items-center rounded-xl border border-zinc-800 bg-[#0F0F11] px-3.5 py-2.5 focus-within:border-[#D4AF37]">
-              <span className="mr-2 text-sm font-semibold text-zinc-500">Rp</span>
+            <div className="pixel-input flex items-center bg-slate-50 px-3.5 py-2.5 dark:bg-[#0F0F11]">
+              <span className="mr-2 font-pixel text-xs text-slate-500 dark:text-zinc-400">Rp</span>
               <input
                 id="budget-limit"
                 type="text"
@@ -121,13 +143,13 @@ export default function BudgetModal({
                 value={limitText}
                 onChange={(e) => setLimitText(formatThousandInput(e.target.value))}
                 placeholder="1.500.000"
-                className="w-full bg-transparent text-base font-bold tabular-nums text-zinc-100 placeholder:text-zinc-700 focus:outline-none"
+                className="w-full bg-transparent font-pixel text-base tabular-nums text-[#111827] placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-700"
               />
             </div>
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+            <div className="border-2 border-[#111827] bg-rose-300 px-3 py-2 text-xs font-bold text-[#111827]">
               {error}
             </div>
           )}
@@ -135,7 +157,7 @@ export default function BudgetModal({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[#D4AF37] py-3 text-sm font-bold text-zinc-950 transition hover:bg-[#E5C65C] disabled:opacity-50"
+            className="pixel-btn w-full bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 py-3 font-pixel text-xs uppercase text-[#111827] disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : 'Simpan Budget'}
           </button>

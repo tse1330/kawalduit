@@ -1,22 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Flame, Pencil, Plus, Target, Trash2 } from 'lucide-react';
+import { AlertTriangle, Flame, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../lib/format';
+
+const HP_SEGMENTS = 12;
 
 function getBudgetStatus(spent, limit) {
   const ratio = limit > 0 ? spent / limit : 0;
   const percent = Math.round(ratio * 100);
-  const barWidth = Math.min(100, Math.max(0, ratio * 100));
+  const filledSegments =
+    spent <= 0 ? 0 : Math.min(HP_SEGMENTS, Math.max(1, Math.round(Math.min(1, ratio) * HP_SEGMENTS)));
   const excess = Math.max(0, spent - limit);
 
   if (ratio >= 1) {
     return {
       level: 'over',
       percent,
-      barWidth,
+      filledSegments,
       excess,
-      barClass: 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.65)]',
-      cardClass: 'border-rose-500/40 bg-rose-500/[0.04]',
-      percentClass: 'text-rose-400',
+      segClass: 'bg-rose-500',
+      cardClass: 'bg-rose-100/80 dark:bg-rose-950/35',
+      percentBadge: 'bg-rose-400 text-[#111827]',
     };
   }
 
@@ -24,22 +27,22 @@ function getBudgetStatus(spent, limit) {
     return {
       level: 'warning',
       percent,
-      barWidth,
+      filledSegments,
       excess: 0,
-      barClass: 'bg-amber-400',
-      cardClass: 'border-amber-500/35 bg-amber-500/[0.03]',
-      percentClass: 'text-amber-300',
+      segClass: 'bg-amber-400',
+      cardClass: 'bg-amber-100/80 dark:bg-amber-950/30',
+      percentBadge: 'bg-amber-300 text-[#111827]',
     };
   }
 
   return {
     level: 'normal',
     percent,
-    barWidth,
+    filledSegments,
     excess: 0,
-    barClass: 'bg-[#D4AF37]',
-    cardClass: 'border-zinc-800/90 bg-[#0F0F11]/70',
-    percentClass: 'text-[#D4AF37]',
+    segClass: 'bg-emerald-400',
+    cardClass: 'bg-slate-50 dark:bg-[#0F0F11]',
+    percentBadge: 'bg-emerald-300 text-[#111827]',
   };
 }
 
@@ -75,42 +78,48 @@ export default function BudgetSection({
   return (
     <section
       aria-label="Budget Bulanan"
-      className="rounded-2xl border border-zinc-800 bg-[#18181B] p-4 sm:p-5"
+      className="pixel-card bg-white p-4 dark:bg-[#18181B] sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-[#D4AF37]">
-            <Target className="h-4 w-4" />
+        <div className="flex items-center gap-3">
+          <div className="pixel-badge flex h-9 w-9 items-center justify-center bg-gradient-to-br from-violet-300 to-purple-400 text-[#111827]">
+            <Shield className="h-4 w-4 stroke-[2.5]" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-zinc-100">Budget Bulanan</h2>
-            <p className="text-xs text-zinc-500">Pantau batas pengeluaran per kategori bulan terpilih</p>
+            <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
+              Budget Bulanan (HP Bar)
+            </h2>
+            <p className="mt-1 font-mono text-xs text-slate-600 dark:text-zinc-400">
+              Monitor batas pengeluaran per kategori
+            </p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onAddBudget}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-3 py-1.5 text-xs font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37] hover:text-zinc-950"
+          className="pixel-btn-sm inline-flex items-center gap-1.5 bg-amber-300 px-3 py-1.5 font-mono text-xs font-bold text-[#111827] dark:bg-[#FACC15]"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
           <span>Atur Budget</span>
         </button>
       </div>
 
       {loading && budgets.length === 0 ? (
-        <div className="py-8 text-center text-xs text-zinc-500">Memuat budget bulanan...</div>
+        <div className="py-8 text-center font-mono text-xs text-slate-500 dark:text-zinc-400">
+          Memuat budget bulanan...
+        </div>
       ) : budgets.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-[#0F0F11]/60 px-4 py-6 text-center">
-          <p className="text-xs text-zinc-400">
+        <div className="mt-4 border-2 border-dashed border-[#111827]/40 bg-slate-50 px-4 py-6 text-center font-mono dark:border-zinc-700 dark:bg-[#0F0F11]">
+          <p className="text-xs font-bold text-slate-700 dark:text-zinc-300">
             Belum ada limit budget kategori yang diatur.
           </p>
-          <p className="mt-1 text-[11px] text-zinc-500">
-            Klik <span className="font-medium text-[#D4AF37]">+ Atur Budget</span> untuk menyalakan alarm boncos per kategori.
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-zinc-400">
+            Klik <span className="font-bold text-amber-600 dark:text-[#FACC15]">+ Atur Budget</span> untuk menyalakan bar HP budget per kategori.
           </p>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {budgets.map((budget) => {
             const spent = spentMap.get(budget.category) ?? 0;
             const status = getBudgetStatus(spent, budget.monthly_limit);
@@ -119,39 +128,43 @@ export default function BudgetSection({
             return (
               <div
                 key={budget.category}
-                className={`rounded-xl border p-3.5 transition ${status.cardClass}`}
+                className={`pixel-card-sm p-3.5 ${status.cardClass}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-sm font-semibold text-zinc-100">
+                      <h3 className="truncate font-mono text-sm font-bold text-[#111827] dark:text-zinc-100">
                         {budget.category}
                       </h3>
 
                       {status.level === 'warning' && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                        <span className="inline-flex items-center gap-1 border-2 border-[#111827] bg-amber-300 px-1.5 py-0.5 font-pixel text-[8px] text-[#111827]">
                           <AlertTriangle className="h-3 w-3" />
-                          Hampir Boncos
+                          WARN
                         </span>
                       )}
 
                       {status.level === 'over' && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                        <span className="inline-flex items-center gap-1 border-2 border-[#111827] bg-rose-400 px-1.5 py-0.5 font-pixel text-[8px] text-[#111827]">
                           <Flame className="h-3 w-3" />
                           BONCOS!
-                          {status.excess > 0 ? ` (+${formatRupiah(status.excess)})` : ''}
+                          {status.excess > 0 ? ` +${formatRupiah(status.excess)}` : ''}
                         </span>
                       )}
                     </div>
 
-                    <p className="mt-1 text-xs tabular-nums text-zinc-400">
-                      <span className="font-semibold text-zinc-200">{formatRupiah(spent)}</span>
-                      <span className="text-zinc-500"> / {formatRupiah(budget.monthly_limit)}</span>
+                    <p className="mt-1 font-mono text-xs tabular-nums text-slate-600 dark:text-zinc-400">
+                      <span className="font-bold text-[#111827] dark:text-zinc-100">
+                        {formatRupiah(spent)}
+                      </span>{' '}
+                      / {formatRupiah(budget.monthly_limit)}
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
-                    <span className={`mr-1 text-xs font-bold tabular-nums ${status.percentClass}`}>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`border-2 border-[#111827] px-1.5 py-0.5 font-pixel text-[9px] tabular-nums ${status.percentBadge}`}
+                    >
                       {status.percent}%
                     </span>
 
@@ -161,14 +174,14 @@ export default function BudgetSection({
                           type="button"
                           disabled={deletingCategory === budget.category}
                           onClick={() => handleConfirmDelete(budget.category)}
-                          className="rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
+                          className="border-2 border-[#111827] bg-rose-500 px-2 py-1 font-mono text-[11px] font-bold text-white disabled:opacity-50"
                         >
                           {deletingCategory === budget.category ? '...' : 'Hapus'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmCategory(null)}
-                          className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
+                          className="border-2 border-[#111827] bg-white px-2 py-1 font-mono text-[11px] font-bold text-[#111827]"
                         >
                           Batal
                         </button>
@@ -179,7 +192,7 @@ export default function BudgetSection({
                           type="button"
                           onClick={() => onEditBudget(budget)}
                           aria-label={`Edit budget ${budget.category}`}
-                          className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-800 hover:text-[#D4AF37]"
+                          className="border-2 border-transparent p-1 text-slate-600 transition hover:border-[#111827] hover:bg-amber-200 hover:text-[#111827] dark:text-zinc-400 dark:hover:border-[#FACC15] dark:hover:bg-zinc-800 dark:hover:text-[#FACC15]"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -187,7 +200,7 @@ export default function BudgetSection({
                           type="button"
                           onClick={() => setConfirmCategory(budget.category)}
                           aria-label={`Hapus budget ${budget.category}`}
-                          className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-800 hover:text-rose-400"
+                          className="border-2 border-transparent p-1 text-slate-600 transition hover:border-[#111827] hover:bg-rose-200 hover:text-rose-700 dark:text-zinc-400 dark:hover:border-rose-400 dark:hover:bg-zinc-800 dark:hover:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -196,11 +209,22 @@ export default function BudgetSection({
                   </div>
                 </div>
 
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-zinc-800/90">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${status.barClass}`}
-                    style={{ width: `${status.barWidth}%` }}
-                  />
+                {/* 8-Bit Segmented HP / Mana Bar */}
+                <div
+                  className="mt-3 grid grid-cols-12 gap-1 border-[3px] border-[#111827] bg-slate-200 p-1 dark:border-[#FACC15] dark:bg-[#18181B]"
+                  aria-label={`Progress budget ${budget.category}: ${status.percent}%`}
+                >
+                  {Array.from({ length: HP_SEGMENTS }).map((_, idx) => {
+                    const isFilled = idx < status.filledSegments;
+                    return (
+                      <div
+                        key={idx}
+                        className={`h-3 border border-[#111827]/40 transition-colors dark:border-zinc-700 ${
+                          isFilled ? status.segClass : 'bg-white/70 dark:bg-zinc-900'
+                        }`}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             );
