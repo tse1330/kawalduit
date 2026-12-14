@@ -236,13 +236,33 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px] px-4 py-8">
       <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
-      <div className="pixel-card kd-surface relative z-10 w-full max-w-sm p-6 sm:p-8">
+      <div
+        className="pixel-card kd-surface relative z-10 w-full max-w-sm overflow-hidden p-0"
+        style={{ boxShadow: '6px 6px 0 var(--kd-accent)' }}
+      >
+        {/* Terminal Top Bar */}
+        <div className="kd-surface-alt flex items-center justify-between border-b-2 border-black/40 px-3.5 py-2 font-mono text-[10px] font-bold">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1" aria-hidden="true">
+              <span className="inline-block h-2 w-2 bg-rose-500" />
+              <span className="inline-block h-2 w-2 bg-amber-400" />
+              <span className="inline-block h-2 w-2 bg-emerald-400" />
+            </div>
+            <span className="tracking-wider opacity-85">VAULT.OS // AUTH GATE</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-emerald-400">
+            <span className="inline-block h-1.5 w-1.5 animate-pulse bg-emerald-400" />
+            <span>D1 SECURE</span>
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="pixel-badge kd-accent-btn flex h-14 w-14 items-center justify-center">
+          <div className="pixel-badge kd-accent-btn flex h-14 w-14 animate-pulse items-center justify-center">
             {tab === 'login' ? (
               <Lock className="h-6 w-6 stroke-[2.5]" />
             ) : tab === 'register' ? (
@@ -255,6 +275,9 @@ export default function PinLockScreen({ onUnlock }) {
           <h1 className="kd-heading-accent mt-5 font-pixel text-base tracking-tight">
             KAWALDUIT
           </h1>
+          <p className="mt-1 font-pixel text-[9px] tracking-widest opacity-70">
+            8-BIT PERSONAL CASHFLOW RPG
+          </p>
           <p className="mt-2 font-mono text-xs font-bold opacity-75">
             {tab === 'login'
               ? 'Masuk dengan username & PIN pribadi'
@@ -332,7 +355,7 @@ export default function PinLockScreen({ onUnlock }) {
                 onChange={handleUsernameChange}
                 placeholder={tab === 'register' ? 'huruf/angka/_' : 'Username'}
                 aria-label={tab === 'register' ? 'Username Baru' : 'Username'}
-                className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold placeholder:opacity-45 focus:outline-none"
+                className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold transition placeholder:opacity-45 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
               />
             </div>
           </div>
@@ -355,7 +378,7 @@ export default function PinLockScreen({ onUnlock }) {
                   onChange={handleInviteCodeChange}
                   placeholder={isResetMode ? 'XXXX-XXXX-XXXX' : 'Masukkan kode undangan'}
                   aria-label={isResetMode ? 'Recovery Code' : 'Kode Undangan'}
-                  className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold placeholder:opacity-45 focus:outline-none"
+                  className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold transition placeholder:opacity-45 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
                 />
               </div>
             </div>
@@ -385,7 +408,7 @@ export default function PinLockScreen({ onUnlock }) {
                 aria-label={
                   tab === 'login' ? 'PIN Akses' : tab === 'register' ? 'Buat PIN' : 'PIN Baru'
                 }
-                className="pixel-input kd-surface-alt w-full px-11 py-2.5 text-center text-lg font-bold tracking-[0.35em] tabular-nums placeholder:tracking-[0.35em] placeholder:opacity-45 focus:outline-none"
+                className="pixel-input kd-surface-alt w-full px-11 py-2.5 text-center text-lg font-bold tracking-[0.35em] tabular-nums transition placeholder:tracking-[0.35em] placeholder:opacity-45 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
               />
               <button
                 type="button"
@@ -464,6 +487,12 @@ export default function PinLockScreen({ onUnlock }) {
             </div>
           )}
         </form>
+        </div>
+
+        {/* Footer Strip */}
+        <div className="kd-surface-alt border-t-2 border-black/40 px-3.5 py-2 text-center font-mono text-[9px] font-bold tracking-widest opacity-70">
+          END-TO-END D1 VAULT • ANTI BRUTE-FORCE
+        </div>
       </div>
     </div>
   );

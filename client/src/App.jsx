@@ -293,22 +293,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
 
             <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
 
-            <BudgetSection
-              budgets={budgets}
-              expenseByCategory={summary?.expenseByCategory}
-              loading={loadingDashboard}
-              theme={theme}
-              onAddBudget={() => {
-                setEditingBudget(null);
-                setBudgetModalOpen(true);
-              }}
-              onEditBudget={(budget) => {
-                setEditingBudget(budget);
-                setBudgetModalOpen(true);
-              }}
-              onDeleteBudget={handleDeleteBudget}
-            />
-
             <section className="space-y-3.5">
               <FilterBar
                 filters={filters}
