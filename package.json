@@ -1,0 +1,17 @@
+{
+  "name": "kawalduit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal Cashflow Tracker (KawalDuit) - Cloudflare Pages + D1",
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "preview": "npx wrangler pages dev client/dist --d1=DB",
+    "db:init:local": "npx wrangler d1 execute kawalduit-db --local --file=schema.sql && npx wrangler d1 execute kawalduit-db --local --file=seed.sql",
+    "db:init:remote": "npx wrangler d1 execute kawalduit-db --remote --file=schema.sql && npx wrangler d1 execute kawalduit-db --remote --file=seed.sql"
+  }
+}

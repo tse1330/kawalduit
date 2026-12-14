@@ -1,0 +1,8 @@
+name = "kawalduit"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "client/dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kawalduit-db"
+database_id = "16d42308-641b-4923-a391-40910fbc6f93"
