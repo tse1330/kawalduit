@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
@@ -39,6 +39,8 @@ const INITIAL_FILTERS = {
 
 const THEME_STORAGE_KEY = 'kawalduit_theme';
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
+const AUTO_LOCK_SECONDS = 30;
+const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
 
 function getInitialTheme() {
   try {
@@ -65,7 +67,7 @@ function applyThemeToDocument(theme) {
   }
 }
 
-function Dashboard({ onLock, theme, onToggleTheme }) {
+function Dashboard({ onLock, theme, onToggleTheme, idleSecondsLeft }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -235,6 +237,7 @@ function Dashboard({ onLock, theme, onToggleTheme }) {
         onLock={onLock}
         theme={theme}
         onToggleTheme={onToggleTheme}
+        idleSecondsLeft={idleSecondsLeft}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -388,6 +391,8 @@ function Dashboard({ onLock, theme, onToggleTheme }) {
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
+  const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
+  const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_SECONDS * 1000);
 
   useEffect(() => {
     applyThemeToDocument(theme);
@@ -405,18 +410,61 @@ export default function App() {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  function handleToggleTheme() {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }
-
-  function handleLock() {
+  const handleLock = useCallback(() => {
     clearStoredPin();
     setIsUnlocked(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isUnlocked) {
+      setIdleSecondsLeft(AUTO_LOCK_SECONDS);
+      return;
+    }
+
+    lockDeadlineRef.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+    setIdleSecondsLeft(AUTO_LOCK_SECONDS);
+
+    function resetIdleTimer() {
+      lockDeadlineRef.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+      setIdleSecondsLeft((prev) => (prev === AUTO_LOCK_SECONDS ? prev : AUTO_LOCK_SECONDS));
+    }
+
+    for (const evt of ACTIVITY_EVENTS) {
+      window.addEventListener(evt, resetIdleTimer, { passive: true, capture: true });
+    }
+
+    const intervalId = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((lockDeadlineRef.current - Date.now()) / 1000));
+      if (remaining <= 0) {
+        window.clearInterval(intervalId);
+        handleLock();
+        return;
+      }
+      setIdleSecondsLeft((prev) => (prev === remaining ? prev : remaining));
+    }, 500);
+
+    return () => {
+      window.clearInterval(intervalId);
+      for (const evt of ACTIVITY_EVENTS) {
+        window.removeEventListener(evt, resetIdleTimer, { capture: true });
+      }
+    };
+  }, [isUnlocked, handleLock]);
+
+  function handleToggleTheme() {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }
 
   if (!isUnlocked) {
     return <PinLockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
 
-  return <Dashboard onLock={handleLock} theme={theme} onToggleTheme={handleToggleTheme} />;
+  return (
+    <Dashboard
+      onLock={handleLock}
+      theme={theme}
+      onToggleTheme={handleToggleTheme}
+      idleSecondsLeft={idleSecondsLeft}
+    />
+  );
 }

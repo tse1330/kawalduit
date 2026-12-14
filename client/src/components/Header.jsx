@@ -10,8 +10,10 @@ export default function Header({
   onLock,
   theme,
   onToggleTheme,
+  idleSecondsLeft,
 }) {
   const isDark = theme === 'dark';
+  const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
 
   return (
     <header className="sticky top-0 z-30 border-b-[3px] border-[#111827] bg-[#F3EFE6]/90 backdrop-blur-md dark:border-[#FACC15] dark:bg-[#0B0D14]/90">
@@ -84,12 +86,25 @@ export default function Header({
           <button
             type="button"
             onClick={onLock}
-            title="Kunci"
-            aria-label="Kunci"
-            className="pixel-btn-sm inline-flex items-center gap-1.5 bg-rose-300 px-2.5 py-2 font-mono text-xs font-bold text-[#111827] dark:bg-rose-400 sm:px-3"
+            title={
+              showAutoLockWarning
+                ? `Layar terkunci otomatis dalam ${idleSecondsLeft} detik`
+                : 'Kunci'
+            }
+            aria-label={showAutoLockWarning ? `Kunci (${idleSecondsLeft}s)` : 'Kunci'}
+            className={`pixel-btn-sm inline-flex items-center gap-1.5 px-2.5 py-2 font-mono text-xs font-bold text-[#111827] sm:px-3 ${
+              showAutoLockWarning
+                ? 'animate-pulse bg-rose-400 dark:bg-rose-500'
+                : 'bg-rose-300 dark:bg-rose-400'
+            }`}
           >
             <Lock className="h-4 w-4 stroke-[2.5]" />
-            <span className="hidden sm:inline">Kunci</span>
+            <span className="hidden sm:inline">
+              {showAutoLockWarning ? `Kunci (${idleSecondsLeft}s)` : 'Kunci'}
+            </span>
+            {showAutoLockWarning && (
+              <span className="font-pixel text-[9px] sm:hidden">{idleSecondsLeft}s</span>
+            )}
           </button>
         </div>
       </div>
