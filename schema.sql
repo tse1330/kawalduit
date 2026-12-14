@@ -20,3 +20,10 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
 CREATE INDEX IF NOT EXISTS idx_transactions_wallet ON transactions(wallet_id, to_wallet_id);
+
+CREATE TABLE IF NOT EXISTS budgets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL UNIQUE,
+  monthly_limit INTEGER NOT NULL CHECK(monthly_limit > 0),
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

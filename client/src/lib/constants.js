@@ -8,6 +8,8 @@ export const DEFAULT_CATEGORIES = [
   'Lainnya',
 ];
 
+export const EXPENSE_CATEGORIES = DEFAULT_CATEGORIES.filter((cat) => cat !== 'Gaji / Project');
+
 export const WALLET_TYPES = [
   { value: 'BANK', label: 'Rekening Bank' },
   { value: 'EWALLET', label: 'E-Wallet (QRIS)' },

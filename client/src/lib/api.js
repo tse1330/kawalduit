@@ -112,3 +112,21 @@ export function fetchSummary(month, days = 14) {
   if (days) params.set('days', String(days));
   return request(`/api/summary?${params.toString()}`);
 }
+
+export function fetchBudgets() {
+  return request('/api/budgets');
+}
+
+export function saveBudget(payload) {
+  return request('/api/budgets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteBudget(category) {
+  const params = new URLSearchParams({ category });
+  return request(`/api/budgets?${params.toString()}`, {
+    method: 'DELETE',
+  });
+}

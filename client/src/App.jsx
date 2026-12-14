@@ -8,15 +8,20 @@ import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import TransactionModal from './components/TransactionModal';
 import WalletModal from './components/WalletModal';
+import BudgetSection from './components/BudgetSection';
+import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import {
   createTransaction,
   createWallet,
+  deleteBudget,
   deleteTransaction,
+  fetchBudgets,
   fetchSummary,
   fetchTransactions,
   fetchWallets,
   getStoredPin,
+  saveBudget,
   setUnauthorizedHandler,
   updateTransaction,
 } from './lib/api';
@@ -38,6 +43,7 @@ function Dashboard() {
 
   const [wallets, setWallets] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
@@ -48,6 +54,8 @@ function Dashboard() {
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState(null);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [editingBudget, setEditingBudget] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -59,12 +67,14 @@ function Dashboard() {
   const loadWalletsAndSummary = useCallback(async () => {
     setLoadingDashboard(true);
     try {
-      const [walletsRes, summaryRes] = await Promise.all([
+      const [walletsRes, summaryRes, budgetsRes] = await Promise.all([
         fetchWallets(),
         fetchSummary(month, days),
+        fetchBudgets(),
       ]);
       setWallets(walletsRes.wallets);
       setSummary(summaryRes);
+      setBudgets(budgetsRes.budgets || []);
       setErrorMsg('');
     } catch (err) {
       setErrorMsg(err.message || 'Gagal memuat ringkasan keuangan.');
@@ -123,6 +133,18 @@ function Dashboard() {
     await refreshAll();
   }
 
+  async function handleSaveBudget(payload) {
+    await saveBudget(payload);
+    const budgetsRes = await fetchBudgets();
+    setBudgets(budgetsRes.budgets || []);
+  }
+
+  async function handleDeleteBudget(category) {
+    await deleteBudget(category);
+    const budgetsRes = await fetchBudgets();
+    setBudgets(budgetsRes.budgets || []);
+  }
+
   async function handleExportCsv() {
     setExporting(true);
     try {
@@ -165,6 +187,21 @@ function Dashboard() {
         />
 
         <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} />
+
+        <BudgetSection
+          budgets={budgets}
+          expenseByCategory={summary?.expenseByCategory}
+          loading={loadingDashboard}
+          onAddBudget={() => {
+            setEditingBudget(null);
+            setBudgetModalOpen(true);
+          }}
+          onEditBudget={(budget) => {
+            setEditingBudget(budget);
+            setBudgetModalOpen(true);
+          }}
+          onDeleteBudget={handleDeleteBudget}
+        />
 
         <section className="space-y-3">
           <FilterBar
@@ -213,6 +250,17 @@ function Dashboard() {
         isOpen={walletModalOpen}
         onClose={() => setWalletModalOpen(false)}
         onSubmit={handleCreateWallet}
+      />
+
+      <BudgetModal
+        isOpen={budgetModalOpen}
+        editingBudget={editingBudget}
+        existingCategories={budgets.map((b) => b.category)}
+        onClose={() => {
+          setBudgetModalOpen(false);
+          setEditingBudget(null);
+        }}
+        onSubmit={handleSaveBudget}
       />
     </div>
   );
