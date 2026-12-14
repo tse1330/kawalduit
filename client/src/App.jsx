@@ -19,6 +19,7 @@ import {
   clearAuthSession,
   createTransaction,
   createWallet,
+  deleteWallet,
   deleteBudget,
   deleteTransaction,
   fetchBudgets,
@@ -180,6 +181,14 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
     await refreshAll();
   }
 
+  async function handleDeleteWallet(walletId) {
+    await deleteWallet(walletId);
+    if (String(filters.wallet_id) === String(walletId)) {
+      handleFilterChange({ wallet_id: '' });
+    }
+    await refreshAll();
+  }
+
   async function handleSaveBudget(payload) {
     await saveBudget(payload);
     const budgetsRes = await fetchBudgets();
@@ -279,6 +288,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
               onAddWallet={() => setWalletModalOpen(true)}
               onOpenTransfer={() => setTransferModalOpen(true)}
+              onDeleteWallet={handleDeleteWallet}
             />
 
             <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />

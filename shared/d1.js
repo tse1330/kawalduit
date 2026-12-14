@@ -101,6 +101,12 @@ export async function ensureMultiUserSchema(db, env) {
       // Column already exists
     }
 
+    try {
+      await db.prepare('ALTER TABLE wallets ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0').run();
+    } catch {
+      // Column already exists
+    }
+
     await db
       .prepare(`
         CREATE TABLE IF NOT EXISTS auth_attempts (

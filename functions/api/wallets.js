@@ -3,7 +3,7 @@ import { ALLOWED_WALLET_TYPES, jsonResponse, parseJsonBody } from '../../shared/
 export async function onRequestGet({ env, data }) {
   const userId = data.user.id;
   const { results: wallets } = await env.DB.prepare(
-    'SELECT id, name, type, balance FROM wallets WHERE user_id = ? ORDER BY id ASC'
+    'SELECT id, name, type, balance FROM wallets WHERE user_id = ? AND COALESCE(is_archived, 0) = 0 ORDER BY id ASC'
   )
     .bind(userId)
     .all();

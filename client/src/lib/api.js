@@ -130,6 +130,12 @@ export function createWallet(payload) {
   });
 }
 
+export function deleteWallet(walletId) {
+  return request(`/api/wallets/${walletId}`, {
+    method: 'DELETE',
+  });
+}
+
 export function fetchTransactions(filters = {}) {
   const params = new URLSearchParams();
   if (filters.month) params.set('month', filters.month);

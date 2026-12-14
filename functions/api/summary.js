@@ -39,7 +39,7 @@ export async function onRequestGet({ request, env, data }) {
   const endKey = formatDateKey(endDate);
 
   const [balanceRes, totalsRes, categoriesRes, dailyRes] = await env.DB.batch([
-    env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets WHERE user_id = ?').bind(userId),
+    env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets WHERE user_id = ? AND COALESCE(is_archived, 0) = 0').bind(userId),
     env.DB.prepare(`
       SELECT type, COALESCE(SUM(amount), 0) AS total
       FROM transactions
