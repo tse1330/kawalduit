@@ -269,9 +269,6 @@ export default function PinLockScreen({ onUnlock }) {
           <h1 className="kd-heading-accent mt-5 font-pixel text-base tracking-tight">
             KAWALDUIT
           </h1>
-          <p className="mt-1 font-pixel text-[9px] tracking-widest opacity-70">
-            8-BIT PERSONAL CASHFLOW RPG
-          </p>
           <p className="mt-2 font-mono text-xs font-bold opacity-75">
             {tab === 'login'
               ? 'Masuk dengan username & PIN pribadi'
