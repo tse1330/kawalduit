@@ -1,17 +1,67 @@
+const PIN_STORAGE_KEY = 'kawalduit_app_pin';
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+export function getStoredPin() {
+  try {
+    return localStorage.getItem(PIN_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredPin(pin) {
+  try {
+    localStorage.setItem(PIN_STORAGE_KEY, pin);
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions)
+  }
+}
+
+export function clearStoredPin() {
+  try {
+    localStorage.removeItem(PIN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 async function request(url, options = {}) {
+  const { headers: optionHeaders, ...restOptions } = options;
+  const pin = getStoredPin();
+
   const res = await fetch(url, {
+    ...restOptions,
     headers: {
       'Content-Type': 'application/json',
-      ...(options.headers || {}),
+      ...(pin ? { 'x-app-pin': pin } : {}),
+      ...(optionHeaders || {}),
     },
-    ...options,
   });
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401) {
+      clearStoredPin();
+      if (typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler();
+      }
+    }
     throw new Error(data.error || `Request gagal (${res.status})`);
   }
   return data;
+}
+
+export async function verifyPin(pin) {
+  await request('/api/wallets', {
+    headers: {
+      'x-app-pin': pin,
+    },
+  });
+  setStoredPin(pin);
 }
 
 export function fetchWallets() {

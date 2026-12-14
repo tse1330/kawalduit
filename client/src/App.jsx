@@ -8,6 +8,7 @@ import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import TransactionModal from './components/TransactionModal';
 import WalletModal from './components/WalletModal';
+import PinLockScreen from './components/PinLockScreen';
 import {
   createTransaction,
   createWallet,
@@ -15,6 +16,8 @@ import {
   fetchSummary,
   fetchTransactions,
   fetchWallets,
+  getStoredPin,
+  setUnauthorizedHandler,
   updateTransaction,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
@@ -27,7 +30,7 @@ const INITIAL_FILTERS = {
   search: '',
 };
 
-export default function App() {
+function Dashboard() {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -213,4 +216,21 @@ export default function App() {
       />
     </div>
   );
+}
+
+export default function App() {
+  const [isUnlocked, setIsUnlocked] = useState(() => Boolean(getStoredPin()));
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setIsUnlocked(false);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  if (!isUnlocked) {
+    return <PinLockScreen onUnlock={() => setIsUnlocked(true)} />;
+  }
+
+  return <Dashboard />;
 }
