@@ -94,6 +94,15 @@ export async function ensureMultiUserSchema(db, env) {
         .run();
     }
 
+    const ownerUsername =
+      typeof env?.OWNER_USERNAME === 'string' ? env.OWNER_USERNAME.trim() : '';
+    if (ownerUsername) {
+      await db
+        .prepare(`UPDATE users SET username = ? WHERE id = 'niko'`)
+        .bind(ownerUsername)
+        .run();
+    }
+
     schemaEnsured = true;
   })();
 

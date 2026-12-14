@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, User, UserPlus } from 'lucide-react';
 import { registerAccount, verifyCredentials } from '../lib/api';
 
-const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PIN_REGEX = /^\d{4,8}$/;
 
 export default function PinLockScreen({ onUnlock }) {
@@ -22,8 +22,8 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   function handleUsernameChange(e) {
-    const normalized = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
-    setUsername(normalized);
+    const cleaned = e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+    setUsername(cleaned);
     if (error) setError('');
   }
 
@@ -40,7 +40,7 @@ export default function PinLockScreen({ onUnlock }) {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const cleanUser = username.trim().toLowerCase();
+    const cleanUser = username.trim();
 
     if (!cleanUser) {
       setError('Masukkan username terlebih dahulu.');
@@ -53,7 +53,7 @@ export default function PinLockScreen({ onUnlock }) {
 
     if (tab === 'register') {
       if (!USERNAME_REGEX.test(cleanUser)) {
-        setError('Username harus 3-20 karakter (huruf kecil, angka, underscore).');
+        setError('Username harus 3-20 karakter (huruf, angka, underscore).');
         return;
       }
       if (!PIN_REGEX.test(pin)) {
@@ -163,7 +163,7 @@ export default function PinLockScreen({ onUnlock }) {
                 autoFocus
                 value={username}
                 onChange={handleUsernameChange}
-                placeholder={tab === 'login' ? 'niko' : 'huruf kecil/angka/_'}
+                placeholder={tab === 'login' ? 'Username' : 'huruf/angka/_'}
                 aria-label={tab === 'login' ? 'Username' : 'Username Baru'}
                 className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold placeholder:opacity-45 focus:outline-none"
               />

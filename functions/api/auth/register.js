@@ -1,6 +1,6 @@
 import { ensureMultiUserSchema, hashPin, jsonResponse, parseJsonBody } from '../../../shared/d1.js';
 
-const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PIN_REGEX = /^\d{4,8}$/;
 
 const DEFAULT_WALLETS = [
@@ -17,13 +17,13 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
+  const username = typeof body.username === 'string' ? body.username.trim() : '';
   const pin = typeof body.pin === 'string' ? body.pin.trim() : String(body.pin ?? '').trim();
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
 
   if (!USERNAME_REGEX.test(username)) {
     return jsonResponse(
-      { error: 'Username harus 3-20 karakter (huruf kecil, angka, atau underscore).' },
+      { error: 'Username harus 3-20 karakter (huruf, angka, atau underscore).' },
       400
     );
   }
@@ -32,11 +32,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'PIN harus berupa 4-8 digit angka.' }, 400);
   }
 
-  const expectedInviteCode = env?.INVITE_CODE
-    ? String(env.INVITE_CODE)
-    : env?.APP_PIN
-      ? String(env.APP_PIN)
-      : '';
+  const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';
 
   if (!expectedInviteCode || inviteCode !== expectedInviteCode) {
     return jsonResponse({ error: 'Kode undangan tidak valid.' }, 403);

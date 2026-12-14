@@ -19,7 +19,7 @@ export function getActiveUser() {
 }
 
 export function setAuthSession(username, pin) {
-  activeUser = (username || '').trim().toLowerCase();
+  activeUser = (username || '').trim();
   activePin = pin || '';
 }
 
@@ -55,7 +55,7 @@ async function request(url, options = {}) {
 }
 
 export async function verifyCredentials(username, pin) {
-  const normalizedUser = (username || '').trim().toLowerCase();
+  const normalizedUser = (username || '').trim();
   await request('/api/wallets', {
     headers: {
       'X-App-User': normalizedUser,
@@ -67,7 +67,7 @@ export async function verifyCredentials(username, pin) {
 }
 
 export async function registerAccount({ username, pin, inviteCode }) {
-  const normalizedUser = (username || '').trim().toLowerCase();
+  const normalizedUser = (username || '').trim();
   const data = await request('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify({

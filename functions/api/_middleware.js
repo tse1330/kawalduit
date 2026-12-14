@@ -12,7 +12,7 @@ export async function onRequest(context) {
     }
 
     if (!PUBLIC_API_PATHS.has(pathname)) {
-      const username = (context.request.headers.get('x-app-user') || '').trim().toLowerCase();
+      const username = (context.request.headers.get('x-app-user') || '').trim();
       const pin = context.request.headers.get('x-app-pin') || '';
 
       if (!username || !pin) {
