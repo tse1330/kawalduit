@@ -1,3 +1,4 @@
+let activeUser = '';
 let activePin = '';
 let unauthorizedHandler = null;
 
@@ -13,27 +14,29 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
-export function getStoredPin() {
-  return activePin;
+export function getActiveUser() {
+  return activeUser;
 }
 
-export function setStoredPin(pin) {
+export function setAuthSession(username, pin) {
+  activeUser = (username || '').trim().toLowerCase();
   activePin = pin || '';
 }
 
-export function clearStoredPin() {
+export function clearAuthSession() {
+  activeUser = '';
   activePin = '';
 }
 
 async function request(url, options = {}) {
   const { headers: optionHeaders, ...restOptions } = options;
-  const pin = getStoredPin();
 
   const res = await fetch(url, {
     ...restOptions,
     headers: {
       'Content-Type': 'application/json',
-      ...(pin ? { 'x-app-pin': pin } : {}),
+      ...(activeUser ? { 'X-App-User': activeUser } : {}),
+      ...(activePin ? { 'X-App-Pin': activePin } : {}),
       ...(optionHeaders || {}),
     },
   });
@@ -41,7 +44,7 @@ async function request(url, options = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401) {
-      clearStoredPin();
+      clearAuthSession();
       if (typeof unauthorizedHandler === 'function') {
         unauthorizedHandler();
       }
@@ -51,13 +54,31 @@ async function request(url, options = {}) {
   return data;
 }
 
-export async function verifyPin(pin) {
+export async function verifyCredentials(username, pin) {
+  const normalizedUser = (username || '').trim().toLowerCase();
   await request('/api/wallets', {
     headers: {
-      'x-app-pin': pin,
+      'X-App-User': normalizedUser,
+      'X-App-Pin': pin,
     },
   });
-  setStoredPin(pin);
+  setAuthSession(normalizedUser, pin);
+  return normalizedUser;
+}
+
+export async function registerAccount({ username, pin, inviteCode }) {
+  const normalizedUser = (username || '').trim().toLowerCase();
+  const data = await request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: normalizedUser,
+      pin,
+      inviteCode,
+    }),
+  });
+  const createdUsername = data?.user?.username || normalizedUser;
+  setAuthSession(createdUsername, pin);
+  return createdUsername;
 }
 
 export function fetchWallets() {

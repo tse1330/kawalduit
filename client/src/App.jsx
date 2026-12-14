@@ -14,7 +14,7 @@ import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
-  clearStoredPin,
+  clearAuthSession,
   createTransaction,
   createWallet,
   deleteBudget,
@@ -55,7 +55,7 @@ function getInitialHideBalance() {
   }
 }
 
-function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft }) {
+function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -232,6 +232,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft }) {
         theme={theme}
         onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
+        username={username}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -407,6 +408,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft }) {
 
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [activeUser, setActiveUser] = useState('');
   const [theme, setTheme] = useState(getStoredTheme);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_SECONDS * 1000);
@@ -418,13 +420,15 @@ export default function App() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      setActiveUser('');
       setIsUnlocked(false);
     });
     return () => setUnauthorizedHandler(null);
   }, []);
 
   const handleLock = useCallback(() => {
-    clearStoredPin();
+    clearAuthSession();
+    setActiveUser('');
     setIsUnlocked(false);
   }, []);
 
@@ -469,7 +473,14 @@ export default function App() {
   }
 
   if (!isUnlocked) {
-    return <PinLockScreen onUnlock={() => setIsUnlocked(true)} />;
+    return (
+      <PinLockScreen
+        onUnlock={(unlockedUsername) => {
+          setActiveUser(unlockedUsername || '');
+          setIsUnlocked(true);
+        }}
+      />
+    );
   }
 
   return (
@@ -478,6 +489,7 @@ export default function App() {
       theme={theme}
       onSelectTheme={handleSelectTheme}
       idleSecondsLeft={idleSecondsLeft}
+      username={activeUser}
     />
   );
 }

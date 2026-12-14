@@ -1,15 +1,19 @@
 import { ALLOWED_WALLET_TYPES, jsonResponse, parseJsonBody } from '../../shared/d1.js';
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ env, data }) {
+  const userId = data.user.id;
   const { results: wallets } = await env.DB.prepare(
-    'SELECT id, name, type, balance FROM wallets ORDER BY id ASC'
-  ).all();
+    'SELECT id, name, type, balance FROM wallets WHERE user_id = ? ORDER BY id ASC'
+  )
+    .bind(userId)
+    .all();
 
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
   return jsonResponse({ wallets, totalBalance });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const userId = data.user.id;
   const body = await parseJsonBody(request);
   if (!body) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
@@ -30,13 +34,15 @@ export async function onRequestPost({ request, env }) {
   }
 
   const insertResult = await env.DB.prepare(
-    'INSERT INTO wallets (name, type, balance) VALUES (?, ?, ?)'
+    'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, ?)'
   )
-    .bind(name, type, balance)
+    .bind(userId, name, type, balance)
     .run();
 
-  const wallet = await env.DB.prepare('SELECT id, name, type, balance FROM wallets WHERE id = ?')
-    .bind(insertResult.meta.last_row_id)
+  const wallet = await env.DB.prepare(
+    'SELECT id, name, type, balance FROM wallets WHERE id = ? AND user_id = ?'
+  )
+    .bind(insertResult.meta.last_row_id, userId)
     .first();
 
   return jsonResponse({ wallet }, 201);

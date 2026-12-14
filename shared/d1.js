@@ -1,6 +1,110 @@
 export const ALLOWED_WALLET_TYPES = ['BANK', 'EWALLET', 'CASH'];
 export const ALLOWED_TX_TYPES = ['INCOME', 'EXPENSE', 'TRANSFER'];
 
+let schemaEnsured = false;
+let schemaEnsurePromise = null;
+
+export async function hashPin(pin) {
+  const data = new TextEncoder().encode(String(pin));
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function tryAddUserIdColumn(db, tableName) {
+  try {
+    await db
+      .prepare(`ALTER TABLE ${tableName} ADD COLUMN user_id TEXT NOT NULL DEFAULT 'niko'`)
+      .run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function rebuildBudgetsWithUserUnique(db) {
+  await db.batch([
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS budgets_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL DEFAULT 'niko',
+        category TEXT NOT NULL,
+        monthly_limit INTEGER NOT NULL CHECK(monthly_limit > 0),
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, category)
+      )
+    `),
+    db.prepare(`
+      INSERT OR IGNORE INTO budgets_new (id, user_id, category, monthly_limit, updated_at)
+      SELECT id, user_id, category, monthly_limit, updated_at FROM budgets
+    `),
+    db.prepare('DROP TABLE budgets'),
+    db.prepare('ALTER TABLE budgets_new RENAME TO budgets'),
+  ]);
+}
+
+export async function ensureMultiUserSchema(db, env) {
+  if (schemaEnsured) return;
+  if (schemaEnsurePromise) {
+    await schemaEnsurePromise;
+    return;
+  }
+
+  schemaEnsurePromise = (async () => {
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS users (
+          id TEXT PRIMARY KEY,
+          username TEXT UNIQUE NOT NULL,
+          pin_hash TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS budgets (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL DEFAULT 'niko',
+          category TEXT NOT NULL,
+          monthly_limit INTEGER NOT NULL CHECK(monthly_limit > 0),
+          updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE(user_id, category)
+        )
+      `)
+      .run();
+
+    await tryAddUserIdColumn(db, 'wallets');
+    await tryAddUserIdColumn(db, 'transactions');
+    const budgetsColumnAdded = await tryAddUserIdColumn(db, 'budgets');
+    if (budgetsColumnAdded) {
+      await rebuildBudgetsWithUserUnique(db);
+    }
+
+    const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
+    if (appPin) {
+      const pinHash = await hashPin(appPin);
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO users (id, username, pin_hash, created_at) VALUES ('niko', 'niko', ?, ?)`
+        )
+        .bind(pinHash, new Date().toISOString())
+        .run();
+    }
+
+    schemaEnsured = true;
+  })();
+
+  try {
+    await schemaEnsurePromise;
+  } catch (err) {
+    schemaEnsurePromise = null;
+    throw err;
+  }
+}
+
 export function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -46,23 +150,23 @@ export function getTransactionSelectSql(whereClause = '') {
  * Returns prepared D1 statements to apply (+1) or revert (-1) a transaction's wallet impact.
  * Negative wallet balances are intentionally permitted.
  */
-export function buildBalanceStatements(db, tx, direction = 1) {
+export function buildBalanceStatements(db, tx, direction = 1, userId) {
   const delta = tx.amount * direction;
-  const stmt = db.prepare('UPDATE wallets SET balance = balance + ? WHERE id = ?');
+  const stmt = db.prepare('UPDATE wallets SET balance = balance + ? WHERE id = ? AND user_id = ?');
 
   if (tx.type === 'INCOME') {
-    return [stmt.bind(delta, tx.wallet_id)];
+    return [stmt.bind(delta, tx.wallet_id, userId)];
   }
   if (tx.type === 'EXPENSE') {
-    return [stmt.bind(-delta, tx.wallet_id)];
+    return [stmt.bind(-delta, tx.wallet_id, userId)];
   }
   if (tx.type === 'TRANSFER') {
-    return [stmt.bind(-delta, tx.wallet_id), stmt.bind(delta, tx.to_wallet_id)];
+    return [stmt.bind(-delta, tx.wallet_id, userId), stmt.bind(delta, tx.to_wallet_id, userId)];
   }
   return [];
 }
 
-export async function validateAndNormalizeTxPayload(db, body) {
+export async function validateAndNormalizeTxPayload(db, body, userId) {
   const type = typeof body?.type === 'string' ? body.type.toUpperCase().trim() : '';
   const amount = Number(body?.amount);
   const walletId = Number(body?.wallet_id);
@@ -84,7 +188,10 @@ export async function validateAndNormalizeTxPayload(db, body) {
     return { error: 'Dompet asal wajib dipilih.' };
   }
 
-  const walletExists = await db.prepare('SELECT id FROM wallets WHERE id = ?').bind(walletId).first();
+  const walletExists = await db
+    .prepare('SELECT id FROM wallets WHERE id = ? AND user_id = ?')
+    .bind(walletId, userId)
+    .first();
   if (!walletExists) {
     return { error: 'Dompet asal tidak ditemukan.' };
   }
@@ -97,7 +204,10 @@ export async function validateAndNormalizeTxPayload(db, body) {
     if (rawToWalletId === walletId) {
       return { error: 'Dompet asal dan tujuan tidak boleh sama.' };
     }
-    const toWalletExists = await db.prepare('SELECT id FROM wallets WHERE id = ?').bind(rawToWalletId).first();
+    const toWalletExists = await db
+      .prepare('SELECT id FROM wallets WHERE id = ? AND user_id = ?')
+      .bind(rawToWalletId, userId)
+      .first();
     if (!toWalletExists) {
       return { error: 'Dompet tujuan tidak ditemukan.' };
     }

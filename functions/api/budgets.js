@@ -1,29 +1,18 @@
 import { jsonResponse, parseJsonBody } from '../../shared/d1.js';
 
-const CREATE_BUDGETS_TABLE_SQL = `
-  CREATE TABLE IF NOT EXISTS budgets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category TEXT NOT NULL UNIQUE,
-    monthly_limit INTEGER NOT NULL CHECK(monthly_limit > 0),
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-  )
-`;
-
-async function ensureBudgetsTable(db) {
-  await db.prepare(CREATE_BUDGETS_TABLE_SQL).run();
-}
-
-export async function onRequestGet({ env }) {
-  await ensureBudgetsTable(env.DB);
-
+export async function onRequestGet({ env, data }) {
+  const userId = data.user.id;
   const { results: budgets } = await env.DB.prepare(
-    'SELECT id, category, monthly_limit, updated_at FROM budgets ORDER BY category ASC'
-  ).all();
+    'SELECT id, category, monthly_limit, updated_at FROM budgets WHERE user_id = ? ORDER BY category ASC'
+  )
+    .bind(userId)
+    .all();
 
   return jsonResponse({ budgets });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  const userId = data.user.id;
   const body = await parseJsonBody(request);
   if (!body) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
@@ -39,28 +28,37 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Batas budget bulanan harus lebih dari Rp 0.' }, 400);
   }
 
-  await ensureBudgetsTable(env.DB);
+  const existing = await env.DB.prepare(
+    'SELECT id FROM budgets WHERE user_id = ? AND category = ?'
+  )
+    .bind(userId, category)
+    .first();
 
-  await env.DB.prepare(`
-    INSERT INTO budgets (category, monthly_limit, updated_at)
-    VALUES (?, ?, CURRENT_TIMESTAMP)
-    ON CONFLICT(category) DO UPDATE SET
-      monthly_limit = excluded.monthly_limit,
-      updated_at = CURRENT_TIMESTAMP
-  `)
-    .bind(category, monthlyLimit)
-    .run();
+  if (existing) {
+    await env.DB.prepare(
+      'UPDATE budgets SET monthly_limit = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?'
+    )
+      .bind(monthlyLimit, existing.id, userId)
+      .run();
+  } else {
+    await env.DB.prepare(
+      'INSERT INTO budgets (user_id, category, monthly_limit, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)'
+    )
+      .bind(userId, category, monthlyLimit)
+      .run();
+  }
 
   const budget = await env.DB.prepare(
-    'SELECT id, category, monthly_limit, updated_at FROM budgets WHERE category = ?'
+    'SELECT id, category, monthly_limit, updated_at FROM budgets WHERE user_id = ? AND category = ?'
   )
-    .bind(category)
+    .bind(userId, category)
     .first();
 
   return jsonResponse({ budget }, 200);
 }
 
-export async function onRequestDelete({ request, env }) {
+export async function onRequestDelete({ request, env, data }) {
+  const userId = data.user.id;
   const url = new URL(request.url);
   const category = (url.searchParams.get('category') || '').trim();
 
@@ -68,10 +66,8 @@ export async function onRequestDelete({ request, env }) {
     return jsonResponse({ error: 'Parameter category wajib diisi.' }, 400);
   }
 
-  await ensureBudgetsTable(env.DB);
-
-  const result = await env.DB.prepare('DELETE FROM budgets WHERE category = ?')
-    .bind(category)
+  const result = await env.DB.prepare('DELETE FROM budgets WHERE user_id = ? AND category = ?')
+    .bind(userId, category)
     .run();
 
   if (!result.meta?.changes) {

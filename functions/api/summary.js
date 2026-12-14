@@ -23,7 +23,8 @@ function formatDateKey(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, data }) {
+  const userId = data.user.id;
   const url = new URL(request.url);
   const rawMonth = url.searchParams.get('month') || '';
   const month = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : getCurrentMonth();
@@ -38,35 +39,38 @@ export async function onRequestGet({ request, env }) {
   const endKey = formatDateKey(endDate);
 
   const [balanceRes, totalsRes, categoriesRes, dailyRes] = await env.DB.batch([
-    env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets'),
+    env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets WHERE user_id = ?').bind(userId),
     env.DB.prepare(`
       SELECT type, COALESCE(SUM(amount), 0) AS total
       FROM transactions
-      WHERE substr(date, 1, 7) = ?
+      WHERE user_id = ?
+        AND substr(date, 1, 7) = ?
         AND type IN ('INCOME', 'EXPENSE')
         AND LOWER(category) != 'transfer'
       GROUP BY type
-    `).bind(month),
+    `).bind(userId, month),
     env.DB.prepare(`
       SELECT category, COALESCE(SUM(amount), 0) AS total
       FROM transactions
-      WHERE substr(date, 1, 7) = ?
+      WHERE user_id = ?
+        AND substr(date, 1, 7) = ?
         AND type = 'EXPENSE'
         AND LOWER(category) != 'transfer'
       GROUP BY category
       ORDER BY total DESC
-    `).bind(month),
+    `).bind(userId, month),
     env.DB.prepare(`
       SELECT
         substr(date, 1, 10) AS day,
         type,
         COALESCE(SUM(amount), 0) AS total
       FROM transactions
-      WHERE substr(date, 1, 10) BETWEEN ? AND ?
+      WHERE user_id = ?
+        AND substr(date, 1, 10) BETWEEN ? AND ?
         AND type IN ('INCOME', 'EXPENSE')
         AND LOWER(category) != 'transfer'
       GROUP BY day, type
-    `).bind(startKey, endKey),
+    `).bind(userId, startKey, endKey),
   ]);
 
   const totalBalance = balanceRes.results[0]?.totalBalance ?? 0;

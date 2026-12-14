@@ -21,6 +21,7 @@ export default function Header({
   theme,
   onSelectTheme,
   idleSecondsLeft,
+  username,
 }) {
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -177,6 +178,15 @@ export default function Header({
             <Download className="h-4 w-4 stroke-[2.5]" />
             <span className="hidden sm:inline">CSV</span>
           </button>
+
+          {username && (
+            <span
+              className="pixel-badge kd-surface-alt inline-flex items-center px-2.5 py-1.5 font-mono text-xs font-bold"
+              title={`Masuk sebagai @${username}`}
+            >
+              @{username}
+            </span>
+          )}
 
           <button
             type="button"
