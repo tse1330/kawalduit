@@ -69,13 +69,13 @@ export default function PinLockScreen({ onUnlock }) {
                 onChange={handlePinChange}
                 placeholder="••••••"
                 aria-label="PIN Akses"
-                className="pixel-input w-full bg-slate-50 py-3 pl-4 pr-11 text-center text-lg font-bold tracking-[0.35em] tabular-nums text-[#111827] placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                className="pixel-input w-full bg-slate-50 px-11 py-3 text-center text-lg font-bold tracking-[0.35em] tabular-nums text-[#111827] placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none dark:bg-[#0F0F11] dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
               <button
                 type="button"
                 onClick={() => setShowPin((prev) => !prev)}
                 aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
-                className="absolute right-3 p-1.5 text-slate-500 transition hover:text-[#111827] dark:text-zinc-400 dark:hover:text-zinc-100"
+                className="absolute right-3 z-10 p-1.5 text-slate-500 transition hover:text-[#111827] dark:text-zinc-400 dark:hover:text-zinc-100"
               >
                 {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

@@ -160,3 +160,9 @@ html.dark .crt-scanlines {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Hide browser built-in password reveal/clear icons (Microsoft Edge/IE) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
