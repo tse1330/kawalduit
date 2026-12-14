@@ -92,7 +92,7 @@ export default function Header({
               <div
                 role="listbox"
                 aria-label="Pilihan Tema"
-                className="pixel-card kd-surface absolute right-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-48 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1.5 shadow-lg"
+                className="pixel-card kd-surface absolute left-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] w-48 max-w-[calc(100vw-24px)] overflow-y-auto p-1.5 shadow-lg sm:left-auto sm:right-0"
               >
                 <div className="space-y-1">
                   {THEMES.map((item) => {
