@@ -38,8 +38,8 @@ export default function TransactionList({ transactions, loading, onEdit, onDelet
   }
 
   return (
-    <div className="pixel-card overflow-hidden bg-white dark:bg-[#18181B]">
-      <div className="flex items-center justify-between border-b-[3px] border-[#111827] bg-slate-100 px-4 py-3 dark:border-[#FACC15] dark:bg-[#23232A] sm:px-5">
+    <div className="pixel-card overflow-hidden bg-[#FFFDF8] dark:bg-[#141824]">
+      <div className="flex items-center justify-between border-b-[3px] border-[#111827] bg-[#EAE4D5] px-4 py-3 dark:border-[#FACC15] dark:bg-[#1C2233] sm:px-5">
         <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
           Riwayat Transaksi
         </h2>

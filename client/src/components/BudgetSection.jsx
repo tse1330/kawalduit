@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Flame, Pencil, Plus, Shield, Trash2 } from 'lucide-react';
+import { AlertTriangle, Flame, Pencil, Plus, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../lib/format';
+import { PixelHeartSvg } from './PixelArt';
 
 const HP_SEGMENTS = 12;
 
@@ -78,12 +79,12 @@ export default function BudgetSection({
   return (
     <section
       aria-label="Budget Bulanan"
-      className="pixel-card bg-white p-4 dark:bg-[#18181B] sm:p-5"
+      className="pixel-card bg-[#FFFDF8] p-4 dark:bg-[#141824] sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="pixel-badge flex h-9 w-9 items-center justify-center bg-gradient-to-br from-violet-300 to-purple-400 text-[#111827]">
-            <Shield className="h-4 w-4 stroke-[2.5]" />
+          <div className="pixel-badge flex h-10 w-10 items-center justify-center bg-gradient-to-br from-rose-200 to-amber-200 text-[#111827]">
+            <PixelHeartSvg className="h-6 w-6" />
           </div>
           <div>
             <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">

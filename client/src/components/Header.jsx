@@ -14,7 +14,7 @@ export default function Header({
   const isDark = theme === 'dark';
 
   return (
-    <header className="sticky top-0 z-30 border-b-[3px] border-[#111827] bg-[#F8FAFC]/90 backdrop-blur-md dark:border-[#FACC15] dark:bg-[#0F0F11]/90">
+    <header className="sticky top-0 z-30 border-b-[3px] border-[#111827] bg-[#F3EFE6]/90 backdrop-blur-md dark:border-[#FACC15] dark:bg-[#0B0D14]/90">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
           <div className="pixel-badge flex h-10 w-10 items-center justify-center bg-gradient-to-br from-amber-300 to-orange-400 text-[#111827]">

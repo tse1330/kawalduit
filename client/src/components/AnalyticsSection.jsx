@@ -85,7 +85,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
   return (
     <section aria-label="Analitik Arus Kas" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* 8-Bit Interactive Donut Chart */}
-      <div className="pixel-card bg-white p-4 dark:bg-[#18181B] sm:p-5">
+      <div className="pixel-card bg-[#FFFDF8] p-4 dark:bg-[#141824] sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">
@@ -203,7 +203,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme })
       </div>
 
       {/* 8-Bit Bar Chart */}
-      <div className="pixel-card bg-white p-4 dark:bg-[#18181B] sm:p-5">
+      <div className="pixel-card bg-[#FFFDF8] p-4 dark:bg-[#141824] sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-pixel text-xs uppercase text-[#111827] dark:text-[#FACC15]">

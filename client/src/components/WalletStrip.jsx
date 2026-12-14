@@ -1,33 +1,34 @@
 import React from 'react';
-import { ArrowLeftRight, Banknote, Landmark, Plus, Smartphone } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
 import { formatRupiah } from '../lib/format';
+import { PixelBankCardSvg, PixelBoltPhoneSvg, PixelTreasureChestSvg } from './PixelArt';
 
 const MASKED_BALANCE = 'Rp •••••••';
 
 const TYPE_META = {
   BANK: {
-    icon: Landmark,
+    Art: PixelBankCardSvg,
     label: 'BANK',
     cardClass:
       'bg-gradient-to-br from-cyan-300 via-sky-400 to-blue-500 text-[#111827] dark:from-cyan-500 dark:via-sky-600 dark:to-blue-700 dark:text-white',
     badgeClass: 'bg-white text-[#111827]',
-    subClass: 'text-[#111827]/80 dark:text-white/85',
+    subClass: 'text-[#111827]/85 dark:text-white/90',
   },
   EWALLET: {
-    icon: Smartphone,
+    Art: PixelBoltPhoneSvg,
     label: 'E-WALLET',
     cardClass:
       'bg-gradient-to-br from-fuchsia-300 via-purple-400 to-pink-400 text-[#111827] dark:from-purple-600 dark:via-fuchsia-600 dark:to-pink-600 dark:text-white',
     badgeClass: 'bg-white text-[#111827]',
-    subClass: 'text-[#111827]/80 dark:text-white/85',
+    subClass: 'text-[#111827]/85 dark:text-white/90',
   },
   CASH: {
-    icon: Banknote,
+    Art: PixelTreasureChestSvg,
     label: 'CASH',
     cardClass:
       'bg-gradient-to-br from-yellow-200 via-amber-300 to-orange-400 text-[#111827] dark:from-yellow-400 dark:via-amber-500 dark:to-orange-500 dark:text-[#111827]',
     badgeClass: 'bg-white text-[#111827]',
-    subClass: 'text-[#111827]/80',
+    subClass: 'text-[#111827]/85',
   },
 };
 
@@ -81,7 +82,7 @@ export default function WalletStrip({
       <div className="no-scrollbar flex gap-3.5 overflow-x-auto pb-2 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:overflow-visible sm:pb-0">
         {wallets.map((wallet) => {
           const meta = TYPE_META[wallet.type] || TYPE_META.CASH;
-          const Icon = meta.icon;
+          const Art = meta.Art;
           const isSelected = String(selectedWalletId) === String(wallet.id);
 
           return (
@@ -89,15 +90,15 @@ export default function WalletStrip({
               key={wallet.id}
               type="button"
               onClick={() => onSelectWallet(isSelected ? '' : String(wallet.id))}
-              className={`pixel-card min-w-[215px] p-4 text-left transition sm:min-w-0 ${meta.cardClass} ${
+              className={`pixel-card min-w-[230px] p-4 text-left transition sm:min-w-0 sm:p-5 ${meta.cardClass} ${
                 isSelected
-                  ? 'ring-4 ring-[#111827] ring-offset-2 ring-offset-[#F8FAFC] dark:ring-[#FACC15] dark:ring-offset-[#0F0F11]'
+                  ? 'ring-4 ring-[#111827] ring-offset-2 ring-offset-[#F3EFE6] dark:ring-[#FACC15] dark:ring-offset-[#0B0D14]'
                   : 'hover:-translate-y-0.5'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex h-8 w-8 items-center justify-center border-2 border-[#111827] bg-white text-[#111827]">
-                  <Icon className="h-4 w-4 stroke-[2.5]" />
+                <div className="flex h-11 w-11 items-center justify-center border-2 border-[#111827] bg-white/95 p-1 shadow-[2px_2px_0px_#111827]">
+                  <Art className="h-8 w-8" />
                 </div>
                 <span
                   className={`border-2 border-[#111827] px-2 py-0.5 font-pixel text-[8px] ${meta.badgeClass}`}
@@ -106,10 +107,10 @@ export default function WalletStrip({
                 </span>
               </div>
 
-              <p className={`mt-3 truncate font-mono text-xs font-bold uppercase ${meta.subClass}`}>
+              <p className={`mt-3.5 truncate font-mono text-xs font-bold uppercase ${meta.subClass}`}>
                 {wallet.name}
               </p>
-              <p className="mt-1 truncate font-pixel text-xs leading-relaxed tabular-nums sm:text-sm">
+              <p className="mt-1.5 truncate font-pixel text-sm leading-relaxed tabular-nums sm:text-base">
                 {hideBalance ? MASKED_BALANCE : formatRupiah(wallet.balance)}
               </p>
             </button>

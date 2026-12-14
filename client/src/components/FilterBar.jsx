@@ -6,7 +6,7 @@ export default function FilterBar({ filters, wallets, onChange, onReset }) {
   const hasActiveFilter = Boolean(filters.type || filters.category || filters.wallet_id || filters.search);
 
   return (
-    <div className="pixel-card bg-white p-3.5 font-mono dark:bg-[#18181B] sm:p-4">
+    <div className="pixel-card bg-[#FFFDF8] p-3.5 font-mono dark:bg-[#141824] sm:p-4">
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[2.5] text-slate-500 dark:text-zinc-400" />

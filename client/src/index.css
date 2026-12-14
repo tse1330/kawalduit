@@ -3,26 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --kd-bg: #F8FAFC;
-  --kd-surface: #FFFFFF;
-  --kd-surface-alt: #F1F5F9;
+  --kd-bg: #F3EFE6;
+  --kd-surface: #FFFDF8;
+  --kd-surface-alt: #EAE4D5;
   --kd-text: #111827;
   --kd-muted: #4B5563;
   --kd-border: #111827;
   --kd-shadow: #111827;
-  --kd-dot: rgba(17, 24, 39, 0.08);
+  --kd-grid-line: rgba(17, 24, 39, 0.07);
   color-scheme: light;
 }
 
 html.dark {
-  --kd-bg: #0F0F11;
-  --kd-surface: #18181B;
-  --kd-surface-alt: #23232A;
+  --kd-bg: #0B0D14;
+  --kd-surface: #141824;
+  --kd-surface-alt: #1C2233;
   --kd-text: #F8FAFC;
-  --kd-muted: #A1A1AA;
+  --kd-muted: #94A3B8;
   --kd-border: #FACC15;
   --kd-shadow: #B59226;
-  --kd-dot: rgba(250, 204, 21, 0.08);
+  --kd-grid-line: rgba(250, 204, 21, 0.075);
   color-scheme: dark;
 }
 
@@ -34,11 +34,41 @@ html.dark {
 
   body {
     background-color: var(--kd-bg);
-    background-image: radial-gradient(var(--kd-dot) 1.5px, transparent 1.5px);
-    background-size: 18px 18px;
     color: var(--kd-text);
     font-family: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+    background-image:
+      radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.13), transparent 55%),
+      linear-gradient(to right, var(--kd-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--kd-grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px, 24px 24px;
+    background-attachment: fixed;
   }
+
+  html.dark body {
+    background-image:
+      radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.11), rgba(56, 189, 248, 0.05) 38%, transparent 72%),
+      linear-gradient(to right, var(--kd-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--kd-grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px, 24px 24px;
+    background-attachment: fixed;
+  }
+}
+
+/* Subtle CRT scanlines on Dark Mode only */
+.crt-scanlines {
+  display: none;
+}
+
+html.dark .crt-scanlines {
+  display: block;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+  opacity: 0.28;
 }
 
 .tabular-nums {
@@ -95,6 +125,14 @@ html.dark {
   border: 2px solid var(--kd-border);
   border-radius: 0px;
   box-shadow: 2px 2px 0px var(--kd-shadow);
+}
+
+/* Desktop Retro RPG Window Frame (>= 1024px) */
+@media (min-width: 1024px) {
+  .rpg-window-frame {
+    border: 3px solid var(--kd-border);
+    box-shadow: 8px 8px 0px var(--kd-shadow);
+  }
 }
 
 /* Mobile bottom sheet & desktop centered dialog */
