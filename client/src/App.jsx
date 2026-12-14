@@ -12,6 +12,7 @@ import BudgetSection from './components/BudgetSection';
 import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import {
+  clearStoredPin,
   createTransaction,
   createWallet,
   deleteBudget,
@@ -20,7 +21,6 @@ import {
   fetchSummary,
   fetchTransactions,
   fetchWallets,
-  getStoredPin,
   saveBudget,
   setUnauthorizedHandler,
   updateTransaction,
@@ -35,7 +35,7 @@ const INITIAL_FILTERS = {
   search: '',
 };
 
-function Dashboard() {
+function Dashboard({ onLock }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -168,6 +168,7 @@ function Dashboard() {
         onMonthChange={setMonth}
         onExportCsv={handleExportCsv}
         exporting={exporting}
+        onLock={onLock}
       />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
@@ -267,7 +268,7 @@ function Dashboard() {
 }
 
 export default function App() {
-  const [isUnlocked, setIsUnlocked] = useState(() => Boolean(getStoredPin()));
+  const [isUnlocked, setIsUnlocked] = useState(false);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -276,9 +277,14 @@ export default function App() {
     return () => setUnauthorizedHandler(null);
   }, []);
 
+  function handleLock() {
+    clearStoredPin();
+    setIsUnlocked(false);
+  }
+
   if (!isUnlocked) {
     return <PinLockScreen onUnlock={() => setIsUnlocked(true)} />;
   }
 
-  return <Dashboard />;
+  return <Dashboard onLock={handleLock} />;
 }

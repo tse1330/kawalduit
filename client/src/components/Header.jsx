@@ -1,8 +1,8 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Download, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Lock, Wallet } from 'lucide-react';
 import { formatMonthLabel, shiftMonth } from '../lib/format';
 
-export default function Header({ month, onMonthChange, onExportCsv, exporting }) {
+export default function Header({ month, onMonthChange, onExportCsv, exporting, onLock }) {
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#0F0F11]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -57,6 +57,17 @@ export default function Header({ month, onMonthChange, onExportCsv, exporting })
             <Download className="h-4 w-4" />
             <span className="hidden sm:inline">Export CSV</span>
             <span className="sm:hidden">CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onLock}
+            title="Kunci"
+            aria-label="Kunci"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-[#18181B] px-2.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-[#D4AF37]/50 hover:text-[#D4AF37] sm:px-3 sm:text-sm"
+          >
+            <Lock className="h-4 w-4" />
+            <span className="hidden sm:inline">Kunci</span>
           </button>
         </div>
       </div>

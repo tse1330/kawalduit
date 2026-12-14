@@ -1,32 +1,28 @@
-const PIN_STORAGE_KEY = 'kawalduit_app_pin';
+let activePin = '';
 let unauthorizedHandler = null;
+
+try {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('kawalduit_app_pin');
+  }
+} catch {
+  // Ignore storage errors
+}
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
 export function getStoredPin() {
-  try {
-    return localStorage.getItem(PIN_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
+  return activePin;
 }
 
 export function setStoredPin(pin) {
-  try {
-    localStorage.setItem(PIN_STORAGE_KEY, pin);
-  } catch {
-    // Ignore storage errors (e.g. private browsing restrictions)
-  }
+  activePin = pin || '';
 }
 
 export function clearStoredPin() {
-  try {
-    localStorage.removeItem(PIN_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  activePin = '';
 }
 
 async function request(url, options = {}) {
