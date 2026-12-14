@@ -44,13 +44,7 @@ export default function Header({
     <header className="kd-header sticky top-0 z-30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenAvatarModal}
-            title="Ubah Profil & Avatar"
-            aria-label="Ubah Profil & Avatar"
-            className="pixel-badge kd-accent-btn flex h-10 w-10 items-center justify-center overflow-hidden p-0 transition hover:scale-105"
-          >
+          <div className="pixel-badge kd-accent-btn flex h-10 w-10 items-center justify-center overflow-hidden p-0">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -60,7 +54,7 @@ export default function Header({
             ) : (
               <Wallet className="h-5 w-5 stroke-[2.5]" />
             )}
-          </button>
+          </div>
           <div>
             <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
               KAWALDUIT
