@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
     "preview": "npx wrangler pages dev client/dist --d1=DB",
     "db:init:local": "npx wrangler d1 execute kawalduit-db --local --file=schema.sql && npx wrangler d1 execute kawalduit-db --local --file=seed.sql",
     "db:init:remote": "npx wrangler d1 execute kawalduit-db --remote --file=schema.sql && npx wrangler d1 execute kawalduit-db --remote --file=seed.sql"
