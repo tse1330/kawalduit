@@ -1,14 +1,22 @@
 import React from 'react';
-import { RotateCcw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, Search, X } from 'lucide-react';
 import { DEFAULT_CATEGORIES } from '../lib/constants';
+import { formatMonthLabel, shiftMonth } from '../lib/format';
 
-export default function FilterBar({ filters, wallets, onChange, onReset }) {
+export default function FilterBar({
+  filters,
+  wallets,
+  month,
+  onMonthChange,
+  onChange,
+  onReset,
+}) {
   const hasActiveFilter = Boolean(filters.type || filters.category || filters.wallet_id || filters.search);
 
   return (
     <div className="pixel-card kd-surface p-3.5 font-mono sm:p-4">
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative lg:col-span-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="relative sm:col-span-2 lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 stroke-[2.5] opacity-60" />
           <input
             type="text"
@@ -82,6 +90,35 @@ export default function FilterBar({ filters, wallets, onChange, onReset }) {
               <RotateCcw className="h-4 w-4 stroke-[2.5]" />
             </button>
           )}
+        </div>
+
+        <div className="pixel-input kd-surface-alt flex items-center justify-between px-1.5 py-1">
+          <button
+            type="button"
+            onClick={() => onMonthChange(shiftMonth(month, -1))}
+            aria-label="Bulan sebelumnya"
+            className="p-1 transition hover:opacity-75"
+          >
+            <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
+          </button>
+          <label className="relative flex cursor-pointer items-center justify-center px-1.5 text-xs font-bold sm:text-sm">
+            <span className="truncate">{formatMonthLabel(month)}</span>
+            <input
+              type="month"
+              value={month}
+              onChange={(e) => e.target.value && onMonthChange(e.target.value)}
+              aria-label="Pilih bulan dan tahun"
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => onMonthChange(shiftMonth(month, 1))}
+            aria-label="Bulan berikutnya"
+            className="p-1 transition hover:opacity-75"
+          >
+            <ChevronRight className="h-4 w-4 stroke-[2.5]" />
+          </button>
         </div>
       </div>
     </div>

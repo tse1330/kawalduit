@@ -245,76 +245,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
         <div className="rpg-window-frame">
-          {/* Status & Period Bar */}
-          <div className="kd-surface-alt flex flex-wrap items-center justify-between gap-2 border-b-[length:var(--kd-border-w)] border-[color:var(--kd-border)] px-4 py-2.5 sm:px-5">
-            <div className="hidden items-center gap-3 lg:flex">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span
-                  className={`h-3.5 w-3.5 border border-black/50 ${
-                    theme === 'noir-gold' ? 'rounded-full bg-[#D4AF37]' : 'bg-rose-500'
-                  }`}
-                />
-                <span
-                  className={`h-3.5 w-3.5 border border-black/50 ${
-                    theme === 'noir-gold'
-                      ? 'rounded-full bg-zinc-500'
-                      : theme === 'gore-brutal'
-                        ? 'bg-red-800'
-                        : 'bg-amber-300'
-                  }`}
-                />
-                <span
-                  className={`h-3.5 w-3.5 border border-black/50 ${
-                    theme === 'noir-gold'
-                      ? 'rounded-full bg-zinc-700'
-                      : theme === 'gore-brutal'
-                        ? 'bg-zinc-800'
-                        : 'bg-emerald-400'
-                  }`}
-                />
-              </div>
-              <span className="kd-heading-accent font-pixel text-[10px] tracking-wider">
-                {activeTheme.modeLabel}
-              </span>
-            </div>
-
-            <div className="flex w-full items-center justify-between gap-3 font-mono text-xs font-bold lg:w-auto lg:justify-end">
-              <span className="pixel-badge kd-accent-btn inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px]">
-                <span className="h-2 w-2 animate-pulse bg-current" />
-                ONLINE
-              </span>
-
-              <div className="pixel-card-sm kd-surface flex items-center p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setMonth(shiftMonth(month, -1))}
-                  aria-label="Bulan sebelumnya"
-                  className="p-1 transition hover:opacity-75"
-                >
-                  <ChevronLeft className="h-4 w-4 stroke-[2.5]" />
-                </button>
-                <label className="relative flex cursor-pointer items-center px-2 font-mono text-xs font-bold sm:px-2.5">
-                  <span>{formatMonthLabel(month)}</span>
-                  <input
-                    type="month"
-                    value={month}
-                    onChange={(e) => e.target.value && setMonth(e.target.value)}
-                    aria-label="Pilih bulan dan tahun"
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setMonth(shiftMonth(month, 1))}
-                  aria-label="Bulan berikutnya"
-                  className="p-1 transition hover:opacity-75"
-                >
-                  <ChevronRight className="h-4 w-4 stroke-[2.5]" />
-                </button>
-              </div>
-            </div>
-          </div>
-
           <main className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
             {errorMsg && (
               <div className="pixel-card-sm bg-rose-600 px-4 py-3 font-mono text-xs font-bold text-white">
@@ -373,6 +303,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               <FilterBar
                 filters={filters}
                 wallets={wallets}
+                month={month}
+                onMonthChange={setMonth}
                 onChange={handleFilterChange}
                 onReset={() => setFilters(INITIAL_FILTERS)}
               />
