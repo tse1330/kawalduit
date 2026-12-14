@@ -66,6 +66,10 @@ export async function verifyCredentials(username, pin) {
   return normalizedUser;
 }
 
+export function fetchAuthConfig() {
+  return request('/api/auth/config');
+}
+
 export async function registerAccount({ username, pin, inviteCode }) {
   const normalizedUser = (username || '').trim();
   const data = await request('/api/auth/register', {
@@ -78,18 +82,33 @@ export async function registerAccount({ username, pin, inviteCode }) {
   });
   const createdUsername = data?.user?.username || normalizedUser;
   setAuthSession(createdUsername, pin);
-  return createdUsername;
+  return {
+    username: createdUsername,
+    recoveryCode: data?.recoveryCode || '',
+  };
 }
 
-export async function resetUserPin({ username, inviteCode, newPin }) {
+export async function resetUserPin({ username, recoveryCode, inviteCode, newPin }) {
   const normalizedUser = (username || '').trim();
   return request('/api/auth/reset-pin', {
     method: 'POST',
     body: JSON.stringify({
       username: normalizedUser,
+      recoveryCode,
       inviteCode,
       newPin,
     }),
+  });
+}
+
+export function fetchAdminOverview() {
+  return request('/api/admin/overview');
+}
+
+export function adminResetUserPin(userId) {
+  return request('/api/admin/reset-user-pin', {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
   });
 }
 

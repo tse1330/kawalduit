@@ -12,6 +12,7 @@ import WalletModal from './components/WalletModal';
 import BudgetSection from './components/BudgetSection';
 import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
+import AdminModal from './components/AdminModal';
 import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
   clearAuthSession,
@@ -78,6 +79,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
   const [editingBudget, setEditingBudget] = useState(null);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,6 +111,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       ]);
       setWallets(walletsRes.wallets);
       setSummary(summaryRes);
+      setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setBudgets(budgetsRes.budgets || []);
       setErrorMsg('');
     } catch (err) {
@@ -233,6 +237,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
+        isOwner={isOwner}
+        onOpenAdmin={() => setAdminModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -402,6 +408,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         }}
         onSubmit={handleSaveBudget}
       />
+
+      <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
     </div>
   );
 }

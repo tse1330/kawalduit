@@ -7,6 +7,7 @@ import {
   Download,
   Lock,
   Palette,
+  Shield,
   Wallet,
 } from 'lucide-react';
 import { formatMonthLabel, shiftMonth } from '../lib/format';
@@ -22,6 +23,8 @@ export default function Header({
   onSelectTheme,
   idleSecondsLeft,
   username,
+  isOwner,
+  onOpenAdmin,
 }) {
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -186,6 +189,18 @@ export default function Header({
             >
               @{username}
             </span>
+          )}
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="pixel-btn-sm kd-surface inline-flex items-center gap-1.5 px-2.5 py-2 font-mono text-xs font-bold sm:px-3"
+              title="Panel Admin Owner"
+            >
+              <Shield className="kd-heading-accent h-4 w-4 stroke-[2.5]" />
+              <span className="hidden sm:inline">Admin</span>
+            </button>
           )}
 
           <button

@@ -1,37 +1,64 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   User,
   UserPlus,
 } from 'lucide-react';
-import { registerAccount, resetUserPin, verifyCredentials } from '../lib/api';
+import {
+  fetchAuthConfig,
+  registerAccount,
+  resetUserPin,
+  verifyCredentials,
+} from '../lib/api';
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation';
 
 export default function PinLockScreen({ onUnlock }) {
   const [tab, setTab] = useState('login'); // 'login' | 'register' | 'reset'
+  const [registrationMode, setRegistrationMode] = useState('invite');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [newRecoveryCode, setNewRecoveryCode] = useState('');
+  const [pendingRecovery, setPendingRecovery] = useState(null); // { username, recoveryCode }
+  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  function switchTab(nextTab, { keepUsername = false, nextSuccess = '' } = {}) {
+  useEffect(() => {
+    let active = true;
+    fetchAuthConfig()
+      .then((res) => {
+        if (active && res?.registrationMode) {
+          setRegistrationMode(res.registrationMode);
+        }
+      })
+      .catch(() => {
+        // Default to 'invite' if config fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function switchTab(nextTab, { nextSuccess = '', nextRecoveryCode = '' } = {}) {
     setTab(nextTab);
     setError('');
     setSuccessMsg(nextSuccess);
+    setNewRecoveryCode(nextRecoveryCode);
     setPin('');
     setInviteCode('');
-    if (!keepUsername) {
-      // Keep typed username when going to reset for convenience
-    }
+    setCopied(false);
   }
 
   function handleUsernameChange(e) {
@@ -54,6 +81,16 @@ export default function PinLockScreen({ onUnlock }) {
     if (successMsg) setSuccessMsg('');
   }
 
+  async function handleCopyCode(code) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     const cleanUser = username.trim();
@@ -68,12 +105,12 @@ export default function PinLockScreen({ onUnlock }) {
         setError('Username harus 3-20 karakter (huruf, angka, underscore).');
         return;
       }
-      if (!inviteCode.trim()) {
-        setError(
-          tab === 'reset'
-            ? 'Kode undangan / master kode wajib diisi.'
-            : 'Kode undangan wajib diisi.'
-        );
+      if (tab === 'register' && registrationMode !== 'public' && !inviteCode.trim()) {
+        setError('Kode undangan wajib diisi.');
+        return;
+      }
+      if (tab === 'reset' && !inviteCode.trim()) {
+        setError('Recovery Code wajib diisi.');
         return;
       }
       const pinCheck = validatePinStrength(pin);
@@ -89,30 +126,37 @@ export default function PinLockScreen({ onUnlock }) {
     setSubmitting(true);
     setError('');
     setSuccessMsg('');
+    setNewRecoveryCode('');
 
     try {
       if (tab === 'reset') {
-        await resetUserPin({
+        const res = await resetUserPin({
           username: cleanUser,
-          inviteCode: inviteCode.trim(),
+          recoveryCode: inviteCode.trim(),
           newPin: pin,
         });
         setUsername(cleanUser);
         switchTab('login', {
-          keepUsername: true,
-          nextSuccess: 'PIN berhasil direset! Silakan masuk dengan PIN baru.',
+          nextSuccess: 'PIN berhasil direset! Simpan Recovery Code baru Anda:',
+          nextRecoveryCode: res?.newRecoveryCode || '',
         });
         return;
       }
 
-      const unlockedUser =
-        tab === 'login'
-          ? await verifyCredentials(cleanUser, pin)
-          : await registerAccount({
-              username: cleanUser,
-              pin,
-              inviteCode: inviteCode.trim(),
-            });
+      if (tab === 'register') {
+        const res = await registerAccount({
+          username: cleanUser,
+          pin,
+          inviteCode: registrationMode === 'public' ? '' : inviteCode.trim(),
+        });
+        setPendingRecovery({
+          username: res.username,
+          recoveryCode: res.recoveryCode,
+        });
+        return;
+      }
+
+      const unlockedUser = await verifyCredentials(cleanUser, pin);
       onUnlock(unlockedUser);
     } catch (err) {
       const fallbackMsg =
@@ -128,6 +172,68 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   const isResetMode = tab === 'reset';
+  const showInviteInput =
+    isResetMode || (tab === 'register' && registrationMode !== 'public');
+
+  if (pendingRecovery) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center px-4 py-8">
+        <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+        <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+
+        <div className="pixel-card kd-surface relative z-10 w-full max-w-sm p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center">
+            <div className="pixel-badge kd-accent-btn flex h-14 w-14 items-center justify-center">
+              <ShieldAlert className="h-6 w-6 stroke-[2.5]" />
+            </div>
+            <h1 className="kd-heading-accent mt-5 font-pixel text-sm tracking-tight">
+              SIMPAN RECOVERY CODE ANDA
+            </h1>
+            <p className="mt-2 font-mono text-xs font-bold opacity-80">
+              Kode ini hanya ditampilkan sekali untuk akun{' '}
+              <span className="underline">@{pendingRecovery.username}</span>. Gunakan jika suatu
+              saat lupa PIN.
+            </p>
+          </div>
+
+          <div className="pixel-input kd-surface-alt mt-5 p-4 text-center">
+            <div className="select-all font-mono text-lg font-bold tracking-[0.18em]">
+              {pendingRecovery.recoveryCode}
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2.5 font-mono">
+            <button
+              type="button"
+              onClick={() => handleCopyCode(pendingRecovery.recoveryCode)}
+              className="pixel-btn-sm kd-surface-alt flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4 text-emerald-500" />
+                  <span>Tersalin!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" />
+                  <span>Salin Kode</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUnlock(pendingRecovery.username)}
+              className="pixel-btn kd-accent-btn flex w-full items-center justify-center gap-2 py-3 font-pixel text-xs uppercase"
+            >
+              <ShieldCheck className="h-4 w-4 stroke-[2.5]" />
+              <span>Saya Sudah Simpan, Lanjut ke Dashboard</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-4 py-8">
@@ -153,8 +259,8 @@ export default function PinLockScreen({ onUnlock }) {
             {tab === 'login'
               ? 'Masuk dengan username & PIN pribadi'
               : tab === 'register'
-                ? 'Buat akun keluarga baru terisolasi'
-                : 'Reset PIN akun dengan kode otorisasi'}
+                ? 'Buat akun baru terisolasi'
+                : 'Reset PIN akun dengan Recovery Code'}
           </p>
         </div>
 
@@ -196,7 +302,12 @@ export default function PinLockScreen({ onUnlock }) {
               role="status"
               className="border-2 border-black/50 bg-emerald-600 px-3 py-2 text-center text-xs font-bold text-white"
             >
-              {successMsg}
+              <div>{successMsg}</div>
+              {newRecoveryCode && (
+                <div className="mt-1.5 select-all bg-black/25 px-2 py-1 tracking-widest">
+                  {newRecoveryCode}
+                </div>
+              )}
             </div>
           )}
 
@@ -226,26 +337,24 @@ export default function PinLockScreen({ onUnlock }) {
             </div>
           </div>
 
-          {(tab === 'register' || isResetMode) && (
+          {showInviteInput && (
             <div>
               <label
                 htmlFor="app-invite-input"
                 className="mb-1.5 block text-xs font-bold uppercase opacity-80"
               >
-                {isResetMode ? 'Kode Undangan / Master Kode' : 'Kode Undangan'}
+                {isResetMode ? 'Recovery Code' : 'Kode Undangan'}
               </label>
               <div className="relative flex items-center">
                 <KeyRound className="pointer-events-none absolute left-3 h-4 w-4 opacity-55" />
                 <input
                   id="app-invite-input"
-                  type="password"
+                  type={isResetMode ? 'text' : 'password'}
                   autoComplete="off"
                   value={inviteCode}
                   onChange={handleInviteCodeChange}
-                  placeholder={
-                    isResetMode ? 'Masukkan kode otorisasi' : 'Masukkan kode undangan'
-                  }
-                  aria-label={isResetMode ? 'Kode Undangan / Master Kode' : 'Kode Undangan'}
+                  placeholder={isResetMode ? 'XXXX-XXXX-XXXX' : 'Masukkan kode undangan'}
+                  aria-label={isResetMode ? 'Recovery Code' : 'Kode Undangan'}
                   className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold placeholder:opacity-45 focus:outline-none"
                 />
               </div>
@@ -301,7 +410,10 @@ export default function PinLockScreen({ onUnlock }) {
           <button
             type="submit"
             disabled={
-              submitting || !username || !pin || ((tab === 'register' || isResetMode) && !inviteCode)
+              submitting ||
+              !username ||
+              !pin ||
+              (showInviteInput && !inviteCode)
             }
             className="pixel-btn kd-accent-btn flex w-full items-center justify-center gap-2 py-3 font-pixel text-xs uppercase disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -331,7 +443,7 @@ export default function PinLockScreen({ onUnlock }) {
             <div className="pt-1 text-center">
               <button
                 type="button"
-                onClick={() => switchTab('reset', { keepUsername: true })}
+                onClick={() => switchTab('reset')}
                 className="font-mono text-xs font-bold underline decoration-dotted underline-offset-4 opacity-75 transition hover:opacity-100"
               >
                 Lupa PIN?
@@ -343,7 +455,7 @@ export default function PinLockScreen({ onUnlock }) {
             <div className="pt-1 text-center">
               <button
                 type="button"
-                onClick={() => switchTab('login', { keepUsername: true })}
+                onClick={() => switchTab('login')}
                 className="inline-flex items-center gap-1.5 font-mono text-xs font-bold opacity-80 transition hover:opacity-100"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />

@@ -109,6 +109,7 @@ export async function onRequestGet({ request, env, data }) {
   }
 
   return jsonResponse({
+    user: data.user,
     month,
     totalBalance,
     income,

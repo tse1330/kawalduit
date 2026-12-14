@@ -1,4 +1,13 @@
-import { ensureMultiUserSchema, hashPin, jsonResponse, parseJsonBody } from '../../../shared/d1.js';
+import {
+  checkRateLimit,
+  clearAuthFailures,
+  ensureMultiUserSchema,
+  generateRecoveryCode,
+  hashPin,
+  jsonResponse,
+  parseJsonBody,
+  recordAuthFailure,
+} from '../../../shared/d1.js';
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation.js';
 
 const DEFAULT_WALLETS = [
@@ -10,6 +19,18 @@ const DEFAULT_WALLETS = [
 export async function onRequestPost({ request, env }) {
   await ensureMultiUserSchema(env.DB, env);
 
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey = `reg:${ip}`;
+  const limitCheck = await checkRateLimit(env.DB, rateKey);
+  if (limitCheck.limited) {
+    return jsonResponse(
+      {
+        error: `Terlalu banyak percobaan registrasi gagal (3x). Coba lagi dalam ${limitCheck.remainingMinutes} menit.`,
+      },
+      429
+    );
+  }
+
   const body = await parseJsonBody(request);
   if (!body) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
@@ -18,6 +39,21 @@ export async function onRequestPost({ request, env }) {
   const username = typeof body.username === 'string' ? body.username.trim() : '';
   const pin = typeof body.pin === 'string' ? body.pin.trim() : String(body.pin ?? '').trim();
   const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
+
+  const regMode = (env?.REGISTRATION_MODE || 'invite').toLowerCase();
+  if (regMode !== 'public') {
+    const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';
+    if (!expectedInviteCode || inviteCode !== expectedInviteCode) {
+      const failure = await recordAuthFailure(env.DB, rateKey);
+      if (failure.locked) {
+        return jsonResponse(
+          { error: 'Terlalu banyak percobaan salah (3x). Registrasi dikunci 15 menit.' },
+          429
+        );
+      }
+      return jsonResponse({ error: 'Kode undangan tidak valid.' }, 403);
+    }
+  }
 
   if (!USERNAME_REGEX.test(username)) {
     return jsonResponse(
@@ -31,12 +67,6 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: pinCheck.error }, 400);
   }
 
-  const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';
-
-  if (!expectedInviteCode || inviteCode !== expectedInviteCode) {
-    return jsonResponse({ error: 'Kode undangan tidak valid.' }, 403);
-  }
-
   const existing = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
     .bind(username)
     .first();
@@ -47,12 +77,14 @@ export async function onRequestPost({ request, env }) {
 
   const userId = crypto.randomUUID();
   const pinHash = await hashPin(pin);
+  const recoveryCode = generateRecoveryCode();
+  const recoveryHash = await hashPin(recoveryCode);
   const createdAt = new Date().toISOString();
 
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO users (id, username, pin_hash, created_at) VALUES (?, ?, ?, ?)'
-    ).bind(userId, username, pinHash, createdAt),
+      'INSERT INTO users (id, username, pin_hash, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).bind(userId, username, pinHash, recoveryHash, createdAt),
     ...DEFAULT_WALLETS.map((w) =>
       env.DB.prepare(
         'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, 0)'
@@ -60,5 +92,13 @@ export async function onRequestPost({ request, env }) {
     ),
   ]);
 
-  return jsonResponse({ user: { id: userId, username } }, 201);
+  await clearAuthFailures(env.DB, rateKey);
+
+  return jsonResponse(
+    {
+      user: { id: userId, username },
+      recoveryCode,
+    },
+    201
+  );
 }

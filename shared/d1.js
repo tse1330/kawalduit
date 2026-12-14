@@ -1,5 +1,11 @@
+import { validatePinStrength } from './pinValidation.js';
+
 export const ALLOWED_WALLET_TYPES = ['BANK', 'EWALLET', 'CASH'];
 export const ALLOWED_TX_TYPES = ['INCOME', 'EXPENSE', 'TRANSFER'];
+
+const MAX_AUTH_FAILURES = 3;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 let schemaEnsured = false;
 let schemaEnsurePromise = null;
@@ -83,6 +89,37 @@ export async function ensureMultiUserSchema(db, env) {
       await rebuildBudgetsWithUserUnique(db);
     }
 
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN recovery_hash TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS auth_attempts (
+          key TEXT PRIMARY KEY,
+          failures INTEGER NOT NULL DEFAULT 0,
+          locked_until TEXT,
+          updated_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
+    const indexStatements = [
+      'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
+      'CREATE INDEX IF NOT EXISTS idx_wallets_user ON wallets(user_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(user_id, date DESC)',
+      'CREATE INDEX IF NOT EXISTS idx_budgets_user_month ON budgets(user_id, month)',
+    ];
+    for (const sql of indexStatements) {
+      try {
+        await db.prepare(sql).run();
+      } catch {
+        // Ignore if table/column shape differs
+      }
+    }
+
     const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
     if (appPin) {
       const pinHash = await hashPin(appPin);
@@ -112,6 +149,89 @@ export async function ensureMultiUserSchema(db, env) {
     schemaEnsurePromise = null;
     throw err;
   }
+}
+
+export async function checkRateLimit(db, key) {
+  const row = await db
+    .prepare('SELECT failures, locked_until FROM auth_attempts WHERE key = ?')
+    .bind(key)
+    .first();
+
+  if (!row || !row.locked_until) {
+    return { limited: false, remainingMinutes: 0 };
+  }
+
+  const lockedUntilMs = Date.parse(row.locked_until);
+  const nowMs = Date.now();
+  if (!Number.isNaN(lockedUntilMs) && lockedUntilMs > nowMs) {
+    const remainingMinutes = Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 60000));
+    return { limited: true, remainingMinutes };
+  }
+
+  return { limited: false, remainingMinutes: 0 };
+}
+
+export async function recordAuthFailure(db, key) {
+  const nowIso = new Date().toISOString();
+  const row = await db
+    .prepare('SELECT failures, locked_until FROM auth_attempts WHERE key = ?')
+    .bind(key)
+    .first();
+
+  let currentFailures = row ? Number(row.failures || 0) : 0;
+  if (row?.locked_until && Date.parse(row.locked_until) <= Date.now()) {
+    currentFailures = 0;
+  }
+
+  const nextFailures = currentFailures + 1;
+  const locked = nextFailures >= MAX_AUTH_FAILURES;
+  const lockedUntil = locked ? new Date(Date.now() + LOCK_DURATION_MS).toISOString() : null;
+
+  await db
+    .prepare(`
+      INSERT INTO auth_attempts (key, failures, locked_until, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        failures = excluded.failures,
+        locked_until = excluded.locked_until,
+        updated_at = excluded.updated_at
+    `)
+    .bind(key, nextFailures, lockedUntil, nowIso)
+    .run();
+
+  return {
+    locked,
+    remaining: locked ? 0 : Math.max(0, MAX_AUTH_FAILURES - nextFailures),
+  };
+}
+
+export async function clearAuthFailures(db, key) {
+  await db.prepare('DELETE FROM auth_attempts WHERE key = ?').bind(key).run();
+}
+
+export function generateRecoveryCode() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  let raw = '';
+  for (let i = 0; i < 12; i++) {
+    raw += RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length];
+  }
+  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+}
+
+export function generateStrongTempPin() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    let pin = '';
+    for (let i = 0; i < 6; i++) {
+      pin += String(bytes[i] % 10);
+    }
+    if (validatePinStrength(pin).valid) {
+      return pin;
+    }
+  }
+  return '492715';
 }
 
 export function jsonResponse(data, status = 200) {

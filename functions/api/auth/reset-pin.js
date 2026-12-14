@@ -1,4 +1,13 @@
-import { ensureMultiUserSchema, hashPin, jsonResponse, parseJsonBody } from '../../../shared/d1.js';
+import {
+  checkRateLimit,
+  clearAuthFailures,
+  ensureMultiUserSchema,
+  generateRecoveryCode,
+  hashPin,
+  jsonResponse,
+  parseJsonBody,
+  recordAuthFailure,
+} from '../../../shared/d1.js';
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation.js';
 
 export async function onRequestPost({ request, env }) {
@@ -10,7 +19,13 @@ export async function onRequestPost({ request, env }) {
   }
 
   const username = typeof body.username === 'string' ? body.username.trim() : '';
-  const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
+  const rawCode =
+    typeof body.recoveryCode === 'string' && body.recoveryCode.trim()
+      ? body.recoveryCode
+      : typeof body.inviteCode === 'string'
+        ? body.inviteCode
+        : '';
+  const code = rawCode.trim();
   const newPin =
     typeof body.newPin === 'string' ? body.newPin.trim() : String(body.newPin ?? '').trim();
 
@@ -26,7 +41,21 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: pinCheck.error }, 400);
   }
 
-  const user = await env.DB.prepare('SELECT id, username FROM users WHERE username = ?')
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey = `reset:${ip}:${username}`;
+  const limitCheck = await checkRateLimit(env.DB, rateKey);
+  if (limitCheck.limited) {
+    return jsonResponse(
+      {
+        error: `Terlalu banyak percobaan salah (3x). Reset dikunci ${limitCheck.remainingMinutes} menit.`,
+      },
+      429
+    );
+  }
+
+  const user = await env.DB.prepare(
+    'SELECT id, username, recovery_hash FROM users WHERE username = ?'
+  )
     .bind(username)
     .first();
 
@@ -34,23 +63,43 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Username tidak ditemukan.' }, 404);
   }
 
-  const expectedCode =
-    user.id === 'niko'
-      ? env?.APP_PIN
-        ? String(env.APP_PIN)
-        : ''
-      : env?.INVITE_CODE
-        ? String(env.INVITE_CODE)
-        : '';
+  const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
+  let authorized = false;
 
-  if (!expectedCode || inviteCode !== expectedCode) {
-    return jsonResponse({ error: 'Kode otorisasi reset tidak valid.' }, 403);
+  if (user.id === 'niko') {
+    authorized = Boolean(appPin && code === appPin);
+  } else {
+    const codeHash = code ? await hashPin(code.toUpperCase()) : '';
+    const matchesRecovery = Boolean(user.recovery_hash && codeHash === user.recovery_hash);
+    const matchesMaster = Boolean(appPin && code === appPin);
+    authorized = matchesRecovery || matchesMaster;
+  }
+
+  if (!authorized) {
+    const failure = await recordAuthFailure(env.DB, rateKey);
+    if (failure.locked) {
+      return jsonResponse(
+        { error: 'Terlalu banyak percobaan salah (3x). Reset dikunci 15 menit.' },
+        429
+      );
+    }
+    return jsonResponse(
+      {
+        error: `Kode otorisasi reset tidak valid. Sisa percobaan: ${failure.remaining}x.`,
+      },
+      403
+    );
   }
 
   const nextPinHash = await hashPin(newPin);
-  await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE id = ?')
-    .bind(nextPinHash, user.id)
+  const newRecoveryCode = generateRecoveryCode();
+  const nextRecoveryHash = await hashPin(newRecoveryCode);
+
+  await env.DB.prepare('UPDATE users SET pin_hash = ?, recovery_hash = ? WHERE id = ?')
+    .bind(nextPinHash, nextRecoveryHash, user.id)
     .run();
 
-  return jsonResponse({ ok: true });
+  await clearAuthFailures(env.DB, rateKey);
+
+  return jsonResponse({ ok: true, newRecoveryCode });
 }
