@@ -4,7 +4,7 @@ import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
 import AnalyticsSection from './components/AnalyticsSection';
-import CustomCursor from './components/PacManCursor';
+import CustomCursor from './components/PacmanCursor';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import TransactionModal from './components/TransactionModal';
