@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { DEFAULT_CATEGORIES, TRANSACTION_TABS } from '../lib/constants';
-import { parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
+import { formatThousandInput, parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
 
 export default function TransactionModal({ isOpen, wallets, onClose, onSubmit }) {
   const [type, setType] = useState('EXPENSE');
