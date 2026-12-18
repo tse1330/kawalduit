@@ -4,7 +4,6 @@ import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
 import AnalyticsSection from './components/AnalyticsSection';
-import PacmanCursor from './components/CustomCursor';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import TransactionModal from './components/TransactionModal';
@@ -238,7 +237,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
 
       {/* Subtle CRT scanline overlay (8-Bit Dark & Cyberpunk) */}
       <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
-      <CustomCursor />
       {/* Radikal Gore crimson vignette overlay */}
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
