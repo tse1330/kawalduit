@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { DEFAULT_CATEGORIES, TRANSACTION_TABS } from '../lib/constants';
-import { formatThousandInput, parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
+import { parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
 
-export default function TransactionModal({ isOpen, wallets, editingTx, onClose, onSubmit }) {
+export default function TransactionModal({ isOpen, wallets, onClose, onSubmit }) {
   const [type, setType] = useState('EXPENSE');
   const [amountText, setAmountText] = useState('');
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0]);
@@ -17,26 +17,16 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
-    if (editingTx) {
-      setType(editingTx.type);
-      setAmountText(formatThousandInput(editingTx.amount));
-      setCategory(editingTx.category || DEFAULT_CATEGORIES[0]);
-      setWalletId(String(editingTx.wallet_id));
-      setToWalletId(editingTx.to_wallet_id ? String(editingTx.to_wallet_id) : '');
-      setDate(toDateTimeLocalValue(editingTx.date));
-      setNote(editingTx.note || '');
-    } else {
-      setType('EXPENSE');
-      setAmountText('');
-      setCategory(DEFAULT_CATEGORIES[0]);
-      const firstId = wallets[0]?.id ? String(wallets[0].id) : '';
-      const secondId = wallets[1]?.id ? String(wallets[1].id) : '';
-      setWalletId(firstId);
-      setToWalletId(secondId);
-      setDate(toDateTimeLocalValue());
-      setNote('');
-    }
-  }, [isOpen, editingTx, wallets]);
+    setType('EXPENSE');
+    setAmountText('');
+    setCategory(DEFAULT_CATEGORIES[0]);
+    const firstId = wallets[0]?.id ? String(wallets[0].id) : '';
+    const secondId = wallets[1]?.id ? String(wallets[1].id) : '';
+    setWalletId(firstId);
+    setToWalletId(secondId);
+    setDate(toDateTimeLocalValue());
+    setNote('');
+  }, [isOpen, wallets]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -119,14 +109,14 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
+        aria-label="Catat Transaksi"
         className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:animate-none sm:p-6"
       >
         <div className="mx-auto mb-3 h-1.5 w-12 bg-current opacity-25 sm:hidden" />
 
         <div className="flex items-center justify-between gap-2">
           <h3 className="kd-heading-accent font-pixel text-xs uppercase">
-            {editingTx ? 'Edit Transaksi' : 'Catat Transaksi'}
+            Catat Transaksi
           </h3>
           <button
             type="button"
@@ -285,7 +275,7 @@ export default function TransactionModal({ isOpen, wallets, editingTx, onClose, 
             disabled={submitting}
             className="pixel-btn kd-accent-btn w-full py-3 font-pixel text-xs uppercase disabled:opacity-50"
           >
-            {submitting ? 'Menyimpan...' : editingTx ? 'Simpan Perubahan' : 'Catat Sekarang'}
+            {submitting ? 'Menyimpan...' : 'Catat Sekarang'}
           </button>
         </form>
       </div>

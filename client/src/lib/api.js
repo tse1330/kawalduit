@@ -154,19 +154,6 @@ export function createTransaction(payload) {
   });
 }
 
-export function updateTransaction(id, payload) {
-  return request(`/api/transactions/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(payload),
-  });
-}
-
-export function deleteTransaction(id) {
-  return request(`/api/transactions/${id}`, {
-    method: 'DELETE',
-  });
-}
-
 export function fetchSummary(month, days = 14) {
   const params = new URLSearchParams();
   if (month) params.set('month', month);

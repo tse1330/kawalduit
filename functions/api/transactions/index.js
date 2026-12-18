@@ -83,3 +83,19 @@ export async function onRequestPost({ request, env, data }) {
 
   return jsonResponse({ transaction: created }, 201);
 }
+
+function readOnlyResponse() {
+  return jsonResponse({ error: 'Riwayat transaksi bersifat read-only.' }, 403);
+}
+
+export function onRequestPut() {
+  return readOnlyResponse();
+}
+
+export function onRequestPatch() {
+  return readOnlyResponse();
+}
+
+export function onRequestDelete() {
+  return readOnlyResponse();
+}

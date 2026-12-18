@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, Trash2 } from 'lucide-react';
+import React from 'react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from 'lucide-react';
 import { formatDisplayDate, formatRupiah } from '../lib/format';
 
 const TYPE_STYLE = {
@@ -23,20 +23,7 @@ const TYPE_STYLE = {
   },
 };
 
-export default function TransactionList({ transactions, loading, onEdit, onDelete }) {
-  const [confirmId, setConfirmId] = useState(null);
-  const [deletingId, setDeletingId] = useState(null);
-
-  async function handleConfirmDelete(id) {
-    setDeletingId(id);
-    try {
-      await onDelete(id);
-      setConfirmId(null);
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
+export default function TransactionList({ transactions, loading }) {
   return (
     <div className="pixel-card kd-surface overflow-hidden">
       <div className="kd-surface-alt flex items-center justify-between border-b-[length:var(--kd-border-w)] border-[color:var(--kd-border)] px-4 py-3 sm:px-5">
@@ -59,7 +46,6 @@ export default function TransactionList({ transactions, loading, onEdit, onDelet
           {transactions.map((tx) => {
             const style = TYPE_STYLE[tx.type] || TYPE_STYLE.EXPENSE;
             const Icon = style.icon;
-            const isConfirming = confirmId === tx.id;
 
             return (
               <li
@@ -98,45 +84,6 @@ export default function TransactionList({ transactions, loading, onEdit, onDelet
                     {style.prefix}
                     {formatRupiah(tx.amount)}
                   </span>
-
-                  {isConfirming ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={deletingId === tx.id}
-                        onClick={() => handleConfirmDelete(tx.id)}
-                        className="border border-black/40 bg-rose-600 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-50"
-                      >
-                        Hapus
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmId(null)}
-                        className="kd-surface border border-current/30 px-2 py-1 text-[11px] font-bold"
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(tx)}
-                        aria-label={`Edit transaksi ${tx.note || tx.category}`}
-                        className="p-1.5 opacity-70 transition hover:opacity-100"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmId(tx.id)}
-                        aria-label={`Hapus transaksi ${tx.note || tx.category}`}
-                        className="p-1.5 opacity-70 transition hover:text-rose-500 hover:opacity-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               </li>
             );

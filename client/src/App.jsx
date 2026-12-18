@@ -21,14 +21,12 @@ import {
   createWallet,
   deleteWallet,
   deleteBudget,
-  deleteTransaction,
   fetchBudgets,
   fetchSummary,
   fetchTransactions,
   fetchWallets,
   saveBudget,
   setUnauthorizedHandler,
-  updateTransaction,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
 import { formatMonthLabel, getCurrentMonth, shiftMonth } from './lib/format';
@@ -76,7 +74,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [errorMsg, setErrorMsg] = useState('');
 
   const [txModalOpen, setTxModalOpen] = useState(false);
-  const [editingTx, setEditingTx] = useState(null);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -157,22 +154,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
     await Promise.all([loadWalletsAndSummary(), loadTransactions()]);
   }
 
-  async function handleSaveTransaction(payload) {
-    if (editingTx) {
-      await updateTransaction(editingTx.id, payload);
-    } else {
-      await createTransaction(payload);
-    }
-    await refreshAll();
-  }
-
-  async function handleTransferSubmit(payload) {
+  async function handleCreateTransaction(payload) {
     await createTransaction(payload);
-    await refreshAll();
-  }
-
-  async function handleDeleteTransaction(id) {
-    await deleteTransaction(id);
     await refreshAll();
   }
 
@@ -305,11 +288,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               <TransactionList
                 transactions={transactions}
                 loading={loadingTransactions}
-                onEdit={(tx) => {
-                  setEditingTx(tx);
-                  setTxModalOpen(true);
-                }}
-                onDelete={handleDeleteTransaction}
               />
             </section>
           </main>
@@ -319,10 +297,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       {/* Floating Action Button (+) */}
       <button
         type="button"
-        onClick={() => {
-          setEditingTx(null);
-          setTxModalOpen(true);
-        }}
+        onClick={() => setTxModalOpen(true)}
         aria-label="Tambah transaksi baru"
         className="pixel-btn kd-accent-btn fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center sm:bottom-8 sm:right-8"
       >
@@ -332,12 +307,8 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
       <TransactionModal
         isOpen={txModalOpen}
         wallets={wallets}
-        editingTx={editingTx}
-        onClose={() => {
-          setTxModalOpen(false);
-          setEditingTx(null);
-        }}
-        onSubmit={handleSaveTransaction}
+        onClose={() => setTxModalOpen(false)}
+        onSubmit={handleCreateTransaction}
       />
 
       <TransferModal
@@ -345,7 +316,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         wallets={wallets}
         hideBalance={hideBalance}
         onClose={() => setTransferModalOpen(false)}
-        onSubmit={handleTransferSubmit}
+        onSubmit={handleCreateTransaction}
       />
 
       <WalletModal
