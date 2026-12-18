@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-const DOT_SPACING = 18;
-const PACMAN_SPEED = 620;
+const DOT_SPACING = 8;
+const PACMAN_SPEED = 2400;
 const PACMAN_RADIUS = 10;
-const MAX_DOTS = 320;
+const MAX_DOTS = 40;
+const MAX_CHASE_DISTANCE = 90;
 
 export default function PacmanCursor() {
   const canvasRef = useRef(null);
@@ -162,7 +163,11 @@ export default function PacmanCursor() {
           const dx = target.x - pacman.x;
           const dy = target.y - pacman.y;
           const distance = Math.hypot(dx, dy);
-          if (distance > 0) {
+          if (distance > MAX_CHASE_DISTANCE) {
+            pacman = { ...lastPointer };
+            dots.length = 0;
+            distanceToNextDot = DOT_SPACING;
+          } else if (distance > 0) {
             const angle = Math.atan2(dy, dx);
             const rotationDifference = Math.atan2(
               Math.sin(angle - rotation),
