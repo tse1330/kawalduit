@@ -93,7 +93,10 @@ export async function registerAccount({ username, pin, inviteCode }) {
     }),
   });
   const createdUsername = data?.user?.username || normalizedUser;
-  await verifyCredentials(createdUsername, pin);
+  if (typeof data?.token !== 'string' || !data.token) {
+    throw new Error('Token sesi tidak tersedia dari server.');
+  }
+  setAuthSession(createdUsername, data.token);
   return {
     username: createdUsername,
     recoveryCode: data?.recoveryCode || '',

@@ -80,6 +80,9 @@ export async function onRequestPost({ request, env }) {
   const recoveryCode = generateRecoveryCode();
   const recoveryHash = await hashPin(recoveryCode);
   const createdAt = new Date().toISOString();
+  const token = crypto.randomUUID();
+  const now = Date.now();
+  const expiresAt = now + 12 * 60 * 60 * 1000;
 
   await env.DB.batch([
     env.DB.prepare(
@@ -90,12 +93,16 @@ export async function onRequestPost({ request, env }) {
         'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, 0)'
       ).bind(userId, w.name, w.type)
     ),
+    env.DB.prepare(
+      'INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
+    ).bind(token, userId, expiresAt, now),
   ]);
 
   await clearAuthFailures(env.DB, rateKey);
 
   return jsonResponse(
     {
+      token,
       user: { id: userId, username },
       recoveryCode,
     },

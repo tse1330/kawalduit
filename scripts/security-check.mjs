@@ -47,6 +47,7 @@ const resetPin = await source('functions/api/auth/reset-pin.js');
 const avatar = await source('functions/api/user/avatar.js');
 const pinValidation = await source('shared/pinValidation.js');
 const d1Source = await source('shared/d1.js');
+const clientApi = await source('client/src/lib/api.js');
 
 check(
   'Wallet reads and writes are scoped to the current user',
@@ -251,6 +252,65 @@ check(
   'MEDIUM',
 );
 
+check(
+  'Registration creates a session and returns its token',
+  /INSERT INTO sessions \(token, user_id, expires_at, created_at\)/.test(register) &&
+    /\btoken,\s*user:\s*\{/.test(register),
+  'Expected registration to persist a session and return the token.',
+  'MEDIUM',
+);
+
+const registrationBatches = [];
+const registrationDb = {
+  prepare(sql) {
+    const statement = {
+      sql,
+      bind() {
+        return this;
+      },
+      async first() {
+        return null;
+      },
+      async run() {
+        return { meta: { last_row_id: 1, changes: 1 } };
+      },
+    };
+    return statement;
+  },
+  async batch(statements) {
+    registrationBatches.push(statements);
+    return [];
+  },
+};
+const registrationRoute = await importRoute('functions/api/auth/register.js');
+const registrationResponse = await registrationRoute.onRequestPost({
+  request: new Request('https://example.test/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'security_check', pin: '739251' }),
+  }),
+  env: { DB: registrationDb, REGISTRATION_MODE: 'public' },
+});
+const registrationBody = await registrationResponse.json();
+const accountBatch = registrationBatches.at(-1) || [];
+check(
+  'Registration returns a token and batches its session row with account creation',
+  registrationResponse.status === 201 &&
+    typeof registrationBody.token === 'string' &&
+    Boolean(registrationBody.token) &&
+    accountBatch.some((statement) => statement.sql.includes('INSERT INTO sessions')),
+  `Expected HTTP 201, a token, and a session insert; received HTTP ${registrationResponse.status}.`,
+  'MEDIUM',
+);
+
+check(
+  'Client stores the registration session without logging in twice',
+  /setAuthSession\(createdUsername, data\.token\)/.test(clientApi) &&
+    !/await verifyCredentials\(createdUsername, pin\)/.test(clientApi),
+  'Expected the client to store the registration token directly.',
+  'MEDIUM',
+);
+
 const authFailureStart = d1Source.indexOf('export async function recordAuthFailure');
 const authFailureEnd = d1Source.indexOf('export async function clearAuthFailures');
 const authFailureFunction = d1Source.slice(authFailureStart, authFailureEnd);
@@ -277,13 +337,32 @@ check(
 const pinOne = await d1.hashPin('security-check-pin');
 const pinTwo = await d1.hashPin('security-check-pin');
 const currentPinVerification = await d1.verifyPinHash('security-check-pin', pinOne);
+const kdfIterations = Number(
+  d1Source.match(/const PBKDF2_ITERATIONS = ([\d_]+);/)?.[1]?.replaceAll('_', ''),
+);
+const maxKdfIterations = Number(
+  d1Source.match(/const MAX_PBKDF2_ITERATIONS = ([\d_]+);/)?.[1]?.replaceAll('_', ''),
+);
 check(
-  'PIN hashing uses a salted, slow password KDF',
+  'PIN hashing uses a salted KDF capped at 100,000 iterations',
   pinOne !== pinTwo &&
     currentPinVerification.valid &&
     !currentPinVerification.needsRehash &&
-    /\b(?:scrypt|pbkdf2|argon2|bcrypt)\b/i.test(d1Source),
-  'Expected a salted hash using a password KDF.',
+    /\b(?:scrypt|pbkdf2|argon2|bcrypt)\b/i.test(d1Source) &&
+    kdfIterations === 100_000 &&
+    maxKdfIterations === 100_000 &&
+    pinOne.startsWith('pbkdf2-sha256$100000$'),
+  'Expected both configured limits and the generated hash to use 100,000 iterations.',
+  'MEDIUM',
+);
+const overLimitVerification = await d1.verifyPinHash(
+  'security-check-pin',
+  `pbkdf2-sha256$100001$${'00'.repeat(16)}$${'00'.repeat(32)}`,
+);
+check(
+  'PIN verifier rejects hashes above the Web Crypto iteration limit',
+  !overLimitVerification.valid && !overLimitVerification.needsRehash,
+  'A hash above the configured iteration ceiling was accepted.',
   'MEDIUM',
 );
 
