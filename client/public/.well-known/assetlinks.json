@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.pages.kawalduit.nfr",
+        "sha256_cert_fingerprints": ["90:10:13:06:7E:B0:97:65:7C:49:6C:85:0A:EC:FE:DE:68:C1:9B:2F:51:F3:C4:4B:B7:68:FA:BF:EC:F7:83:13"]
+      }
+    }]
