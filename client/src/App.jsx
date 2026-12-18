@@ -252,10 +252,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               walletsCount={wallets.length}
               budgets={budgets}
               theme={theme}
-              onQuickAddTx={() => {
-                setEditingTx(null);
-                setTxModalOpen(true);
-              }}
+              onQuickAddTx={() => setTxModalOpen(true)}
               onQuickTransfer={() => setTransferModalOpen(true)}
               onOpenBudgetModal={() => {
                 setEditingBudget(null);
