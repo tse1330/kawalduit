@@ -1,5 +1,5 @@
 let activeUser = '';
-let activePin = '';
+let activeToken = '';
 let unauthorizedHandler = null;
 
 try {
@@ -18,14 +18,25 @@ export function getActiveUser() {
   return activeUser;
 }
 
-export function setAuthSession(username, pin) {
+export function setAuthSession(username, token) {
   activeUser = (username || '').trim();
-  activePin = pin || '';
+  activeToken = token || '';
 }
 
 export function clearAuthSession() {
+  const tokenToRevoke = activeToken;
   activeUser = '';
-  activePin = '';
+  activeToken = '';
+
+  if (tokenToRevoke) {
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-session-token': tokenToRevoke,
+      },
+    }).catch(() => {});
+  }
 }
 
 async function request(url, options = {}) {
@@ -35,8 +46,7 @@ async function request(url, options = {}) {
     ...restOptions,
     headers: {
       'Content-Type': 'application/json',
-      ...(activeUser ? { 'X-App-User': activeUser } : {}),
-      ...(activePin ? { 'X-App-Pin': activePin } : {}),
+      ...(activeToken ? { 'x-session-token': activeToken } : {}),
       ...(optionHeaders || {}),
     },
   });
@@ -56,14 +66,16 @@ async function request(url, options = {}) {
 
 export async function verifyCredentials(username, pin) {
   const normalizedUser = (username || '').trim();
-  await request('/api/wallets', {
-    headers: {
-      'X-App-User': normalizedUser,
-      'X-App-Pin': pin,
-    },
+  const data = await request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: normalizedUser,
+      pin,
+    }),
   });
-  setAuthSession(normalizedUser, pin);
-  return normalizedUser;
+  const loggedInUser = data?.user?.username || normalizedUser;
+  setAuthSession(loggedInUser, data?.token || '');
+  return loggedInUser;
 }
 
 export function fetchAuthConfig() {
@@ -81,7 +93,7 @@ export async function registerAccount({ username, pin, inviteCode }) {
     }),
   });
   const createdUsername = data?.user?.username || normalizedUser;
-  setAuthSession(createdUsername, pin);
+  await verifyCredentials(createdUsername, pin);
   return {
     username: createdUsername,
     recoveryCode: data?.recoveryCode || '',

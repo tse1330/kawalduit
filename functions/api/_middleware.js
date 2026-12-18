@@ -1,20 +1,40 @@
 import {
-  checkRateLimit,
-  clearAuthFailures,
   ensureMultiUserSchema,
-  hashPin,
   jsonResponse,
-  recordAuthFailure,
 } from '../../shared/d1.js';
+
+const ALLOWED_ORIGINS = new Set([
+  'https://kawalduit.pages.dev',
+  'http://localhost:5173',
+]);
 
 const PUBLIC_API_PATHS = new Set([
   '/api/health',
+  '/api/auth/login',
+  '/api/auth/logout',
   '/api/auth/register',
   '/api/auth/reset-pin',
   '/api/auth/config',
 ]);
 
+function applyCors(response, origin) {
+  const res = new Response(response.body, response);
+  res.headers.set(
+    'Access-Control-Allow-Origin',
+    ALLOWED_ORIGINS.has(origin) ? origin : 'https://kawalduit.pages.dev'
+  );
+  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.headers.set('Access-Control-Allow-Headers', 'Content-Type, x-session-token');
+  return res;
+}
+
 export async function onRequest(context) {
+  const origin = context.request.headers.get('Origin') || '';
+
+  if (context.request.method === 'OPTIONS') {
+    return applyCors(new Response(null, { status: 204 }), origin);
+  }
+
   try {
     const url = new URL(context.request.url);
     const pathname = url.pathname.replace(/\/+$/, '');
@@ -24,61 +44,48 @@ export async function onRequest(context) {
     }
 
     if (!PUBLIC_API_PATHS.has(pathname)) {
-      const username = (context.request.headers.get('x-app-user') || '').trim();
-      const pin = context.request.headers.get('x-app-pin') || '';
-
-      if (!username || !pin) {
-        return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 401);
-      }
-
-      const ip = context.request.headers.get('CF-Connecting-IP') || 'unknown';
-      const rateKey = `login:${ip}:${username}`;
-      const limitCheck = await checkRateLimit(context.env.DB, rateKey);
-      if (limitCheck.limited) {
-        return jsonResponse(
-          {
-            error: `Terlalu banyak percobaan salah (3x). Coba lagi dalam ${limitCheck.remainingMinutes} menit.`,
-          },
-          429
+      const token = (context.request.headers.get('x-session-token') || '').trim();
+      if (!token) {
+        return applyCors(
+          jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401),
+          origin
         );
       }
 
-      const pinHash = await hashPin(pin);
-      const user = await context.env.DB.prepare(
-        'SELECT id, username, pin_hash, avatar_url FROM users WHERE username = ?'
+      const session = await context.env.DB.prepare(
+        `SELECT s.token, s.expires_at, u.id, u.username, u.avatar_url
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         WHERE s.token = ?`
       )
-        .bind(username)
+        .bind(token)
         .first();
 
-      if (!user || user.pin_hash !== pinHash) {
-        const failure = await recordAuthFailure(context.env.DB, rateKey);
-        if (failure.locked) {
-          return jsonResponse(
-            { error: 'Terlalu banyak percobaan salah (3x). Akun dikunci 15 menit.' },
-            429
-          );
+      if (!session || session.expires_at < Date.now()) {
+        if (session) {
+          await context.env.DB.prepare('DELETE FROM sessions WHERE token = ?')
+            .bind(token)
+            .run();
         }
-        return jsonResponse(
-          {
-            error: `Username atau PIN tidak valid. Sisa percobaan: ${failure.remaining}x.`,
-          },
-          401
+        return applyCors(
+          jsonResponse({ error: 'Sesi habis. Silakan masuk ulang.' }, 401),
+          origin
         );
       }
 
-      await clearAuthFailures(context.env.DB, rateKey);
       context.data = context.data || {};
       context.data.user = {
-        id: user.id,
-        username: user.username,
-        isOwner: user.id === 'niko',
-        avatarUrl: user.avatar_url || null,
+        id: session.id,
+        username: session.username,
+        isOwner: session.id === 'niko',
+        avatarUrl: session.avatar_url || null,
       };
     }
 
-    return await context.next();
+    const res = await context.next();
+    return applyCors(res, origin);
   } catch (err) {
     console.error('API Error:', err);
-    return jsonResponse({ error: 'Terjadi kesalahan pada server.' }, 500);
+    return applyCors(jsonResponse({ error: 'Terjadi kesalahan pada server.' }, 500), origin);
   }
 }
