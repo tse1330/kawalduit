@@ -7,6 +7,7 @@ import {
   jsonResponse,
   parseJsonBody,
   recordAuthFailure,
+  verifyPinHash,
 } from '../../../shared/d1.js';
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation.js';
 
@@ -42,12 +43,20 @@ export async function onRequestPost({ request, env }) {
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const rateKey = `reset:${ip}:${username}`;
-  const limitCheck = await checkRateLimit(env.DB, rateKey);
-  if (limitCheck.limited) {
+  const ipRateKey = `reset-ip:${ip}:${username}`;
+  const accountRateKey = `reset-account:${username}`;
+  const [ipLimit, accountLimit] = await Promise.all([
+    checkRateLimit(env.DB, ipRateKey),
+    checkRateLimit(env.DB, accountRateKey),
+  ]);
+  if (ipLimit.limited || accountLimit.limited) {
+    const remainingMinutes = Math.max(
+      ipLimit.remainingMinutes,
+      accountLimit.remainingMinutes,
+    );
     return jsonResponse(
       {
-        error: `Terlalu banyak percobaan salah (3x). Reset dikunci ${limitCheck.remainingMinutes} menit.`,
+        error: `Terlalu banyak percobaan salah (3x). Reset dikunci ${remainingMinutes} menit.`,
       },
       429
     );
@@ -69,15 +78,18 @@ export async function onRequestPost({ request, env }) {
   if (user.id === 'niko') {
     authorized = Boolean(appPin && code === appPin);
   } else {
-    const codeHash = code ? await hashPin(code.toUpperCase()) : '';
-    const matchesRecovery = Boolean(user.recovery_hash && codeHash === user.recovery_hash);
-    const matchesMaster = Boolean(appPin && code === appPin);
-    authorized = matchesRecovery || matchesMaster;
+    const recoveryCheck = user.recovery_hash
+      ? await verifyPinHash(code.toUpperCase(), user.recovery_hash)
+      : { valid: false, needsRehash: false };
+    authorized = Boolean(code && recoveryCheck.valid);
   }
 
   if (!authorized) {
-    const failure = await recordAuthFailure(env.DB, rateKey);
-    if (failure.locked) {
+    const [accountFailure, ipFailure] = await Promise.all([
+      recordAuthFailure(env.DB, accountRateKey),
+      recordAuthFailure(env.DB, ipRateKey),
+    ]);
+    if (accountFailure.locked || ipFailure.locked) {
       return jsonResponse(
         { error: 'Terlalu banyak percobaan salah (3x). Reset dikunci 15 menit.' },
         429
@@ -85,7 +97,10 @@ export async function onRequestPost({ request, env }) {
     }
     return jsonResponse(
       {
-        error: `Kode otorisasi reset tidak valid. Sisa percobaan: ${failure.remaining}x.`,
+        error: `Kode otorisasi reset tidak valid. Sisa percobaan: ${Math.min(
+          accountFailure.remaining,
+          ipFailure.remaining,
+        )}x.`,
       },
       403
     );
@@ -99,7 +114,10 @@ export async function onRequestPost({ request, env }) {
     .bind(nextPinHash, nextRecoveryHash, user.id)
     .run();
 
-  await clearAuthFailures(env.DB, rateKey);
+  await Promise.all([
+    clearAuthFailures(env.DB, accountRateKey),
+    clearAuthFailures(env.DB, ipRateKey),
+  ]);
 
   return jsonResponse({ ok: true, newRecoveryCode });
 }

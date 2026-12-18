@@ -6,16 +6,97 @@ export const ALLOWED_TX_TYPES = ['INCOME', 'EXPENSE', 'TRANSFER'];
 const MAX_AUTH_FAILURES = 3;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const PBKDF2_ITERATIONS = 120_000;
+const MAX_PBKDF2_ITERATIONS = 1_000_000;
+const PIN_HASH_SCHEME = 'pbkdf2-sha256';
+const MAX_TX_NOTE_LENGTH = 500;
 
 let schemaEnsured = false;
 let schemaEnsurePromise = null;
 
+function bytesToHex(bytes) {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(value) {
+  if (typeof value !== 'string' || value.length % 2 !== 0 || !/^[\da-f]+$/i.test(value)) {
+    return null;
+  }
+  return Uint8Array.from(value.match(/.{2}/g), (byte) => Number.parseInt(byte, 16));
+}
+
+function constantTimeEqualBytes(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i++) {
+    difference |= left[i] ^ right[i];
+  }
+  return difference === 0;
+}
+
+async function derivePinHash(pin, salt, iterations) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(String(pin)),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const hashBuffer = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    key,
+    256,
+  );
+  return new Uint8Array(hashBuffer);
+}
+
 export async function hashPin(pin) {
-  const data = new TextEncoder().encode(String(pin));
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derivePinHash(pin, salt, PBKDF2_ITERATIONS);
+  return `${PIN_HASH_SCHEME}$${PBKDF2_ITERATIONS}$${bytesToHex(salt)}$${bytesToHex(hash)}`;
+}
+
+export async function verifyPinHash(pin, storedHash) {
+  if (typeof storedHash !== 'string') {
+    await derivePinHash(pin, new Uint8Array(16), PBKDF2_ITERATIONS);
+    return { valid: false, needsRehash: false };
+  }
+
+  const legacyHash = hexToBytes(storedHash);
+  if (legacyHash?.length === 32) {
+    const digest = new Uint8Array(
+      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(pin))),
+    );
+    const valid = constantTimeEqualBytes(digest, legacyHash);
+    return {
+      valid,
+      needsRehash: valid,
+    };
+  }
+
+  const [scheme, iterationText, saltText, hashText, ...extra] = storedHash.split('$');
+  const iterations = Number(iterationText);
+  const salt = hexToBytes(saltText);
+  const expectedHash = hexToBytes(hashText);
+  if (
+    scheme !== PIN_HASH_SCHEME ||
+    extra.length > 0 ||
+    !/^\d+$/.test(iterationText) ||
+    !Number.isSafeInteger(iterations) ||
+    iterations < 1 ||
+    iterations > MAX_PBKDF2_ITERATIONS ||
+    salt?.length !== 16 ||
+    expectedHash?.length !== 32
+  ) {
+    return { valid: false, needsRehash: false };
+  }
+
+  const actualHash = await derivePinHash(pin, salt, iterations);
+  const valid = constantTimeEqualBytes(actualHash, expectedHash);
+  return {
+    valid,
+    needsRehash: valid && iterations < PBKDF2_ITERATIONS,
+  };
 }
 
 async function tryAddUserIdColumn(db, tableName) {
@@ -134,13 +215,16 @@ export async function ensureMultiUserSchema(db, env) {
 
     const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
     if (appPin) {
-      const pinHash = await hashPin(appPin);
-      await db
-        .prepare(
-          `INSERT OR IGNORE INTO users (id, username, pin_hash, created_at) VALUES ('niko', 'niko', ?, ?)`
-        )
-        .bind(pinHash, new Date().toISOString())
-        .run();
+      const owner = await db.prepare("SELECT id FROM users WHERE id = 'niko'").first();
+      if (!owner) {
+        const pinHash = await hashPin(appPin);
+        await db
+          .prepare(
+            `INSERT OR IGNORE INTO users (id, username, pin_hash, created_at) VALUES ('niko', 'niko', ?, ?)`
+          )
+          .bind(pinHash, new Date().toISOString())
+          .run();
+      }
     }
 
     const ownerUsername =
@@ -185,35 +269,31 @@ export async function checkRateLimit(db, key) {
 
 export async function recordAuthFailure(db, key) {
   const nowIso = new Date().toISOString();
-  const row = await db
-    .prepare('SELECT failures, locked_until FROM auth_attempts WHERE key = ?')
-    .bind(key)
-    .first();
-
-  let currentFailures = row ? Number(row.failures || 0) : 0;
-  if (row?.locked_until && Date.parse(row.locked_until) <= Date.now()) {
-    currentFailures = 0;
-  }
-
-  const nextFailures = currentFailures + 1;
-  const locked = nextFailures >= MAX_AUTH_FAILURES;
-  const lockedUntil = locked ? new Date(Date.now() + LOCK_DURATION_MS).toISOString() : null;
-
-  await db
+  const lockedUntil = new Date(Date.now() + LOCK_DURATION_MS).toISOString();
+  const nextFailures = `CASE
+    WHEN auth_attempts.locked_until IS NOT NULL
+      AND auth_attempts.locked_until <= excluded.updated_at
+    THEN 1
+    ELSE auth_attempts.failures + 1
+  END`;
+  const updatedRow = await db
     .prepare(`
       INSERT INTO auth_attempts (key, failures, locked_until, updated_at)
-      VALUES (?, ?, ?, ?)
+      VALUES (?, 1, NULL, ?)
       ON CONFLICT(key) DO UPDATE SET
-        failures = excluded.failures,
-        locked_until = excluded.locked_until,
+        failures = ${nextFailures},
+        locked_until = CASE WHEN (${nextFailures}) >= ? THEN ? ELSE NULL END,
         updated_at = excluded.updated_at
+      RETURNING failures, locked_until
     `)
-    .bind(key, nextFailures, lockedUntil, nowIso)
-    .run();
+    .bind(key, nowIso, MAX_AUTH_FAILURES, lockedUntil)
+    .first();
 
+  const failureCount = Number(updatedRow?.failures || 1);
+  const locked = failureCount >= MAX_AUTH_FAILURES;
   return {
     locked,
-    remaining: locked ? 0 : Math.max(0, MAX_AUTH_FAILURES - nextFailures),
+    remaining: locked ? 0 : Math.max(0, MAX_AUTH_FAILURES - failureCount),
   };
 }
 
@@ -315,7 +395,8 @@ export async function validateAndNormalizeTxPayload(db, body, userId) {
     body?.to_wallet_id !== undefined && body?.to_wallet_id !== null && body?.to_wallet_id !== ''
       ? Number(body.to_wallet_id)
       : null;
-  const note = typeof body?.note === 'string' ? body.note.trim() : '';
+  const rawNote = typeof body?.note === 'string' ? body.note : '';
+  const note = rawNote.trim();
   const date = typeof body?.date === 'string' && body.date.trim() ? body.date.trim() : new Date().toISOString();
   let category = typeof body?.category === 'string' ? body.category.trim() : '';
 
@@ -327,6 +408,9 @@ export async function validateAndNormalizeTxPayload(db, body, userId) {
   }
   if (!Number.isInteger(walletId)) {
     return { error: 'Dompet asal wajib dipilih.' };
+  }
+  if (rawNote.length > MAX_TX_NOTE_LENGTH) {
+    return { error: `Catatan transaksi maksimal ${MAX_TX_NOTE_LENGTH} karakter.` };
   }
 
   const walletExists = await db

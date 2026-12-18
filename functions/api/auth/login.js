@@ -4,6 +4,7 @@ import {
   hashPin,
   jsonResponse,
   recordAuthFailure,
+  verifyPinHash,
 } from '../../../shared/d1.js';
 
 export async function onRequestPost(context) {
@@ -30,13 +31,13 @@ export async function onRequestPost(context) {
     );
   }
 
-  const pinHash = await hashPin(pin);
   const user = await db
     .prepare('SELECT id, username, pin_hash, avatar_url FROM users WHERE LOWER(username) = ?')
     .bind(cleanUser)
     .first();
 
-  if (!user || user.pin_hash !== pinHash) {
+  const verification = await verifyPinHash(pin, user?.pin_hash);
+  if (!user || !verification.valid) {
     const failure = await recordAuthFailure(db, rateKey);
     if (failure.locked) {
       return jsonResponse(
@@ -50,6 +51,14 @@ export async function onRequestPost(context) {
       },
       401
     );
+  }
+
+  if (verification.needsRehash) {
+    const upgradedHash = await hashPin(pin);
+    await db
+      .prepare('UPDATE users SET pin_hash = ? WHERE id = ? AND pin_hash = ?')
+      .bind(upgradedHash, user.id, user.pin_hash)
+      .run();
   }
 
   await clearAuthFailures(db, rateKey);

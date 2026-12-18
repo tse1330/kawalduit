@@ -1,4 +1,4 @@
-import { jsonResponse, parseJsonBody } from '../../../shared/d1.js';
+import { jsonResponse } from '../../../shared/d1.js';
 
 const ALLOWED_PREFIXES = [
   'data:image/jpeg;base64,',
@@ -6,6 +6,47 @@ const ALLOWED_PREFIXES = [
   'data:image/png;base64,',
 ];
 const MAX_AVATAR_LENGTH = 40000;
+const MAX_AVATAR_BODY_BYTES = 48000;
+
+async function parseAvatarRequestBody(request) {
+  const contentLength = request.headers.get('content-length');
+  if (
+    contentLength &&
+    /^\d+$/.test(contentLength) &&
+    Number(contentLength) > MAX_AVATAR_BODY_BYTES
+  ) {
+    return { body: null, tooLarge: true };
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return { body: null, tooLarge: false };
+
+  const chunks = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_AVATAR_BODY_BYTES) {
+      await reader.cancel();
+      return { body: null, tooLarge: true };
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return { body: JSON.parse(new TextDecoder().decode(bytes)), tooLarge: false };
+  } catch {
+    return { body: null, tooLarge: false };
+  }
+}
 
 export async function onRequestPost({ request, env, data }) {
   const userId = data?.user?.id;
@@ -13,7 +54,13 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Unauthorized.' }, 401);
   }
 
-  const body = await parseJsonBody(request);
+  const { body, tooLarge } = await parseAvatarRequestBody(request);
+  if (tooLarge) {
+    return jsonResponse(
+      { error: `Request body melebihi batas (${MAX_AVATAR_BODY_BYTES} byte).` },
+      413,
+    );
+  }
   if (!body || !Object.prototype.hasOwnProperty.call(body, 'avatarUrl')) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
