@@ -3,19 +3,20 @@ import {
   base64UrlDecode,
   consumeChallenge,
   decodeCbor,
-  ensurePasskeySchema,
+  passkeyServerError,
   parseRegisteredCredential,
   verifyClientData,
   verifyRpIdHash,
 } from './_utils.js';
 
 export async function onRequestPost(context) {
-  await ensureMultiUserSchema(context.env.DB, context.env);
-  await ensurePasskeySchema(context.env.DB);
+  const db = context.env?.DB;
+  if (!db) return passkeyServerError('register-verify', new Error('D1 binding DB is unavailable.'));
   const user = context.data?.user;
   if (!user?.id) return jsonResponse({ error: 'Sesi tidak ditemukan.' }, 401);
 
   try {
+    await ensureMultiUserSchema(db, context.env);
     const body = await context.request.json();
     const credentialId = body?.id;
     const response = body?.response;
@@ -26,7 +27,7 @@ export async function onRequestPost(context) {
     const clientDataJSON = base64UrlDecode(response.clientDataJSON);
     const attestationObject = base64UrlDecode(response.attestationObject);
     const parsedClient = JSON.parse(new TextDecoder().decode(clientDataJSON));
-    const challenge = await consumeChallenge(context.env.DB, {
+    const challenge = await consumeChallenge(db, {
       challenge: parsedClient.challenge,
       purpose: 'register',
       userId: user.id,
@@ -49,7 +50,7 @@ export async function onRequestPost(context) {
       ? JSON.stringify(body.transports)
       : JSON.stringify(response.transports || []);
 
-    await context.env.DB.prepare(`
+    await db.prepare(`
       INSERT INTO passkey_credentials
         (credential_id, user_id, public_key, sign_count, transports, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -62,6 +63,6 @@ export async function onRequestPost(context) {
 
     return jsonResponse({ ok: true, credentialId: parsed.credentialId });
   } catch (err) {
-    return jsonResponse({ error: err.message || 'Gagal mengaktifkan Passkey.' }, 400);
+    return passkeyServerError('register-verify', err);
   }
 }

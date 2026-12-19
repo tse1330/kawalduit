@@ -29,34 +29,6 @@ export function getRpConfig(request) {
   return { rpId: RP_ID, rpName: RP_NAME, origin: 'https://kawalduit.pages.dev' };
 }
 
-export async function ensurePasskeySchema(db) {
-  await db.batch([
-    db.prepare(`
-      CREATE TABLE IF NOT EXISTS passkey_credentials (
-        credential_id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        public_key TEXT NOT NULL,
-        sign_count INTEGER NOT NULL DEFAULT 0,
-        transports TEXT,
-        created_at TEXT NOT NULL,
-        last_used_at TEXT
-      )
-    `),
-    db.prepare(`
-      CREATE TABLE IF NOT EXISTS webauthn_challenges (
-        challenge TEXT PRIMARY KEY,
-        user_id TEXT,
-        purpose TEXT NOT NULL,
-        expires_at INTEGER NOT NULL,
-        created_at INTEGER NOT NULL
-      )
-    `),
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_passkey_credentials_user_id ON passkey_credentials(user_id)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_user_id ON webauthn_challenges(user_id)'),
-    db.prepare('CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires_at ON webauthn_challenges(expires_at)'),
-  ]);
-}
-
 export async function storeChallenge(db, { userId = null, purpose }) {
   const challenge = randomChallenge();
   const now = Date.now();
@@ -78,6 +50,14 @@ export async function consumeChallenge(db, { challenge, purpose, userId = null }
   if (purpose === 'register' && userId && row.user_id !== userId) return null;
   await db.prepare('DELETE FROM webauthn_challenges WHERE challenge = ?').bind(challenge).run();
   return row;
+}
+
+export function passkeyServerError(endpoint, error) {
+  console.error(`Passkey ${endpoint} failed:`, error);
+  return jsonResponse(
+    { error: 'Autentikasi Sidik Jari gagal diproses. Silakan coba lagi atau gunakan PIN.' },
+    500
+  );
 }
 
 export async function createSession(db, user) {

@@ -9,7 +9,7 @@ import {
   base64UrlDecode,
   consumeChallenge,
   createSession,
-  ensurePasskeySchema,
+  passkeyServerError,
   parseAuthenticatorData,
   sessionResponse,
   verifyAssertionSignature,
@@ -18,10 +18,11 @@ import {
 } from './_utils.js';
 
 export async function onRequestPost(context) {
-  await ensureMultiUserSchema(context.env.DB, context.env);
-  await ensurePasskeySchema(context.env.DB);
+  const db = context.env?.DB;
+  if (!db) return passkeyServerError('login-verify', new Error('D1 binding DB is unavailable.'));
 
   try {
+    await ensureMultiUserSchema(db, context.env);
     const body = await context.request.json();
     const response = body?.response;
     const credentialId = body?.id;
@@ -29,7 +30,7 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: 'Data Passkey tidak lengkap.' }, 400);
     }
 
-    const credential = await context.env.DB.prepare(`
+    const credential = await db.prepare(`
       SELECT pc.credential_id, pc.user_id, pc.public_key, pc.sign_count,
              u.id, u.username, u.avatar_url
       FROM passkey_credentials pc
@@ -40,7 +41,7 @@ export async function onRequestPost(context) {
 
     const ip = context.request.headers.get('CF-Connecting-IP') || 'unknown';
     const rateKey = `login-passkey:${ip}:${credential.user_id}`;
-    const limitCheck = await checkRateLimit(context.env.DB, rateKey);
+    const limitCheck = await checkRateLimit(db, rateKey);
     if (limitCheck.limited) {
       return jsonResponse({
         error: `Terlalu banyak percobaan Passkey salah. Coba lagi dalam ${limitCheck.remainingMinutes} menit.`,
@@ -52,7 +53,7 @@ export async function onRequestPost(context) {
     const signature = base64UrlDecode(response.signature);
     const parsedClient = JSON.parse(new TextDecoder().decode(clientDataJSON));
 
-    const challenge = await consumeChallenge(context.env.DB, {
+    const challenge = await consumeChallenge(db, {
       challenge: parsedClient.challenge,
       purpose: 'login',
       userId: credential.user_id,
@@ -77,7 +78,7 @@ export async function onRequestPost(context) {
       signature,
     });
     if (!valid) {
-      const failure = await recordAuthFailure(context.env.DB, rateKey);
+      const failure = await recordAuthFailure(db, rateKey);
       if (failure.locked) {
         return jsonResponse({ error: 'Terlalu banyak percobaan salah (3x). Akun dikunci 15 menit.' }, 429);
       }
@@ -90,16 +91,16 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: 'Counter Passkey mundur dan dicurigai replay.' }, 401);
     }
 
-    await context.env.DB.batch([
-      context.env.DB.prepare(
+    await db.batch([
+      db.prepare(
         'UPDATE passkey_credentials SET sign_count = ?, last_used_at = ? WHERE credential_id = ?'
       ).bind(authData.signCount, new Date().toISOString(), credentialId),
-      context.env.DB.prepare('DELETE FROM webauthn_challenges WHERE expires_at < ?')
+      db.prepare('DELETE FROM webauthn_challenges WHERE expires_at < ?')
         .bind(Date.now()),
     ]);
-    await clearAuthFailures(context.env.DB, rateKey);
+    await clearAuthFailures(db, rateKey);
 
-    const session = await createSession(context.env.DB, {
+    const session = await createSession(db, {
       id: credential.id,
     });
     const user = {
@@ -110,6 +111,6 @@ export async function onRequestPost(context) {
     };
     return sessionResponse({ token: session.token, user }, 200, session.token);
   } catch (err) {
-    return jsonResponse({ error: err.message || 'Gagal memverifikasi Passkey.' }, 400);
+    return passkeyServerError('login-verify', err);
   }
 }
