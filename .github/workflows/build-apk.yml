@@ -66,7 +66,7 @@ jobs:
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: bubblewrap build --signingKeyPath android.keystore --signingKeyAlias kawalduit
+        run: unset ANDROID_SDK_ROOT && export ANDROID_HOME=$HOME/.bubblewrap/android_sdk && yes y | bubblewrap build --signingKeyPath android.keystore --signingKeyAlias kawalduit
 
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
