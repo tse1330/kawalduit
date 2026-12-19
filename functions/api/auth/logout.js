@@ -7,5 +7,10 @@ export async function onRequestPost(context) {
       .bind(token)
       .run();
   }
-  return jsonResponse({ ok: true });
+  const response = jsonResponse({ ok: true });
+  response.headers.set(
+    'Set-Cookie',
+    'kawalduit_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+  );
+  return response;
 }

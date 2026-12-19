@@ -73,7 +73,7 @@ export async function onRequestPost(context) {
     .bind(token, user.id, expiresAt, now)
     .run();
 
-  return jsonResponse({
+  const response = jsonResponse({
     token,
     user: {
       id: user.id,
@@ -82,4 +82,9 @@ export async function onRequestPost(context) {
       avatarUrl: user.avatar_url || null,
     },
   });
+  response.headers.set(
+    'Set-Cookie',
+    `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${12 * 60 * 60}`
+  );
+  return response;
 }

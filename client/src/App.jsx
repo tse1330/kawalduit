@@ -14,6 +14,7 @@ import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
+import SettingsModal from './components/SettingsModal';
 import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
   clearAuthSession,
@@ -80,6 +81,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [editingBudget, setEditingBudget] = useState(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -233,6 +235,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         isOwner={isOwner}
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
+        onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -341,6 +344,11 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         username={username}
         currentAvatarUrl={avatarUrl}
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+      />
+
+      <SettingsModal
+        isOpen={settingsModalOpen}
+        onClose={() => setSettingsModalOpen(false)}
       />
     </div>
   );

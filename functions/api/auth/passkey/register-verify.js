@@ -1,0 +1,67 @@
+import { ensureMultiUserSchema, jsonResponse } from '../../../../shared/d1.js';
+import {
+  base64UrlDecode,
+  consumeChallenge,
+  decodeCbor,
+  ensurePasskeySchema,
+  parseRegisteredCredential,
+  verifyClientData,
+  verifyRpIdHash,
+} from './_utils.js';
+
+export async function onRequestPost(context) {
+  await ensureMultiUserSchema(context.env.DB, context.env);
+  await ensurePasskeySchema(context.env.DB);
+  const user = context.data?.user;
+  if (!user?.id) return jsonResponse({ error: 'Sesi tidak ditemukan.' }, 401);
+
+  try {
+    const body = await context.request.json();
+    const credentialId = body?.id;
+    const response = body?.response;
+    if (!credentialId || !response?.attestationObject || !response?.clientDataJSON) {
+      return jsonResponse({ error: 'Data Passkey tidak lengkap.' }, 400);
+    }
+
+    const clientDataJSON = base64UrlDecode(response.clientDataJSON);
+    const attestationObject = base64UrlDecode(response.attestationObject);
+    const parsedClient = JSON.parse(new TextDecoder().decode(clientDataJSON));
+    const challenge = await consumeChallenge(context.env.DB, {
+      challenge: parsedClient.challenge,
+      purpose: 'register',
+      userId: user.id,
+    });
+    if (!challenge) return jsonResponse({ error: 'Challenge Passkey kadaluarsa atau tidak valid.' }, 400);
+
+    await verifyClientData(context.request, clientDataJSON, parsedClient.challenge, 'webauthn.create');
+    const attested = decodeCbor(attestationObject);
+    const authenticatorData = attested.value.get('authData');
+    if (!(authenticatorData instanceof Uint8Array)) {
+      return jsonResponse({ error: 'Attestation data tidak valid.' }, 400);
+    }
+    await verifyRpIdHash(context.request, authenticatorData);
+
+    const parsed = parseRegisteredCredential(attestationObject);
+    if (parsed.credentialId !== credentialId) {
+      return jsonResponse({ error: 'Credential ID tidak cocok.' }, 400);
+    }
+    const transports = Array.isArray(body.transports)
+      ? JSON.stringify(body.transports)
+      : JSON.stringify(response.transports || []);
+
+    await context.env.DB.prepare(`
+      INSERT INTO passkey_credentials
+        (credential_id, user_id, public_key, sign_count, transports, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(credential_id) DO UPDATE SET
+        public_key = excluded.public_key,
+        transports = excluded.transports,
+        sign_count = excluded.sign_count,
+        last_used_at = excluded.last_used_at
+    `).bind(parsed.credentialId, user.id, parsed.publicKey, 0, transports, new Date().toISOString()).run();
+
+    return jsonResponse({ ok: true, credentialId: parsed.credentialId });
+  } catch (err) {
+    return jsonResponse({ error: err.message || 'Gagal mengaktifkan Passkey.' }, 400);
+  }
+}

@@ -27,3 +27,29 @@ CREATE TABLE IF NOT EXISTS budgets (
   monthly_limit INTEGER NOT NULL CHECK(monthly_limit > 0),
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+  credential_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  public_key TEXT NOT NULL,
+  sign_count INTEGER NOT NULL DEFAULT 0,
+  transports TEXT,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_passkey_credentials_user_id
+  ON passkey_credentials(user_id);
+
+CREATE TABLE IF NOT EXISTS webauthn_challenges (
+  challenge TEXT PRIMARY KEY,
+  user_id TEXT,
+  purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_user_id
+  ON webauthn_challenges(user_id);
+CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires_at
+  ON webauthn_challenges(expires_at);

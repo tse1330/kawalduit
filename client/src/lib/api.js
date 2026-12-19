@@ -78,6 +78,104 @@ export async function verifyCredentials(username, pin) {
   return loggedInUser;
 }
 
+function base64UrlEncode(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlDecode(value) {
+  const normalized = String(value).replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function publicKeyOptions(options) {
+  return {
+    ...options,
+    challenge: base64UrlDecode(options.challenge),
+    user: options.user
+      ? {
+          ...options.user,
+          id: base64UrlDecode(options.user.id),
+        }
+      : undefined,
+    excludeCredentials: (options.excludeCredentials || []).map((credential) => ({
+      ...credential,
+      id: base64UrlDecode(credential.id),
+    })),
+  };
+}
+
+export async function enrollPasskey() {
+  if (!window.PublicKeyCredential) {
+    throw new Error('Perangkat/browser ini tidak mendukung Passkey.');
+  }
+  const options = await request('/api/auth/passkey/register-options', { method: 'POST' });
+  const credential = await navigator.credentials.create({
+    publicKey: publicKeyOptions(options),
+  });
+  if (!credential) throw new Error('Pendaftaran Passkey dibatalkan.');
+
+  const response = credential.response;
+  return request('/api/auth/passkey/register-verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      id: credential.id,
+      rawId: base64UrlEncode(new Uint8Array(await credential.rawId)),
+      type: credential.type,
+      transports: credential.response.getTransports?.() || [],
+      response: {
+        attestationObject: base64UrlEncode(new Uint8Array(response.attestationObject)),
+        clientDataJSON: base64UrlEncode(new Uint8Array(response.clientDataJSON)),
+      },
+    }),
+  });
+}
+
+export async function loginWithPasskey(username) {
+  if (!window.PublicKeyCredential) {
+    throw new Error('Perangkat/browser ini tidak mendukung Passkey.');
+  }
+  const options = await request('/api/auth/passkey/login-options', {
+    method: 'POST',
+    body: JSON.stringify({ username: username || '' }),
+  });
+  const publicKey = {
+    challenge: base64UrlDecode(options.challenge),
+    rpId: options.rpId,
+    allowCredentials: (options.allowCredentials || []).map((credential) => ({
+      ...credential,
+      id: base64UrlDecode(credential.id),
+    })),
+    userVerification: options.userVerification,
+  };
+  const credential = await navigator.credentials.get({ publicKey });
+  if (!credential) throw new Error('Login Passkey dibatalkan.');
+
+  const response = credential.response;
+  const data = await request('/api/auth/passkey/login-verify', {
+    method: 'POST',
+    body: JSON.stringify({
+      id: credential.id,
+      rawId: base64UrlEncode(new Uint8Array(await credential.rawId)),
+      type: credential.type,
+      response: {
+        authenticatorData: base64UrlEncode(new Uint8Array(response.authenticatorData)),
+        clientDataJSON: base64UrlEncode(new Uint8Array(response.clientDataJSON)),
+        signature: base64UrlEncode(new Uint8Array(response.signature)),
+        userHandle: response.userHandle
+          ? base64UrlEncode(new Uint8Array(response.userHandle))
+          : null,
+      },
+    }),
+  });
+  const loggedInUser = data?.user?.username || username || '';
+  setAuthSession(loggedInUser, data?.token || '');
+  return loggedInUser;
+}
+
 export function fetchAuthConfig() {
   return request('/api/auth/config');
 }

@@ -5,6 +5,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Fingerprint,
   KeyRound,
   Lock,
   RotateCcw,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   fetchAuthConfig,
+  loginWithPasskey,
   registerAccount,
   resetUserPin,
   verifyCredentials,
@@ -88,6 +90,20 @@ export default function PinLockScreen({ onUnlock }) {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignore clipboard errors
+    }
+
+    async function handlePasskeyLogin() {
+      setSubmitting(true);
+      setError('');
+      setSuccessMsg('');
+      try {
+        const unlockedUser = await loginWithPasskey(username.trim());
+        onUnlock(unlockedUser);
+      } catch (err) {
+        setError(err.message || 'Gagal membuka dengan Sidik Jari.');
+      } finally {
+        setSubmitting(false);
+      }
     }
   }
 
@@ -452,6 +468,18 @@ export default function PinLockScreen({ onUnlock }) {
                     : 'Reset PIN'}
             </span>
           </button>
+
+          {tab === 'login' && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handlePasskeyLogin}
+              className="pixel-btn-sm kd-surface-alt flex w-full items-center justify-center gap-2 py-3 font-mono text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Fingerprint className="h-4 w-4 text-emerald-500" />
+              <span>{submitting ? 'Memverifikasi Sidik Jari...' : 'Sidik Jari'}</span>
+            </button>
+          )}
 
           {tab === 'login' && (
             <div className="pt-1 text-center">

@@ -15,6 +15,8 @@ const PUBLIC_API_PATHS = new Set([
   '/api/auth/register',
   '/api/auth/reset-pin',
   '/api/auth/config',
+  '/api/auth/passkey/login-options',
+  '/api/auth/passkey/login-verify',
 ]);
 
 function applyCors(response, origin) {
@@ -44,7 +46,13 @@ export async function onRequest(context) {
     }
 
     if (!PUBLIC_API_PATHS.has(pathname)) {
-      const token = (context.request.headers.get('x-session-token') || '').trim();
+      const headerToken = (context.request.headers.get('x-session-token') || '').trim();
+      const cookieToken = (context.request.headers.get('Cookie') || '')
+        .split(';')
+        .map((part) => part.trim())
+        .find((part) => part.startsWith('kawalduit_session='))
+        ?.slice('kawalduit_session='.length);
+      const token = headerToken || (cookieToken ? decodeURIComponent(cookieToken) : '');
       if (!token) {
         return applyCors(
           jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401),
