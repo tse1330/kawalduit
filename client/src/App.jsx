@@ -15,7 +15,6 @@ import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
 import SettingsModal from './components/SettingsModal';
-import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
   clearAuthSession,
   createTransaction,
@@ -207,21 +206,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
 
   return (
     <div className="kd-app-shell relative">
-      {/* 8-Bit Paper Light sky accents in background corners */}
-      {theme === '8bit-light' && (
-        <div
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-75"
-          aria-hidden="true"
-        >
-          <PixelCloudSvg className="absolute left-6 top-20 h-10 w-24 opacity-80" />
-          <PixelCloudSvg className="absolute right-10 top-28 h-12 w-28 opacity-75" />
-          <PixelStarSvg className="absolute left-14 top-44 h-5 w-5 opacity-80" />
-          <PixelStarSvg className="absolute bottom-20 right-20 h-6 w-6 opacity-75" />
-          <PixelCloudSvg className="absolute bottom-14 left-10 h-10 w-24 opacity-65" />
-        </div>
-      )}
-
-      {/* Subtle CRT scanline overlay (8-Bit Dark & Cyberpunk) */}
+      {/* Subtle CRT scanline overlay */}
       <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
       {/* Radikal Gore crimson vignette overlay */}
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
@@ -268,7 +253,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
               wallets={wallets}
               selectedWalletId={filters.wallet_id}
               hideBalance={hideBalance}
-              theme={theme}
               onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
               onAddWallet={() => setWalletModalOpen(true)}
               onOpenTransfer={() => setTransferModalOpen(true)}

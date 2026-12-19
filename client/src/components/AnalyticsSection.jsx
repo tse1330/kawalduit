@@ -16,17 +16,6 @@ import { CATEGORY_COLORS } from '../lib/constants';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
 
 const CHART_PALETTES = {
-  '8bit-light': {
-    sliceStroke: '#111827',
-    tick: '#334155',
-    grid: '#CBD5E1',
-    cursor: '#E2E8F0',
-    incomeBar: '#10B981',
-    expenseBar: '#F43F5E',
-    barStroke: '#111827',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
   '8bit-dark': {
     sliceStroke: '#0B0D14',
     tick: '#94A3B8',
@@ -49,39 +38,6 @@ const CHART_PALETTES = {
     barStrokeWidth: 2,
     barRadius: [0, 0, 0, 0],
   },
-  'cyber-neon': {
-    sliceStroke: '#090414',
-    tick: '#67E8F9',
-    grid: '#3B0764',
-    cursor: '#3B0764',
-    incomeBar: '#06B6D4',
-    expenseBar: '#EC4899',
-    barStroke: '#090414',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
-  'noir-gold': {
-    sliceStroke: '#18181B',
-    tick: '#71717A',
-    grid: '#27272A',
-    cursor: '#27272A',
-    incomeBar: '#10B981',
-    expenseBar: '#F43F5E',
-    barStroke: 'none',
-    barStrokeWidth: 0,
-    barRadius: [4, 4, 0, 0],
-  },
-  gameboy: {
-    sliceStroke: '#9BBC0F',
-    tick: '#0F380F',
-    grid: '#306230',
-    cursor: '#8BAC0F',
-    incomeBar: '#306230',
-    expenseBar: '#0F380F',
-    barStroke: '#0F380F',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
   pipboy: {
     sliceStroke: '#081208',
     tick: '#8CFF8E',
@@ -101,17 +57,6 @@ const CHART_PALETTES = {
     incomeBar: '#15803D',
     expenseBar: '#EA580C',
     barStroke: '#1C1917',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
-  sakura: {
-    sliceStroke: '#241B2D',
-    tick: '#FDF4FF',
-    grid: '#3B2D4A',
-    cursor: '#32253E',
-    incomeBar: '#7AF8CA',
-    expenseBar: '#FF7EB6',
-    barStroke: '#1A1320',
     barStrokeWidth: 2,
     barRadius: [0, 0, 0, 0],
   },
@@ -218,7 +163,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                     outerRadius={80}
                     paddingAngle={3}
                     stroke={palette.sliceStroke}
-                    strokeWidth={theme === 'noir-gold' ? 0 : 3}
+                    strokeWidth={3}
                     activeIndex={activeIndex ?? undefined}
                     activeShape={renderActiveSlice}
                     onMouseEnter={(_, idx) => setActiveIndex(idx)}

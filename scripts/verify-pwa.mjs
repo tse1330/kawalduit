@@ -148,8 +148,8 @@ function verifyManifest(manifestPath) {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0F0F11',
-    theme_color: '#0F0F11',
+    background_color: '#0B0D14',
+    theme_color: '#0B0D14',
   };
 
   for (const [key, value] of Object.entries(expectedFields)) {

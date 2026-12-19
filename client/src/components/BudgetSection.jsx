@@ -56,7 +56,6 @@ export default function BudgetSection({
   const [confirmCategory, setConfirmCategory] = useState(null);
   const [deletingCategory, setDeletingCategory] = useState(null);
 
-  const isNoir = theme === 'noir-gold';
   const isGore = theme === 'gore-brutal';
 
   const spentMap = useMemo(() => {
@@ -82,9 +81,7 @@ export default function BudgetSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="pixel-badge kd-surface-alt flex h-10 w-10 items-center justify-center">
-            {isNoir ? (
-              <HeartPulse className="h-5 w-5 text-[#D4AF37]" />
-            ) : isGore ? (
+            {isGore ? (
               <HeartPulse className="h-5 w-5 stroke-[2.5] text-red-500" />
             ) : (
               <PixelHeartSvg className="h-6 w-6" />
@@ -92,7 +89,7 @@ export default function BudgetSection({
           </div>
           <div>
             <h2 className="kd-heading-accent font-pixel text-xs uppercase">
-              {isNoir ? 'Budget Bulanan' : 'Budget Bulanan (HP Bar)'}
+              Budget Bulanan (HP Bar)
             </h2>
             <p className="mt-1 font-mono text-xs opacity-70">
               Monitor batas pengeluaran per kategori

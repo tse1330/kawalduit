@@ -4,16 +4,6 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
-      colors: {
-        charcoal: '#0F0F11',
-        surface: '#18181B',
-        borderline: '#27272A',
-        gold: {
-          DEFAULT: '#D4AF37',
-          light: '#E5C65C',
-          dark: '#B59226',
-        },
-      },
       fontFamily: {
         pixel: ['var(--kd-heading-font)', 'monospace'],
         mono: ['var(--kd-body-font)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],

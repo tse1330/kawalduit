@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeftRight, Banknote, Landmark, Plus, Smartphone, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Plus, Trash2, X } from 'lucide-react';
 import { formatRupiah } from '../lib/format';
 import { PixelBankCardSvg, PixelBoltPhoneSvg, PixelTreasureChestSvg } from './PixelArt';
 
@@ -8,24 +8,18 @@ const MASKED_BALANCE = 'Rp •••••••';
 const TYPE_META = {
   BANK: {
     Art: PixelBankCardSvg,
-    LucideIcon: Landmark,
     label: 'BANK',
     cardClass: 'kd-wallet-bank',
-    noirIconClass: 'text-sky-400',
   },
   EWALLET: {
     Art: PixelBoltPhoneSvg,
-    LucideIcon: Smartphone,
     label: 'E-WALLET',
     cardClass: 'kd-wallet-ewallet',
-    noirIconClass: 'text-[#D4AF37]',
   },
   CASH: {
     Art: PixelTreasureChestSvg,
-    LucideIcon: Banknote,
     label: 'CASH',
     cardClass: 'kd-wallet-cash',
-    noirIconClass: 'text-emerald-400',
   },
 };
 
@@ -33,13 +27,11 @@ export default function WalletStrip({
   wallets,
   selectedWalletId,
   hideBalance,
-  theme = '8bit-dark',
   onSelectWallet,
   onAddWallet,
   onOpenTransfer,
   onDeleteWallet,
 }) {
-  const isNoir = theme === 'noir-gold';
   const [walletToDelete, setWalletToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -101,7 +93,6 @@ export default function WalletStrip({
         {wallets.map((wallet) => {
           const meta = TYPE_META[wallet.type] || TYPE_META.CASH;
           const Art = meta.Art;
-          const LucideIcon = meta.LucideIcon;
           const isSelected = String(selectedWalletId) === String(wallet.id);
 
           return (
@@ -124,11 +115,7 @@ export default function WalletStrip({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="pixel-card-sm kd-surface flex h-11 w-11 items-center justify-center p-1">
-                  {isNoir ? (
-                    <LucideIcon className={`h-5 w-5 ${meta.noirIconClass}`} />
-                  ) : (
-                    <Art className="h-8 w-8" />
-                  )}
+                  <Art className="h-8 w-8" />
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="pixel-badge kd-surface px-2 py-0.5 font-pixel text-[8px]">
@@ -155,11 +142,7 @@ export default function WalletStrip({
               <p className="mt-3.5 truncate font-mono text-xs font-bold uppercase opacity-85">
                 {wallet.name}
               </p>
-              <p
-                className={`mt-1.5 truncate font-pixel text-sm leading-relaxed tabular-nums sm:text-base ${
-                  isNoir && wallet.balance < 0 ? 'text-rose-400' : ''
-                }`}
-              >
+              <p className="mt-1.5 truncate font-pixel text-sm leading-relaxed tabular-nums sm:text-base">
                 {hideBalance ? MASKED_BALANCE : formatRupiah(wallet.balance)}
               </p>
             </div>

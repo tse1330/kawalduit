@@ -1,15 +1,12 @@
 import React, { useMemo } from 'react';
 import {
-  ArrowDownLeft,
   ArrowLeftRight,
-  ArrowUpRight,
   Coins,
   Eye,
   EyeOff,
   Flame,
   HeartPulse,
   Plus,
-  Scale,
   Skull,
   SlidersHorizontal,
   TrendingUp,
@@ -49,7 +46,6 @@ export default function SummaryCards({
   const expense = summary?.expense ?? 0;
   const netCashflow = summary?.netCashflow ?? 0;
 
-  const isNoir = theme === 'noir-gold';
   const isGore = theme === 'gore-brutal';
 
   const budgetStats = useMemo(() => {
@@ -92,14 +88,12 @@ export default function SummaryCards({
   const metricCards = [
     {
       label: 'Pemasukan',
-      badge: isGore ? 'GAIN' : isNoir ? 'IN' : 'HP +',
+      badge: isGore ? 'GAIN' : 'HP +',
       value: formatRupiah(income),
       cardClass: 'kd-income-card',
-      valueClass: isNoir ? 'text-emerald-400' : isGore ? 'text-emerald-300' : '',
+      valueClass: isGore ? 'text-emerald-300' : '',
       sub: 'Bulan terpilih',
-      ornament: isNoir ? (
-        <ArrowUpRight className="h-6 w-6 text-emerald-400" />
-      ) : isGore ? (
+      ornament: isGore ? (
         <TrendingUp className="h-7 w-7 stroke-[2.5] text-emerald-400" />
       ) : (
         <PixelGemUpSvg className="h-10 w-10" />
@@ -107,14 +101,12 @@ export default function SummaryCards({
     },
     {
       label: 'Pengeluaran',
-      badge: isGore ? 'BLEED' : isNoir ? 'OUT' : 'DMG -',
+      badge: isGore ? 'BLEED' : 'DMG -',
       value: formatRupiah(expense),
       cardClass: 'kd-expense-card',
-      valueClass: isNoir ? 'text-rose-400' : isGore ? 'text-red-300' : '',
+      valueClass: isGore ? 'text-red-300' : '',
       sub: 'Bulan terpilih',
-      ornament: isNoir ? (
-        <ArrowDownLeft className="h-6 w-6 text-rose-400" />
-      ) : isGore ? (
+      ornament: isGore ? (
         <Flame className="h-7 w-7 stroke-[2.5] text-red-400" />
       ) : (
         <PixelFlameSvg className="h-10 w-10" />
@@ -125,11 +117,9 @@ export default function SummaryCards({
       badge: isGore ? 'SURV' : 'NET',
       value: `${netCashflow > 0 ? '+' : ''}${formatRupiah(netCashflow)}`,
       cardClass: 'kd-net-card',
-      valueClass: isNoir ? (netCashflow >= 0 ? 'text-emerald-400' : 'text-rose-400') : '',
+      valueClass: '',
       sub: 'Masuk - keluar (non-transfer)',
-      ornament: isNoir ? (
-        <Scale className="h-6 w-6 text-[#D4AF37]" />
-      ) : isGore ? (
+      ornament: isGore ? (
         <Skull className="h-7 w-7 stroke-[2.5] text-red-400" />
       ) : (
         <PixelCrystalSvg className="h-10 w-10" />
@@ -173,11 +163,7 @@ export default function SummaryCards({
 
           <div className="mt-5 flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p
-                className={`break-words font-pixel text-xl leading-snug tabular-nums sm:text-3xl xl:text-[32px] ${
-                  isNoir ? 'text-[#D4AF37]' : ''
-                }`}
-              >
+              <p className="break-words font-pixel text-xl leading-snug tabular-nums sm:text-3xl xl:text-[32px]">
                 {loading && !summary ? '---' : hideBalance ? MASKED_BALANCE : formatRupiah(totalBalance)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-xs font-bold opacity-90">
@@ -189,9 +175,7 @@ export default function SummaryCards({
             </div>
 
             <div className="pixel-card-sm kd-surface hidden shrink-0 items-center justify-center p-3 sm:flex">
-              {isNoir ? (
-                <Coins className="h-14 w-14 text-[#D4AF37]" />
-              ) : isGore ? (
+              {isGore ? (
                 <Skull className="h-16 w-16 stroke-[2] text-red-500" />
               ) : (
                 <PixelCoinSvg className="h-20 w-20 lg:h-24 lg:w-24" />
@@ -205,15 +189,13 @@ export default function SummaryCards({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                {isNoir ? (
-                  <HeartPulse className="h-5 w-5 text-[#D4AF37]" />
-                ) : isGore ? (
+                {isGore ? (
                   <HeartPulse className="h-5 w-5 stroke-[2.5] text-red-500" />
                 ) : (
                   <PixelHeartSvg className="h-5 w-5 shrink-0" />
                 )}
                 <h2 className="kd-heading-accent font-pixel text-[10px] uppercase sm:text-xs">
-                  {isNoir ? 'Status Budget' : isGore ? 'BLOOD BUDGET HP' : 'Status Budget HP'}
+                  {isGore ? 'BLOOD BUDGET HP' : 'Status Budget HP'}
                 </h2>
               </div>
 

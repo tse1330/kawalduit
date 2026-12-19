@@ -3,35 +3,9 @@
 @tailwind utilities;
 
 /* ============================================================================
-   THEME 1: 8-BIT PAPER LIGHT ("8bit-light")
+   THEME 1: 8-BIT ARCADE DARK ("8bit-dark" - Default)
    ============================================================================ */
 :root,
-html[data-theme='8bit-light'] {
-  --kd-bg: #F3EFE6;
-  --kd-surface: #FFFDF8;
-  --kd-surface-alt: #EAE4D5;
-  --kd-text: #111827;
-  --kd-muted: #4B5563;
-  --kd-border: #111827;
-  --kd-shadow: #111827;
-  --kd-border-w: 3px;
-  --kd-radius: 0px;
-  --kd-radius-sm: 0px;
-  --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #111827;
-  --kd-shadow-sm: 3px 3px 0px #111827;
-  --kd-shadow-btn: 4px 4px 0px #111827;
-  --kd-shadow-btn-sm: 2px 2px 0px #111827;
-  --kd-shadow-frame: 8px 8px 0px #111827;
-  --kd-heading-font: 'Press Start 2P', monospace;
-  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #111827;
-  color-scheme: light;
-}
-
-/* ============================================================================
-   THEME 2: 8-BIT ARCADE DARK ("8bit-dark" - Default)
-   ============================================================================ */
 html[data-theme='8bit-dark'] {
   --kd-bg: #0B0D14;
   --kd-surface: #141824;
@@ -81,58 +55,6 @@ html[data-theme='gore-brutal'] {
   color-scheme: dark;
 }
 
-/* ============================================================================
-   THEME 4: CYBERPUNK NEON ("cyber-neon")
-   ============================================================================ */
-html[data-theme='cyber-neon'] {
-  --kd-bg: #090414;
-  --kd-surface: #120826;
-  --kd-surface-alt: #1C0D3B;
-  --kd-text: #F0FDFA;
-  --kd-muted: #A5F3FC;
-  --kd-border: #06B6D4;
-  --kd-shadow: #EC4899;
-  --kd-border-w: 2px;
-  --kd-radius: 2px;
-  --kd-radius-sm: 2px;
-  --kd-radius-btn: 2px;
-  --kd-shadow-card: 4px 4px 0px #EC4899, 0 0 16px rgba(6, 182, 212, 0.28);
-  --kd-shadow-sm: 3px 3px 0px #EC4899, 0 0 10px rgba(6, 182, 212, 0.22);
-  --kd-shadow-btn: 3px 3px 0px #EC4899, 0 0 12px rgba(6, 182, 212, 0.35);
-  --kd-shadow-btn-sm: 2px 2px 0px #EC4899, 0 0 8px rgba(6, 182, 212, 0.25);
-  --kd-shadow-frame: 6px 6px 0px #EC4899, 0 0 28px rgba(6, 182, 212, 0.25);
-  --kd-heading-font: 'Space Mono', ui-monospace, monospace;
-  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #22D3EE;
-  color-scheme: dark;
-}
-
-/* ============================================================================
-   THEME 5: NOIR LUXURY GOLD ("noir-gold")
-   ============================================================================ */
-html[data-theme='noir-gold'] {
-  --kd-bg: #0F0F11;
-  --kd-surface: #18181B;
-  --kd-surface-alt: #222227;
-  --kd-text: #F4F4F5;
-  --kd-muted: #A1A1AA;
-  --kd-border: rgba(212, 175, 55, 0.28);
-  --kd-shadow: rgba(0, 0, 0, 0.75);
-  --kd-border-w: 1px;
-  --kd-radius: 16px;
-  --kd-radius-sm: 12px;
-  --kd-radius-btn: 12px;
-  --kd-shadow-card: 0 10px 28px -10px rgba(0, 0, 0, 0.65);
-  --kd-shadow-sm: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
-  --kd-shadow-btn: 0 6px 16px -6px rgba(212, 175, 55, 0.28);
-  --kd-shadow-btn-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
-  --kd-shadow-frame: 0 24px 60px -18px rgba(0, 0, 0, 0.85);
-  --kd-heading-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --kd-body-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --kd-accent-text: #D4AF37;
-  color-scheme: dark;
-}
-
 html[data-theme='black-gothic'] {
   --kd-bg: #0B0A0B;
   --kd-surface: #151314;
@@ -171,16 +93,6 @@ html[data-theme='black-gothic'] {
     background-attachment: fixed;
   }
 
-  /* 8-Bit Paper Light background */
-  html[data-theme='8bit-light'],
-  html[data-theme='8bit-light'] body {
-    background-image:
-      radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.13), transparent 55%),
-      linear-gradient(to right, rgba(17, 24, 39, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(17, 24, 39, 0.07) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px, 24px 24px;
-  }
-
   /* 8-Bit Arcade Dark background */
   html[data-theme='8bit-dark'],
   html[data-theme='8bit-dark'] body {
@@ -208,32 +120,14 @@ html[data-theme='black-gothic'] {
     background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
   }
 
-  /* Cyberpunk Neon background: midnight violet + neon purple grid + dual cyan/pink glow */
-  html[data-theme='cyber-neon'],
-  html[data-theme='cyber-neon'] body {
-    background-image:
-      radial-gradient(circle at 20% 20%, rgba(6, 182, 212, 0.16), transparent 48%),
-      radial-gradient(circle at 80% 70%, rgba(236, 72, 153, 0.16), transparent 52%),
-      linear-gradient(to right, rgba(168, 85, 247, 0.14) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(168, 85, 247, 0.14) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
-  }
-
-  /* Noir Luxury background: clean dark charcoal */
-  html[data-theme='noir-gold'],
-  html[data-theme='noir-gold'] body {
-    background-image: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.07), transparent 55%);
-    background-size: 100% 100%;
-  }
 }
 
-/* Subtle CRT scanlines on 8-Bit Dark and Cyberpunk only */
+/* Subtle CRT scanlines on 8-Bit Dark */
 .crt-scanlines {
   display: none;
 }
 
-html[data-theme='8bit-dark'] .crt-scanlines,
-html[data-theme='cyber-neon'] .crt-scanlines {
+html[data-theme='8bit-dark'] .crt-scanlines {
   display: block;
   background-image: repeating-linear-gradient(
     to bottom,
@@ -259,16 +153,6 @@ html[data-theme='gore-brutal'] .gore-vignette {
 html[data-theme='gore-brutal'] .font-pixel {
   font-weight: 800;
   letter-spacing: 0.05em;
-}
-
-html[data-theme='cyber-neon'] .font-pixel {
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-html[data-theme='noir-gold'] .font-pixel {
-  font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .tabular-nums {
@@ -305,10 +189,6 @@ html[data-theme='noir-gold'] .font-pixel {
   transform: translate(2px, 2px);
 }
 
-html[data-theme='noir-gold'] .pixel-btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
 .pixel-btn-sm {
   border: var(--kd-border-w) solid var(--kd-border);
   border-radius: var(--kd-radius-btn);
@@ -318,10 +198,6 @@ html[data-theme='noir-gold'] .pixel-btn:active:not(:disabled) {
 
 .pixel-btn-sm:active:not(:disabled) {
   transform: translate(1px, 1px);
-}
-
-html[data-theme='noir-gold'] .pixel-btn-sm:active:not(:disabled) {
-  transform: scale(0.98);
 }
 
 .pixel-input {
@@ -413,65 +289,47 @@ html[data-theme='noir-gold'] .pixel-btn-sm:active:not(:disabled) {
    SEMANTIC GRADIENT CARDS PER THEME
    ============================================================================ */
 
-/* --- 8-Bit Light & Dark --- */
-html[data-theme='8bit-light'] .kd-hero-card,
+/* --- 8-Bit Arcade Dark --- */
 html[data-theme='8bit-dark'] .kd-hero-card {
   background-image: linear-gradient(135deg, #FCD34D 0%, #FACC15 48%, #FB923C 100%);
   color: #111827;
 }
 
-html[data-theme='8bit-light'] .kd-income-card,
 html[data-theme='8bit-dark'] .kd-income-card {
   background-image: linear-gradient(135deg, #6EE7B7 0%, #34D399 52%, #A3E635 100%);
   color: #111827;
 }
 
-html[data-theme='8bit-light'] .kd-expense-card,
 html[data-theme='8bit-dark'] .kd-expense-card {
   background-image: linear-gradient(135deg, #FDA4AF 0%, #FB7185 52%, #FB923C 100%);
   color: #111827;
 }
 
-html[data-theme='8bit-light'] .kd-net-card {
-  background-image: linear-gradient(135deg, #C4B5FD 0%, #A78BFA 52%, #818CF8 100%);
-  color: #111827;
-}
 html[data-theme='8bit-dark'] .kd-net-card {
   background-image: linear-gradient(135deg, #8B5CF6 0%, #9333EA 52%, #4F46E5 100%);
   color: #FFFFFF;
 }
 
-html[data-theme='8bit-light'] .kd-wallet-bank {
-  background-image: linear-gradient(135deg, #67E8F9 0%, #38BDF8 52%, #3B82F6 100%);
-  color: #111827;
-}
 html[data-theme='8bit-dark'] .kd-wallet-bank {
   background-image: linear-gradient(135deg, #06B6D4 0%, #0284C7 52%, #1D4ED8 100%);
   color: #FFFFFF;
 }
 
-html[data-theme='8bit-light'] .kd-wallet-ewallet {
-  background-image: linear-gradient(135deg, #F0ABFC 0%, #C084FC 52%, #F472B6 100%);
-  color: #111827;
-}
 html[data-theme='8bit-dark'] .kd-wallet-ewallet {
   background-image: linear-gradient(135deg, #9333EA 0%, #C026D3 52%, #DB2777 100%);
   color: #FFFFFF;
 }
 
-html[data-theme='8bit-light'] .kd-wallet-cash,
 html[data-theme='8bit-dark'] .kd-wallet-cash {
   background-image: linear-gradient(135deg, #FEF08A 0%, #FBBF24 52%, #FB923C 100%);
   color: #111827;
 }
 
-html[data-theme='8bit-light'] .kd-accent-btn,
 html[data-theme='8bit-dark'] .kd-accent-btn {
   background-image: linear-gradient(90deg, #FCD34D 0%, #FACC15 55%, #FB923C 100%);
   color: #111827;
 }
 
-html[data-theme='8bit-light'] .kd-transfer-btn,
 html[data-theme='8bit-dark'] .kd-transfer-btn {
   background-image: linear-gradient(90deg, #67E8F9 0%, #38BDF8 100%);
   color: #111827;
@@ -523,133 +381,8 @@ html[data-theme='gore-brutal'] .kd-transfer-btn {
   color: #FECACA;
 }
 
-/* --- Cyberpunk Neon ("cyber-neon") --- */
-html[data-theme='cyber-neon'] .kd-hero-card {
-  background-image: linear-gradient(135deg, #0E7490 0%, #4C1D95 52%, #BE185D 100%);
-  color: #FFFFFF;
-}
-
-html[data-theme='cyber-neon'] .kd-income-card {
-  background-image: linear-gradient(135deg, #047857 0%, #0891B2 100%);
-  color: #ECFEFF;
-}
-
-html[data-theme='cyber-neon'] .kd-expense-card {
-  background-image: linear-gradient(135deg, #BE185D 0%, #701A75 100%);
-  color: #FDF2F8;
-}
-
-html[data-theme='cyber-neon'] .kd-net-card {
-  background-image: linear-gradient(135deg, #3730A3 0%, #6D28D9 52%, #A21CAF 100%);
-  color: #F5F3FF;
-}
-
-html[data-theme='cyber-neon'] .kd-wallet-bank {
-  background-image: linear-gradient(135deg, #0891B2 0%, #1D4ED8 100%);
-  color: #ECFEFF;
-}
-
-html[data-theme='cyber-neon'] .kd-wallet-ewallet {
-  background-image: linear-gradient(135deg, #9333EA 0%, #DB2777 100%);
-  color: #FDF4FF;
-}
-
-html[data-theme='cyber-neon'] .kd-wallet-cash {
-  background-image: linear-gradient(135deg, #B45309 0%, #DB2777 100%);
-  color: #FFFBEB;
-}
-
-html[data-theme='cyber-neon'] .kd-accent-btn {
-  background-image: linear-gradient(90deg, #06B6D4 0%, #3B82F6 100%);
-  color: #090414;
-}
-
-html[data-theme='cyber-neon'] .kd-transfer-btn {
-  background-image: linear-gradient(90deg, #EC4899 0%, #A855F7 100%);
-  color: #FFFFFF;
-}
-
-/* --- Noir Luxury Gold ("noir-gold") --- */
-html[data-theme='noir-gold'] .kd-hero-card {
-  background-image: linear-gradient(145deg, #22201A 0%, #18181B 58%, #121214 100%);
-  color: #F4F4F5;
-  border-color: rgba(212, 175, 55, 0.45);
-}
-
-html[data-theme='noir-gold'] .kd-income-card,
-html[data-theme='noir-gold'] .kd-expense-card,
-html[data-theme='noir-gold'] .kd-net-card,
-html[data-theme='noir-gold'] .kd-wallet-bank,
-html[data-theme='noir-gold'] .kd-wallet-ewallet,
-html[data-theme='noir-gold'] .kd-wallet-cash {
-  background-image: linear-gradient(145deg, #1E1E24 0%, #151518 100%);
-  color: #F4F4F5;
-}
-
-html[data-theme='noir-gold'] .kd-accent-btn {
-  background-image: linear-gradient(135deg, #E5C65C 0%, #D4AF37 100%);
-  color: #0F0F11;
-  border-color: #D4AF37;
-}
-
-html[data-theme='noir-gold'] .kd-transfer-btn {
-  background-image: linear-gradient(135deg, #27272A 0%, #18181B 100%);
-  color: #D4AF37;
-  border-color: rgba(212, 175, 55, 0.4);
-}
-
 /* ============================================================================
-   THEME 6: GAMEBOY CLASSIC ("gameboy")
-   ============================================================================ */
-html[data-theme='gameboy'] {
-  --kd-bg: #8BAC0F;
-  --kd-surface: #9BBC0F;
-  --kd-surface-alt: #8BAC0F;
-  --kd-text: #0F380F;
-  --kd-muted: #306230;
-  --kd-border: #0F380F;
-  --kd-shadow: #0F380F;
-  --kd-accent: #306230;
-  --kd-border-w: 3px;
-  --kd-radius: 0px;
-  --kd-radius-sm: 0px;
-  --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #0F380F;
-  --kd-shadow-sm: 3px 3px 0px #0F380F;
-  --kd-shadow-btn: 4px 4px 0px #0F380F;
-  --kd-shadow-btn-sm: 2px 2px 0px #0F380F;
-  --kd-shadow-frame: 8px 8px 0px #0F380F;
-  --kd-heading-font: 'Press Start 2P', monospace;
-  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #0F380F;
-  color-scheme: light;
-}
-
-html[data-theme='gameboy'] .kd-hero-card,
-html[data-theme='gameboy'] .kd-income-card,
-html[data-theme='gameboy'] .kd-expense-card,
-html[data-theme='gameboy'] .kd-net-card,
-html[data-theme='gameboy'] .kd-wallet-bank,
-html[data-theme='gameboy'] .kd-wallet-ewallet,
-html[data-theme='gameboy'] .kd-wallet-cash {
-  background-color: #9BBC0F;
-  color: #0F380F;
-}
-
-html[data-theme='gameboy'] .kd-accent-btn {
-  background-color: #306230;
-  color: #9BBC0F;
-  border-color: #0F380F;
-}
-
-html[data-theme='gameboy'] .kd-transfer-btn {
-  background-color: #8BAC0F;
-  color: #0F380F;
-  border-color: #0F380F;
-}
-
-/* ============================================================================
-   THEME 7: FALLOUT PIP-BOY ("pipboy")
+   THEME 3: FALLOUT PIP-BOY ("pipboy")
    ============================================================================ */
 html[data-theme='pipboy'] {
   --kd-bg: #040804;
@@ -710,7 +443,7 @@ html[data-theme='pipboy'] .kd-transfer-btn {
 }
 
 /* ============================================================================
-   THEME 8: SOLAR PAPER ("solarpaper")
+   THEME 4: SOLAR PAPER ("solarpaper")
    ============================================================================ */
 html[data-theme='solarpaper'] {
   --kd-bg: #F4F1EA;
@@ -769,68 +502,6 @@ html[data-theme='solarpaper'] .kd-transfer-btn {
   background-color: #EAE5DC;
   color: #1C1917;
   border-color: #1C1917;
-}
-
-/* ============================================================================
-   THEME 9: SAKURA COZY ("sakura")
-   ============================================================================ */
-html[data-theme='sakura'] {
-  --kd-bg: #1A1320;
-  --kd-surface: #241B2D;
-  --kd-surface-alt: #32253E;
-  --kd-text: #FDF4FF;
-  --kd-muted: #D8B4FE;
-  --kd-border: #FF7EB6;
-  --kd-shadow: #9D174D;
-  --kd-accent: #FF7EB6;
-  --kd-border-w: 3px;
-  --kd-radius: 0px;
-  --kd-radius-sm: 0px;
-  --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #9D174D;
-  --kd-shadow-sm: 3px 3px 0px #9D174D;
-  --kd-shadow-btn: 4px 4px 0px #9D174D;
-  --kd-shadow-btn-sm: 2px 2px 0px #9D174D;
-  --kd-shadow-frame: 8px 8px 0px #9D174D;
-  --kd-heading-font: 'Press Start 2P', monospace;
-  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #FF7EB6;
-  color-scheme: dark;
-}
-
-html[data-theme='sakura'] .kd-hero-card {
-  background-image: linear-gradient(135deg, #4C1D95 0%, #831843 100%);
-  color: #FDF4FF;
-}
-
-html[data-theme='sakura'] .kd-income-card {
-  background-image: linear-gradient(135deg, #134E4A 0%, #0F766E 100%);
-  color: #7AF8CA;
-}
-
-html[data-theme='sakura'] .kd-expense-card {
-  background-image: linear-gradient(135deg, #831843 0%, #9D174D 100%);
-  color: #FDF4FF;
-}
-
-html[data-theme='sakura'] .kd-net-card,
-html[data-theme='sakura'] .kd-wallet-bank,
-html[data-theme='sakura'] .kd-wallet-ewallet,
-html[data-theme='sakura'] .kd-wallet-cash {
-  background-color: #241B2D;
-  color: #FDF4FF;
-}
-
-html[data-theme='sakura'] .kd-accent-btn {
-  background-color: #FF7EB6;
-  color: #1A1320;
-  border-color: #FF7EB6;
-}
-
-html[data-theme='sakura'] .kd-transfer-btn {
-  background-color: #32253E;
-  color: #7AF8CA;
-  border-color: #7AF8CA;
 }
 
 html[data-theme='black-gothic'],
