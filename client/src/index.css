@@ -135,11 +135,13 @@ html[data-theme='noir-gold'] {
 
 @layer base {
   html {
+    min-height: 100%;
     background-color: var(--kd-bg);
     color: var(--kd-text);
   }
 
   body {
+    min-height: 100%;
     background-color: var(--kd-bg);
     color: var(--kd-text);
     font-family: var(--kd-body-font);
@@ -147,6 +149,7 @@ html[data-theme='noir-gold'] {
   }
 
   /* 8-Bit Paper Light background */
+  html[data-theme='8bit-light'],
   html[data-theme='8bit-light'] body {
     background-image:
       radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.13), transparent 55%),
@@ -156,6 +159,7 @@ html[data-theme='noir-gold'] {
   }
 
   /* 8-Bit Arcade Dark background */
+  html[data-theme='8bit-dark'],
   html[data-theme='8bit-dark'] body {
     background-image:
       radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.11), rgba(56, 189, 248, 0.05) 38%, transparent 72%),
@@ -165,6 +169,7 @@ html[data-theme='noir-gold'] {
   }
 
   /* Radikal Gore background: hazard diagonal stripes + crimson grunge grid */
+  html[data-theme='gore-brutal'],
   html[data-theme='gore-brutal'] body {
     background-image:
       radial-gradient(circle at 50% 22%, rgba(220, 38, 38, 0.18), transparent 64%),
@@ -181,6 +186,7 @@ html[data-theme='noir-gold'] {
   }
 
   /* Cyberpunk Neon background: midnight violet + neon purple grid + dual cyan/pink glow */
+  html[data-theme='cyber-neon'],
   html[data-theme='cyber-neon'] body {
     background-image:
       radial-gradient(circle at 20% 20%, rgba(6, 182, 212, 0.16), transparent 48%),
@@ -191,6 +197,7 @@ html[data-theme='noir-gold'] {
   }
 
   /* Noir Luxury background: clean dark charcoal */
+  html[data-theme='noir-gold'],
   html[data-theme='noir-gold'] body {
     background-image: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.07), transparent 55%);
     background-size: 100% 100%;
@@ -307,8 +314,32 @@ html[data-theme='noir-gold'] .pixel-btn-sm:active:not(:disabled) {
 
 /* Surfaces & Header */
 .kd-header {
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: var(--kd-border-w) solid var(--kd-border);
   background-color: color-mix(in srgb, var(--kd-bg) 90%, transparent);
+}
+
+.kd-app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+
+.kd-lock-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: calc(2rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+}
+
+.kd-safe-area-action {
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .kd-safe-area-action {
+    bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .kd-surface {

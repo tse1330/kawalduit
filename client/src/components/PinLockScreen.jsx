@@ -177,7 +177,7 @@ export default function PinLockScreen({ onUnlock }) {
 
   if (pendingRecovery) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center px-4 py-8">
+      <div className="kd-lock-screen relative flex min-h-screen items-center justify-center px-4">
         <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
         <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
@@ -236,7 +236,7 @@ export default function PinLockScreen({ onUnlock }) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px] px-4 py-8">
+    <div className="kd-lock-screen relative flex min-h-screen items-center justify-center bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:20px_20px] px-4">
       <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 

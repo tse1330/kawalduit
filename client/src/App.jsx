@@ -203,7 +203,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const activeTheme = getThemeMeta(theme);
 
   return (
-    <div className="relative min-h-screen pb-24">
+    <div className="kd-app-shell relative">
       {/* 8-Bit Paper Light sky accents in background corners */}
       {theme === '8bit-light' && (
         <div
@@ -296,7 +296,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         type="button"
         onClick={() => setTxModalOpen(true)}
         aria-label="Tambah transaksi baru"
-        className="pixel-btn kd-accent-btn fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center sm:bottom-8 sm:right-8"
+        className="kd-safe-area-action pixel-btn kd-accent-btn fixed right-5 z-30 flex h-14 w-14 items-center justify-center sm:right-8"
       >
         <Plus className="h-7 w-7 stroke-[3]" />
       </button>
