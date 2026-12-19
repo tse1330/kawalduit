@@ -214,26 +214,19 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
+    const ownerUsername =
+      typeof env?.OWNER_USERNAME === 'string' ? env.OWNER_USERNAME.trim() : '';
     if (appPin) {
       const owner = await db.prepare("SELECT id FROM users WHERE id = 'niko'").first();
       if (!owner) {
         const pinHash = await hashPin(appPin);
         await db
           .prepare(
-            `INSERT OR IGNORE INTO users (id, username, pin_hash, created_at) VALUES ('niko', 'niko', ?, ?)`
+            `INSERT OR IGNORE INTO users (id, username, pin_hash, created_at) VALUES ('niko', ?, ?, ?)`
           )
-          .bind(pinHash, new Date().toISOString())
+          .bind(ownerUsername || 'niko', pinHash, new Date().toISOString())
           .run();
       }
-    }
-
-    const ownerUsername =
-      typeof env?.OWNER_USERNAME === 'string' ? env.OWNER_USERNAME.trim() : '';
-    if (ownerUsername) {
-      await db
-        .prepare(`UPDATE users SET username = ? WHERE id = 'niko'`)
-        .bind(ownerUsername)
-        .run();
     }
 
     schemaEnsured = true;

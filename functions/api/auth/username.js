@@ -61,9 +61,13 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Username sudah digunakan.' }, 409);
   }
 
-  await env.DB.prepare('UPDATE users SET username = ? WHERE id = ?')
+  const updateResult = await env.DB.prepare('UPDATE users SET username = ? WHERE id = ?')
     .bind(username, userId)
     .run();
+  if (!(updateResult?.meta?.changes > 0)) {
+    return jsonResponse({ error: 'Pengguna tidak ditemukan.' }, 404);
+  }
+
   await clearAuthFailures(env.DB, rateKey);
 
   return jsonResponse({ ok: true, username });
