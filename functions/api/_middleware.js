@@ -8,7 +8,7 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
 ]);
 
-const SESSION_TTL_MS = 36_000_000;
+const SESSION_TTL_MS = 43_200_000;
 
 const PUBLIC_API_PATHS = new Set([
   '/api/health',

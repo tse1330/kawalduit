@@ -82,7 +82,7 @@ export async function onRequestPost({ request, env }) {
   const createdAt = new Date().toISOString();
   const token = crypto.randomUUID();
   const now = Date.now();
-  const expiresAt = now + 36_000_000;
+  const expiresAt = now + 43_200_000;
 
   await env.DB.batch([
     env.DB.prepare(
@@ -110,7 +110,7 @@ export async function onRequestPost({ request, env }) {
   );
   response.headers.set(
     'Set-Cookie',
-    `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=36000`
+    `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200`
   );
   return response;
 }

@@ -14,6 +14,7 @@ import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
+import SettingsModal from './components/SettingsModal';
 import { PixelCloudSvg, PixelStarSvg } from './components/PixelArt';
 import {
   clearAuthSession,
@@ -45,7 +46,7 @@ const INITIAL_FILTERS = {
 };
 
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
-const AUTO_LOCK_MS = 36_000_000;
+const AUTO_LOCK_MS = 43_200_000;
 const AUTO_LOCK_SECONDS = AUTO_LOCK_MS / 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
 
@@ -81,6 +82,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [editingBudget, setEditingBudget] = useState(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -234,6 +236,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         isOwner={isOwner}
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
+        onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -344,6 +347,13 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
       />
 
+      <SettingsModal
+        isOpen={settingsModalOpen}
+        theme={theme}
+        onClose={() => setSettingsModalOpen(false)}
+        onSelectTheme={onSelectTheme}
+      />
+
     </div>
   );
 }
@@ -356,8 +366,7 @@ export default function App() {
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
 
   useEffect(() => {
-    const normalized = applyThemeToDocument(theme);
-    saveTheme(normalized);
+    applyThemeToDocument(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -411,14 +420,16 @@ export default function App() {
   }, [isUnlocked, handleLock]);
 
   function handleSelectTheme(nextTheme) {
-    setTheme(saveTheme(nextTheme));
+    setTheme(saveTheme(nextTheme, activeUser));
   }
 
   if (!isUnlocked) {
     return (
       <PinLockScreen
         onUnlock={(unlockedUsername) => {
-          setActiveUser(unlockedUsername || '');
+          const username = unlockedUsername || '';
+          setActiveUser(username);
+          setTheme(getStoredTheme(username));
           setIsUnlocked(true);
         }}
       />

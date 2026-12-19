@@ -133,6 +133,29 @@ html[data-theme='noir-gold'] {
   color-scheme: dark;
 }
 
+html[data-theme='black-gothic'] {
+  --kd-bg: #0B0A0B;
+  --kd-surface: #151314;
+  --kd-surface-alt: #211D1E;
+  --kd-text: #F3EEE8;
+  --kd-muted: #B8AAA5;
+  --kd-border: #49363A;
+  --kd-shadow: rgba(0, 0, 0, 0.55);
+  --kd-border-w: 1px;
+  --kd-radius: 10px;
+  --kd-radius-sm: 8px;
+  --kd-radius-btn: 8px;
+  --kd-shadow-card: 0 8px 20px -12px rgba(0, 0, 0, 0.72);
+  --kd-shadow-sm: 0 4px 12px -8px rgba(0, 0, 0, 0.65);
+  --kd-shadow-btn: 0 4px 10px -7px rgba(0, 0, 0, 0.65);
+  --kd-shadow-btn-sm: 0 3px 8px -6px rgba(0, 0, 0, 0.65);
+  --kd-shadow-frame: 0 16px 38px -22px rgba(0, 0, 0, 0.8);
+  --kd-heading-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --kd-body-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --kd-accent-text: #D28B94;
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     min-height: 100%;
@@ -808,6 +831,49 @@ html[data-theme='sakura'] .kd-transfer-btn {
   background-color: #32253E;
   color: #7AF8CA;
   border-color: #7AF8CA;
+}
+
+html[data-theme='black-gothic'],
+html[data-theme='black-gothic'] body {
+  background-color: var(--kd-bg);
+  background-image: none;
+}
+
+html[data-theme='black-gothic'] .kd-header {
+  border-bottom-color: var(--kd-border);
+}
+
+html[data-theme='black-gothic'] .kd-hero-card,
+html[data-theme='black-gothic'] .kd-income-card,
+html[data-theme='black-gothic'] .kd-expense-card,
+html[data-theme='black-gothic'] .kd-net-card,
+html[data-theme='black-gothic'] .kd-wallet-bank,
+html[data-theme='black-gothic'] .kd-wallet-ewallet,
+html[data-theme='black-gothic'] .kd-wallet-cash {
+  background-color: var(--kd-surface);
+  background-image: none;
+  border-color: var(--kd-border);
+  color: var(--kd-text);
+  box-shadow: var(--kd-shadow-card);
+}
+
+html[data-theme='black-gothic'] .kd-accent-btn {
+  background-color: #733640;
+  background-image: none;
+  border-color: #87515A;
+  color: #F7EDEA;
+}
+
+html[data-theme='black-gothic'] .kd-transfer-btn {
+  background-color: #292324;
+  background-image: none;
+  border-color: #574247;
+  color: #D6A4AA;
+}
+
+html[data-theme='black-gothic'] .kd-lock-btn {
+  background-color: #733640;
+  color: #F7EDEA;
 }
 
 /* Subtle horizontal scrollbar for wallet strip on desktop */

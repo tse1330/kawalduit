@@ -30,6 +30,15 @@ export const THEMES = [
     swatches: ['#070506', '#DC2626', '#7F1D1D'],
   },
   {
+    id: 'black-gothic',
+    name: 'Black Gothic',
+    shortName: 'Black Gothic',
+    modeLabel: 'MODE: BLACK GOTHIC // OBSIDIAN LEDGER',
+    themeColor: '#0B0A0B',
+    isDark: true,
+    swatches: ['#0B0A0B', '#A64B59', '#2A2425'],
+  },
+  {
     id: 'cyber-neon',
     name: 'Cyberpunk Neon',
     shortName: 'Cyberpunk',
@@ -101,18 +110,38 @@ export function getThemeMeta(themeId) {
   return THEMES.find((t) => t.id === normalized) || THEMES[0];
 }
 
-export function getStoredTheme() {
+function getUserThemeStorageKey(username) {
+  const normalizedUsername = String(username || '').trim().toLowerCase();
+  return normalizedUsername
+    ? `${THEME_STORAGE_KEY}:${encodeURIComponent(normalizedUsername)}`
+    : THEME_STORAGE_KEY;
+}
+
+export function getStoredTheme(username) {
   try {
-    return normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY));
+    const storageKey = getUserThemeStorageKey(username);
+    const storedTheme = localStorage.getItem(storageKey);
+    if (storedTheme) return normalizeTheme(storedTheme);
+
+    if (username) {
+      const legacyTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (legacyTheme) {
+        const normalizedTheme = normalizeTheme(legacyTheme);
+        localStorage.setItem(storageKey, normalizedTheme);
+        return normalizedTheme;
+      }
+    }
+
+    return DEFAULT_THEME;
   } catch {
     return DEFAULT_THEME;
   }
 }
 
-export function saveTheme(themeId) {
+export function saveTheme(themeId, username) {
   const normalized = normalizeTheme(themeId);
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, normalized);
+    localStorage.setItem(getUserThemeStorageKey(username), normalized);
   } catch {
     // Ignore storage errors
   }
