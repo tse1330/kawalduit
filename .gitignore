@@ -5,4 +5,8 @@ client/dist/
 *.sqlite*
 *.log
 .DS_Store
-android.keystore
+.dev.vars
+*.keystore
+temp-test-*
+tmp-test-*
+test-temp-*
