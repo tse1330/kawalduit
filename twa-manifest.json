@@ -1,0 +1,26 @@
+{
+  "packageId": "com.nfra.kawalduit",
+  "host": "kawalduit.pages.dev",
+  "name": "KawalDuit",
+  "launcherName": "KawalDuit",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#0F0F11",
+  "themeColorDark": "#0F0F11",
+  "navigationColor": "#0F0F11",
+  "navigationColorDark": "#0F0F11",
+  "backgroundColor": "#0F0F11",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://kawalduit.pages.dev/icon-512.png",
+  "maskableIconUrl": "https://kawalduit.pages.dev/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "kawalduit"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.0",
+  "webManifestUrl": "https://kawalduit.pages.dev/manifest.json",
+  "fallbackType": "customtabs"
+}
