@@ -152,7 +152,7 @@ export default function WalletStrip({
 
       {walletToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="pixel-modal kd-surface w-full max-w-md p-5 sm:p-6">
+          <div className="pixel-card kd-surface w-full max-w-md p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h3 className="kd-heading-accent font-pixel text-xs uppercase sm:text-sm">
                 Hapus Dompet?

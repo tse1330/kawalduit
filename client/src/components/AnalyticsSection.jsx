@@ -17,15 +17,15 @@ import { formatCompactRupiah, formatRupiah } from '../lib/format';
 
 const CHART_PALETTES = {
   'gore-brutal': {
-    sliceStroke: '#070506',
-    tick: '#FCA5A5',
-    grid: '#450A0A',
-    cursor: '#450A0A',
-    incomeBar: '#16A34A',
-    expenseBar: '#DC2626',
-    barStroke: '#070506',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
+    sliceStroke: '#151012',
+    tick: '#8E7B7E',
+    grid: '#38171D',
+    cursor: '#521E27',
+    incomeBar: '#4E8A8C',
+    expenseBar: '#D63C46',
+    barStroke: '#38171D',
+    barStrokeWidth: 1,
+    barRadius: [3, 3, 0, 0],
   },
   'black-gothic': {
     sliceStroke: '#141113',
@@ -50,6 +50,17 @@ const CHART_PALETTES = {
     barRadius: [0, 0, 0, 0],
   },
 };
+
+const GORE_CATEGORY_COLORS = [
+  '#C96A32',
+  '#4E8A8C',
+  '#D63C46',
+  '#8E7B7E',
+  '#9E1B24',
+  '#76545A',
+  '#647B78',
+  '#A78A70',
+];
 
 function DonutTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -102,6 +113,7 @@ function renderActiveSlice(props) {
 export default function AnalyticsSection({ summary, days, onDaysChange, theme = 'black-gothic' }) {
   const [activeIndex, setActiveIndex] = useState(null);
   const palette = CHART_PALETTES[theme] || CHART_PALETTES['black-gothic'];
+  const categoryColors = theme === 'gore-brutal' ? GORE_CATEGORY_COLORS : CATEGORY_COLORS;
 
   const categories = useMemo(
     () =>
@@ -163,7 +175,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                     {categories.map((entry, idx) => (
                       <Cell
                         key={entry.category}
-                        fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]}
+                        fill={categoryColors[idx % categoryColors.length]}
                         style={{ cursor: 'pointer', outline: 'none' }}
                       />
                     ))}
@@ -196,7 +208,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
             <div className="space-y-2">
               {categories.map((item, idx) => {
                 const isActive = activeIndex === idx;
-                const color = CATEGORY_COLORS[idx % CATEGORY_COLORS.length];
+                const color = categoryColors[idx % categoryColors.length];
                 return (
                   <button
                     key={item.category}

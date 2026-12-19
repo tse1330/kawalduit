@@ -34,25 +34,31 @@ html[data-theme='black-gothic'] {
 
 /* Radikal Gore */
 html[data-theme='gore-brutal'] {
-  --kd-bg: #070506;
-  --kd-surface: #12090B;
-  --kd-surface-alt: #1E0D11;
-  --kd-text: #FEE2E2;
-  --kd-muted: #FCA5A5;
-  --kd-border: #DC2626;
-  --kd-shadow: #450A0A;
-  --kd-border-w: 3px;
-  --kd-radius: 0px;
-  --kd-radius-sm: 0px;
-  --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #450A0A;
-  --kd-shadow-sm: 3px 3px 0px #450A0A;
-  --kd-shadow-btn: 4px 4px 0px #450A0A;
-  --kd-shadow-btn-sm: 2px 2px 0px #450A0A;
-  --kd-shadow-frame: 8px 8px 0px #450A0A;
+  --kd-bg: #090708;
+  --kd-surface: #151012;
+  --kd-surface-alt: #0E0A0B;
+  --kd-text: #EAE2DF;
+  --kd-muted: #8E7B7E;
+  --kd-border: #38171D;
+  --kd-shadow: rgba(0, 0, 0, 0.34);
+  --kd-accent: #9E1B24;
+  --kd-focus: #521E27;
+  --kd-income: #4E8A8C;
+  --kd-expense: #D63C46;
+  --kd-warning: #C96A32;
+  --kd-border-w: 1px;
+  --kd-radius: 3px;
+  --kd-radius-sm: 3px;
+  --kd-radius-btn: 3px;
+  --kd-shadow-card: 0 7px 20px rgba(0, 0, 0, 0.34);
+  --kd-shadow-sm: 0 3px 9px rgba(0, 0, 0, 0.28);
+  --kd-shadow-btn: 0 2px 7px rgba(0, 0, 0, 0.3);
+  --kd-shadow-btn-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
+  --kd-shadow-frame: 0 12px 32px rgba(0, 0, 0, 0.4);
   --kd-heading-font: 'Space Mono', ui-sans-serif, system-ui, sans-serif;
   --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #EF4444;
+  --kd-accent-text: #EAE2DF;
+  font-variant-numeric: tabular-nums;
   color-scheme: dark;
 }
 
@@ -71,21 +77,14 @@ html[data-theme='gore-brutal'] {
     background-attachment: fixed;
   }
 
-  /* Radikal Gore background: hazard diagonal stripes + crimson grunge grid */
+  /* Radikal Gore: restrained industrial grid over ash-black. */
   html[data-theme='gore-brutal'],
   html[data-theme='gore-brutal'] body {
     background-image:
-      radial-gradient(circle at 50% 22%, rgba(220, 38, 38, 0.18), transparent 64%),
-      repeating-linear-gradient(
-        135deg,
-        rgba(153, 27, 27, 0.13) 0px,
-        rgba(153, 27, 27, 0.13) 10px,
-        transparent 10px,
-        transparent 22px
-      ),
-      linear-gradient(to right, rgba(220, 38, 38, 0.09) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(220, 38, 38, 0.09) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      radial-gradient(ellipse at 50% 0%, rgba(158, 27, 36, 0.11), transparent 68%),
+      linear-gradient(to right, rgba(142, 123, 126, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(142, 123, 126, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 36px 36px, 36px 36px;
   }
 
 }
@@ -97,13 +96,29 @@ html[data-theme='gore-brutal'] {
 
 html[data-theme='gore-brutal'] .gore-vignette {
   display: block;
-  background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(127, 29, 29, 0.35) 100%);
+  pointer-events: none;
+  opacity: 0.03;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(234, 226, 223, 0.45) 0,
+      rgba(234, 226, 223, 0.45) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-conic-gradient(rgba(234, 226, 223, 0.35) 0% 25%, transparent 0% 50%);
+  background-size: 100% 4px, 4px 4px;
 }
 
 /* Typography overrides for non-pixel themes */
 html[data-theme='gore-brutal'] .font-pixel {
   font-weight: 800;
   letter-spacing: 0.05em;
+}
+
+html[data-theme='gore-brutal'] .font-mono,
+html[data-theme='gore-brutal'] .font-pixel {
+  font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
@@ -237,49 +252,175 @@ html[data-theme='gore-brutal'] .font-pixel {
 }
 
 /* --- Radikal Gore ("gore-brutal") --- */
+html[data-theme='gore-brutal'] .kd-hero-card,
+html[data-theme='gore-brutal'] .kd-net-card,
+html[data-theme='gore-brutal'] .kd-wallet-bank,
+html[data-theme='gore-brutal'] .kd-wallet-ewallet,
+html[data-theme='gore-brutal'] .kd-wallet-cash {
+  background-color: var(--kd-surface);
+  background-image: none;
+  color: var(--kd-text);
+}
+
 html[data-theme='gore-brutal'] .kd-hero-card {
-  background-image: linear-gradient(135deg, #991B1B 0%, #450A0A 55%, #09090B 100%);
-  color: #FEF2F2;
+  background-image:
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus)),
+    linear-gradient(var(--kd-focus), var(--kd-focus));
+  background-repeat: no-repeat;
+  background-size:
+    16px 1px,
+    1px 16px,
+    16px 1px,
+    1px 16px,
+    16px 1px,
+    1px 16px,
+    16px 1px,
+    1px 16px;
+  background-position:
+    8px 8px,
+    8px 8px,
+    calc(100% - 24px) 8px,
+    calc(100% - 9px) 8px,
+    8px calc(100% - 9px),
+    8px calc(100% - 24px),
+    calc(100% - 24px) calc(100% - 9px),
+    calc(100% - 9px) calc(100% - 24px);
 }
 
 html[data-theme='gore-brutal'] .kd-income-card {
-  background-image: linear-gradient(135deg, #1F2937 0%, #3F1D1D 55%, #09090B 100%);
-  color: #DCFCE7;
+  background-color: var(--kd-surface);
+  background-image: none;
+  border-color: rgba(78, 138, 140, 0.6);
+  color: var(--kd-text);
 }
 
 html[data-theme='gore-brutal'] .kd-expense-card {
-  background-image: linear-gradient(135deg, #B91C1C 0%, #7F1D1D 55%, #180608 100%);
-  color: #FEE2E2;
+  background-color: var(--kd-surface);
+  background-image: none;
+  border-color: rgba(214, 60, 70, 0.65);
+  color: var(--kd-text);
 }
 
-html[data-theme='gore-brutal'] .kd-net-card {
-  background-image: linear-gradient(135deg, #292524 0%, #450A0A 55%, #09090B 100%);
-  color: #FECACA;
-}
-
-html[data-theme='gore-brutal'] .kd-wallet-bank {
-  background-image: linear-gradient(135deg, #334155 0%, #450A0A 65%, #09090B 100%);
-  color: #F8FAFC;
-}
-
-html[data-theme='gore-brutal'] .kd-wallet-ewallet {
-  background-image: linear-gradient(135deg, #7F1D1D 0%, #3B0712 65%, #09090B 100%);
-  color: #FFE4E6;
-}
-
+html[data-theme='gore-brutal'] .kd-wallet-bank,
+html[data-theme='gore-brutal'] .kd-wallet-ewallet,
 html[data-theme='gore-brutal'] .kd-wallet-cash {
-  background-image: linear-gradient(135deg, #7C2D12 0%, #451A03 60%, #110707 100%);
-  color: #FFEDD5;
+  border-color: var(--kd-border);
 }
 
 html[data-theme='gore-brutal'] .kd-accent-btn {
-  background-image: linear-gradient(90deg, #DC2626 0%, #991B1B 100%);
-  color: #FEF2F2;
+  border-color: #6D222A;
+  background-color: #9E1B24;
+  background-image: none;
+  color: #EAE2DF;
 }
 
-html[data-theme='gore-brutal'] .kd-transfer-btn {
-  background-image: linear-gradient(90deg, #27272A 0%, #7F1D1D 100%);
-  color: #FECACA;
+html[data-theme='gore-brutal'] .kd-accent-btn:hover:not(:disabled) {
+  background-color: #B8222C;
+  filter: none;
+}
+
+html[data-theme='gore-brutal'] .kd-transfer-btn,
+html[data-theme='gore-brutal'] .kd-lock-btn:not(.animate-pulse) {
+  border-color: #521E27;
+  background-color: #0E0A0B;
+  background-image: none;
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] .kd-lock-btn.animate-pulse {
+  border-color: #6D222A;
+  background-color: #9E1B24;
+  background-image: none;
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] .kd-heading-accent {
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] input:focus,
+html[data-theme='gore-brutal'] select:focus,
+html[data-theme='gore-brutal'] textarea:focus {
+  outline: 1px solid var(--kd-focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--kd-focus);
+}
+
+html[data-theme='gore-brutal'] .text-emerald-300,
+html[data-theme='gore-brutal'] .text-emerald-400,
+html[data-theme='gore-brutal'] .text-emerald-500,
+html[data-theme='gore-brutal'] .text-emerald-600 {
+  color: var(--kd-income);
+}
+
+html[data-theme='gore-brutal'] .text-red-300,
+html[data-theme='gore-brutal'] .text-red-400,
+html[data-theme='gore-brutal'] .text-red-500,
+html[data-theme='gore-brutal'] .text-rose-200,
+html[data-theme='gore-brutal'] .text-rose-300,
+html[data-theme='gore-brutal'] .text-rose-400,
+html[data-theme='gore-brutal'] .text-rose-500,
+html[data-theme='gore-brutal'] .text-rose-600 {
+  color: var(--kd-expense);
+}
+
+html[data-theme='gore-brutal'] .text-amber-400,
+html[data-theme='gore-brutal'] .text-amber-500 {
+  color: var(--kd-warning);
+}
+
+html[data-theme='gore-brutal'] .bg-emerald-400 {
+  background-color: var(--kd-income);
+  color: #090708;
+}
+
+html[data-theme='gore-brutal'] .bg-emerald-600 {
+  background-color: #244447;
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] .bg-rose-400,
+html[data-theme='gore-brutal'] .bg-rose-500 {
+  background-color: #9E1B24;
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] .bg-rose-600 {
+  border-color: #521E27;
+  background-color: #38171D;
+  color: #EAE2DF;
+}
+
+html[data-theme='gore-brutal'] .bg-rose-500\/20 {
+  background-color: rgba(158, 27, 36, 0.2);
+}
+
+html[data-theme='gore-brutal'] .bg-rose-950\/50 {
+  background-color: #151012;
+}
+
+html[data-theme='gore-brutal'] .hover\:bg-rose-500:hover {
+  background-color: #B8222C;
+}
+
+html[data-theme='gore-brutal'] .bg-amber-400 {
+  background-color: #C96A32;
+  color: #090708;
+}
+
+html[data-theme='gore-brutal'] .bg-amber-500\/20 {
+  background-color: rgba(201, 106, 50, 0.2);
+}
+
+html[data-theme='gore-brutal'] .border-black\/40,
+html[data-theme='gore-brutal'] .border-black\/50 {
+  border-color: var(--kd-border);
 }
 
 /* ============================================================================

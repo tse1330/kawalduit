@@ -42,7 +42,7 @@ export default function TransactionList({ transactions, loading }) {
           Tidak ada transaksi yang cocok dengan filter saat ini.
         </div>
       ) : (
-        <ul className="divide-y divide-current/15 font-mono">
+        <ul className="divide-y divide-current/15 font-mono tabular-nums">
           {transactions.map((tx) => {
             const style = TYPE_STYLE[tx.type] || TYPE_STYLE.EXPENSE;
             const Icon = style.icon;
