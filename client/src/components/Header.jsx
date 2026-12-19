@@ -58,14 +58,14 @@ export default function Header({
                 : 'kd-accent-btn'
             }`}
           >
-            {isBlackGothic ? (
-              <GothicCrestSvg className="h-8 w-8" />
-            ) : avatarUrl ? (
+            {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={`Avatar @${username || 'user'}`}
                 className="h-full w-full object-cover"
               />
+            ) : isBlackGothic ? (
+              <GothicCrestSvg className="h-8 w-8" />
             ) : (
               <Wallet className="h-5 w-5 stroke-[2.5]" />
             )}
