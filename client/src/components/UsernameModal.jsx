@@ -8,12 +8,14 @@ const USERNAME_ERROR =
 
 export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
   const [draftUsername, setDraftUsername] = useState(username || '');
+  const [currentPin, setCurrentPin] = useState('');
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setDraftUsername(username || '');
+      setCurrentPin('');
       setServerError('');
     }
   }, [isOpen, username]);
@@ -29,14 +31,14 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (validationError || normalizedUsername === username) return;
+    if (validationError || !currentPin || normalizedUsername === username) return;
 
     setSaving(true);
     setServerError('');
     try {
-      const result = await updateUsername(normalizedUsername);
+      const result = await updateUsername(normalizedUsername, currentPin);
       onSaved(result.username);
-      onClose();
+      handleClose();
     } catch (error) {
       setServerError(error.message || 'Gagal mengubah username.');
     } finally {
@@ -44,19 +46,31 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
     }
   }
 
+  function handleClose() {
+    setCurrentPin('');
+    setServerError('');
+    onClose();
+  }
+
   function handleUsernameChange(event) {
     setDraftUsername(event.target.value);
     setServerError('');
   }
 
-  const canSave = !saving && !validationError && normalizedUsername !== username;
+  function handlePinChange(event) {
+    setCurrentPin(event.target.value);
+    setServerError('');
+  }
+
+  const canSave =
+    !saving && !validationError && Boolean(currentPin) && normalizedUsername !== username;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B090A]/80 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) handleClose();
       }}
     >
       <section
@@ -71,7 +85,7 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Tutup modal username"
             className="pixel-btn-sm kd-surface-alt p-1.5"
           >
@@ -110,6 +124,26 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
             {validationError || '3-24 karakter: huruf, angka, titik, atau underscore.'}
           </p>
 
+          <label
+            htmlFor="current-pin"
+            className="mb-1.5 mt-4 block text-xs font-bold uppercase opacity-80"
+          >
+            PIN Saat Ini
+          </label>
+          <input
+            id="current-pin"
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            value={currentPin}
+            onChange={handlePinChange}
+            aria-describedby="current-pin-hint"
+            className="pixel-input kd-surface-alt kd-username-input w-full px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
+          />
+          <p id="current-pin-hint" className="mt-1.5 text-xs opacity-65">
+            Masukkan PIN yang saat ini digunakan.
+          </p>
+
           {serverError && (
             <div role="alert" className="mt-3 border border-rose-500/60 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-200">
               {serverError}
@@ -119,7 +153,7 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
           <div className="mt-5 flex justify-end gap-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="pixel-btn-sm kd-surface-alt px-3.5 py-2 text-xs font-bold"
             >
               Batal

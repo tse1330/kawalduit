@@ -4,6 +4,7 @@ import {
   jsonResponse,
   parseJsonBody,
   recordAuthFailure,
+  verifyPinHash,
 } from '../../../shared/d1.js';
 import { USERNAME_REGEX } from '../../../shared/pinValidation.js';
 
@@ -28,6 +29,16 @@ export async function onRequestPost({ request, env, data }) {
   if (!body) {
     await recordAuthFailure(env.DB, rateKey);
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+  }
+
+  const currentPin = typeof body.currentPin === 'string' ? body.currentPin : '';
+  const currentUser = await env.DB.prepare('SELECT pin_hash FROM users WHERE id = ?')
+    .bind(userId)
+    .first();
+  const pinVerification = await verifyPinHash(currentPin, currentUser?.pin_hash);
+  if (!currentPin || !pinVerification.valid) {
+    await recordAuthFailure(env.DB, rateKey);
+    return jsonResponse({ error: 'PIN saat ini tidak valid.' }, 403);
   }
 
   const username = typeof body.newUsername === 'string' ? body.newUsername.trim() : '';

@@ -134,10 +134,10 @@ export function updateAvatar(avatarUrl) {
   });
 }
 
-export async function updateUsername(newUsername) {
+export async function updateUsername(newUsername, currentPin) {
   const data = await request('/api/auth/username', {
     method: 'POST',
-    body: JSON.stringify({ newUsername }),
+    body: JSON.stringify({ newUsername, currentPin }),
   });
   if (data?.ok !== true || typeof data.username !== 'string') {
     throw new Error('Respons perubahan username tidak valid.');
