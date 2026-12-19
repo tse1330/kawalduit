@@ -1,6 +1,7 @@
 import { ensureMultiUserSchema, jsonResponse } from '../../../../shared/d1.js';
 import {
   bytesToBase64Url,
+  ensurePasskeySchema,
   getRpConfig,
   passkeyServerError,
   storeChallenge,
@@ -12,6 +13,7 @@ export async function onRequestPost(context) {
 
   try {
     await ensureMultiUserSchema(db, context.env);
+    await ensurePasskeySchema(db);
     const user = context.data?.user;
     if (!user?.id) return jsonResponse({ error: 'Sesi tidak ditemukan.' }, 401);
 

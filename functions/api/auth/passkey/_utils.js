@@ -3,6 +3,7 @@ import { jsonResponse } from '../../../../shared/d1.js';
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const RP_NAME = 'KawalDuit';
 const RP_ID = 'kawalduit.pages.dev';
+let passkeySchemaPromise = null;
 
 export function bytesToBase64Url(bytes) {
   let binary = '';
@@ -29,6 +30,80 @@ export function getRpConfig(request) {
   return { rpId: RP_ID, rpName: RP_NAME, origin: 'https://kawalduit.pages.dev' };
 }
 
+async function ensureColumns(db, tableName, columns) {
+  const result = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+  const existing = new Set((result.results || []).map((column) => column.name));
+  for (const [name, definition] of Object.entries(columns)) {
+    if (existing.has(name)) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${name} ${definition}`).run();
+    } catch (error) {
+      if (!String(error?.message || error).includes('duplicate column name')) throw error;
+    }
+  }
+}
+
+export async function ensurePasskeySchema(db) {
+  if (passkeySchemaPromise) return passkeySchemaPromise;
+  passkeySchemaPromise = (async () => {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS passkey_credentials (
+        credential_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        public_key TEXT NOT NULL,
+        sign_count INTEGER NOT NULL DEFAULT 0,
+        transports TEXT,
+        created_at TEXT NOT NULL,
+        last_used_at TEXT
+      )
+    `).run();
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS webauthn_challenges (
+        challenge TEXT PRIMARY KEY,
+        user_id TEXT,
+        purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    `).run();
+
+    await ensureColumns(db, 'passkey_credentials', {
+      credential_id: 'TEXT',
+      user_id: 'TEXT',
+      public_key: 'TEXT',
+      sign_count: 'INTEGER NOT NULL DEFAULT 0',
+      transports: 'TEXT',
+      created_at: 'TEXT',
+      last_used_at: 'TEXT',
+    });
+    await ensureColumns(db, 'webauthn_challenges', {
+      challenge: 'TEXT',
+      user_id: 'TEXT',
+      purpose: "TEXT NOT NULL DEFAULT 'login'",
+      expires_at: 'INTEGER NOT NULL DEFAULT 0',
+      created_at: 'INTEGER NOT NULL DEFAULT 0',
+    });
+
+    await db.prepare(
+      'CREATE INDEX IF NOT EXISTS idx_passkey_credentials_user_id ON passkey_credentials(user_id)'
+    ).run();
+    await db.prepare(
+      'CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_user_id ON webauthn_challenges(user_id)'
+    ).run();
+    await db.prepare(
+      'CREATE INDEX IF NOT EXISTS idx_webauthn_challenges_expires_at ON webauthn_challenges(expires_at)'
+    ).run();
+  })();
+
+  try {
+    await passkeySchemaPromise;
+  } catch (error) {
+    passkeySchemaPromise = null;
+    throw error;
+  }
+  return passkeySchemaPromise;
+}
+
 export async function storeChallenge(db, { userId = null, purpose }) {
   const challenge = randomChallenge();
   const now = Date.now();
@@ -47,7 +122,7 @@ export async function consumeChallenge(db, { challenge, purpose, userId = null }
     if (row) await db.prepare('DELETE FROM webauthn_challenges WHERE challenge = ?').bind(challenge).run();
     return null;
   }
-  if (purpose === 'register' && userId && row.user_id !== userId) return null;
+  if (userId && row.user_id !== userId) return null;
   await db.prepare('DELETE FROM webauthn_challenges WHERE challenge = ?').bind(challenge).run();
   return row;
 }

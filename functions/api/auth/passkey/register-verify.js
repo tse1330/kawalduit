@@ -3,6 +3,7 @@ import {
   base64UrlDecode,
   consumeChallenge,
   decodeCbor,
+  ensurePasskeySchema,
   passkeyServerError,
   parseRegisteredCredential,
   verifyClientData,
@@ -17,6 +18,7 @@ export async function onRequestPost(context) {
 
   try {
     await ensureMultiUserSchema(db, context.env);
+    await ensurePasskeySchema(db);
     const body = await context.request.json();
     const credentialId = body?.id;
     const response = body?.response;

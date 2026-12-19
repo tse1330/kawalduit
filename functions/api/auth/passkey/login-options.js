@@ -3,6 +3,7 @@ import {
   jsonResponse,
 } from '../../../../shared/d1.js';
 import {
+  ensurePasskeySchema,
   getRpConfig,
   passkeyServerError,
   storeChallenge,
@@ -14,29 +15,33 @@ export async function onRequestPost(context) {
 
   try {
     await ensureMultiUserSchema(db, context.env);
+    await ensurePasskeySchema(db);
     const body = await context.request.json().catch(() => ({}));
     const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
-    let userId = null;
-    let allowCredentials = [];
-
-    if (username) {
-      const user = await db.prepare(
-        'SELECT id FROM users WHERE LOWER(username) = ?'
-      ).bind(username).first();
-      if (user) {
-        userId = user.id;
-        const credentials = await db.prepare(
-          'SELECT credential_id, transports FROM passkey_credentials WHERE user_id = ?'
-        ).bind(user.id).all();
-        allowCredentials = (credentials.results || []).map((row) => ({
-          id: row.credential_id,
-          type: 'public-key',
-          ...(row.transports ? { transports: JSON.parse(row.transports) } : {}),
-        }));
-      }
+    if (!username) {
+      return jsonResponse({ error: 'Masukkan username untuk melanjutkan dengan Sidik Jari.' }, 400);
     }
 
-    const challenge = await storeChallenge(db, { userId, purpose: 'login' });
+    const user = await db.prepare(
+      'SELECT id FROM users WHERE LOWER(username) = ?'
+    ).bind(username).first();
+    if (!user) {
+      return jsonResponse({ error: 'Tidak ada Passkey untuk akun ini. Gunakan PIN.' }, 401);
+    }
+
+    const credentials = await db.prepare(
+      'SELECT credential_id, transports FROM passkey_credentials WHERE user_id = ?'
+    ).bind(user.id).all();
+    const allowCredentials = (credentials.results || []).map((row) => ({
+      id: row.credential_id,
+      type: 'public-key',
+      ...(row.transports ? { transports: JSON.parse(row.transports) } : {}),
+    }));
+    if (allowCredentials.length === 0) {
+      return jsonResponse({ error: 'Tidak ada Passkey untuk akun ini. Gunakan PIN.' }, 401);
+    }
+
+    const challenge = await storeChallenge(db, { userId: user.id, purpose: 'login' });
     const rp = getRpConfig(context.request);
     return jsonResponse({
       challenge,
