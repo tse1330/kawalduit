@@ -34,30 +34,30 @@ html[data-theme='black-gothic'] {
 
 /* Radikal Gore */
 html[data-theme='gore-brutal'] {
-  --kd-bg: #090708;
-  --kd-surface: #151012;
-  --kd-surface-alt: #0E0A0B;
-  --kd-text: #EAE2DF;
-  --kd-muted: #8E7B7E;
-  --kd-border: #38171D;
-  --kd-shadow: rgba(0, 0, 0, 0.34);
-  --kd-accent: #9E1B24;
-  --kd-focus: #521E27;
-  --kd-income: #4E8A8C;
-  --kd-expense: #D63C46;
-  --kd-warning: #C96A32;
+  --kd-bg: #0F0305;
+  --kd-surface: #1A0609;
+  --kd-surface-alt: #26090E;
+  --kd-text: #FFF1F2;
+  --kd-muted: #FCA5A5;
+  --kd-border: #991B1B;
+  --kd-shadow: rgba(69, 10, 10, 0.72);
+  --kd-accent: #B91C1C;
+  --kd-focus: #DC2626;
+  --kd-income: #FCA5A5;
+  --kd-expense: #F87171;
+  --kd-warning: #FCA5A5;
   --kd-border-w: 1px;
   --kd-radius: 3px;
   --kd-radius-sm: 3px;
   --kd-radius-btn: 3px;
-  --kd-shadow-card: 0 7px 20px rgba(0, 0, 0, 0.34);
-  --kd-shadow-sm: 0 3px 9px rgba(0, 0, 0, 0.28);
-  --kd-shadow-btn: 0 2px 7px rgba(0, 0, 0, 0.3);
-  --kd-shadow-btn-sm: 0 1px 4px rgba(0, 0, 0, 0.28);
-  --kd-shadow-frame: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --kd-shadow-card: 0 0 18px rgba(220, 38, 38, 0.14), 0 7px 20px rgba(0, 0, 0, 0.38);
+  --kd-shadow-sm: 0 0 12px rgba(220, 38, 38, 0.1);
+  --kd-shadow-btn: 0 0 12px rgba(220, 38, 38, 0.12), 0 2px 7px rgba(0, 0, 0, 0.35);
+  --kd-shadow-btn-sm: 0 0 8px rgba(220, 38, 38, 0.1), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --kd-shadow-frame: 0 0 24px rgba(220, 38, 38, 0.14), 0 12px 32px rgba(0, 0, 0, 0.42);
   --kd-heading-font: 'Space Mono', ui-sans-serif, system-ui, sans-serif;
   --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #EAE2DF;
+  --kd-accent-text: #FFF1F2;
   font-variant-numeric: tabular-nums;
   color-scheme: dark;
 }
@@ -77,13 +77,13 @@ html[data-theme='gore-brutal'] {
     background-attachment: fixed;
   }
 
-  /* Radikal Gore: restrained industrial grid over ash-black. */
+  /* Radikal Gore: crimson vignette and restrained blood-red grid. */
   html[data-theme='gore-brutal'],
   html[data-theme='gore-brutal'] body {
     background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(158, 27, 36, 0.11), transparent 68%),
-      linear-gradient(to right, rgba(142, 123, 126, 0.025) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(142, 123, 126, 0.025) 1px, transparent 1px);
+      radial-gradient(ellipse at 50% 0%, rgba(185, 28, 28, 0.22), transparent 68%),
+      linear-gradient(to right, rgba(153, 27, 27, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(153, 27, 27, 0.045) 1px, transparent 1px);
     background-size: 100% 100%, 36px 36px, 36px 36px;
   }
 
@@ -296,14 +296,14 @@ html[data-theme='gore-brutal'] .kd-hero-card {
 html[data-theme='gore-brutal'] .kd-income-card {
   background-color: var(--kd-surface);
   background-image: none;
-  border-color: rgba(78, 138, 140, 0.6);
+  border-color: var(--kd-border);
   color: var(--kd-text);
 }
 
 html[data-theme='gore-brutal'] .kd-expense-card {
   background-color: var(--kd-surface);
   background-image: none;
-  border-color: rgba(214, 60, 70, 0.65);
+  border-color: var(--kd-border);
   color: var(--kd-text);
 }
 
@@ -314,34 +314,47 @@ html[data-theme='gore-brutal'] .kd-wallet-cash {
 }
 
 html[data-theme='gore-brutal'] .kd-accent-btn {
-  border-color: #6D222A;
-  background-color: #9E1B24;
+  border-color: #DC2626;
+  background-color: #B91C1C;
   background-image: none;
-  color: #EAE2DF;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .kd-accent-btn:hover:not(:disabled) {
-  background-color: #B8222C;
+  border-color: #EF4444;
+  background-color: #EF4444;
   filter: none;
 }
 
 html[data-theme='gore-brutal'] .kd-transfer-btn,
 html[data-theme='gore-brutal'] .kd-lock-btn:not(.animate-pulse) {
-  border-color: #521E27;
-  background-color: #0E0A0B;
+  border-color: #991B1B;
+  background-color: #26090E;
   background-image: none;
-  color: #EAE2DF;
+  color: #FCA5A5;
 }
 
 html[data-theme='gore-brutal'] .kd-lock-btn.animate-pulse {
-  border-color: #6D222A;
-  background-color: #9E1B24;
+  border-color: #EF4444;
+  background-color: #B91C1C;
   background-image: none;
-  color: #EAE2DF;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .kd-heading-accent {
-  color: #EAE2DF;
+  color: #FFF1F2;
+}
+
+html[data-theme='gore-brutal'] .kd-income-card > div > .font-pixel,
+html[data-theme='gore-brutal'] .kd-expense-card > div > .font-pixel,
+html[data-theme='gore-brutal'] .kd-net-card > div > .font-pixel {
+  color: var(--kd-text);
+}
+
+html[data-theme='gore-brutal'] .pixel-btn:hover:not(:disabled),
+html[data-theme='gore-brutal'] .pixel-btn-sm:hover:not(:disabled),
+html[data-theme='gore-brutal'] .pixel-input:focus {
+  border-color: #DC2626;
 }
 
 html[data-theme='gore-brutal'] input:focus,
@@ -377,45 +390,45 @@ html[data-theme='gore-brutal'] .text-amber-500 {
 
 html[data-theme='gore-brutal'] .bg-emerald-400 {
   background-color: var(--kd-income);
-  color: #090708;
+  color: #0F0305;
 }
 
 html[data-theme='gore-brutal'] .bg-emerald-600 {
-  background-color: #244447;
-  color: #EAE2DF;
+  background-color: #7F1D1D;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .bg-rose-400,
 html[data-theme='gore-brutal'] .bg-rose-500 {
-  background-color: #9E1B24;
-  color: #EAE2DF;
+  background-color: #B91C1C;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .bg-rose-600 {
-  border-color: #521E27;
-  background-color: #38171D;
-  color: #EAE2DF;
+  border-color: #DC2626;
+  background-color: #991B1B;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .bg-rose-500\/20 {
-  background-color: rgba(158, 27, 36, 0.2);
+  background-color: rgba(185, 28, 28, 0.2);
 }
 
 html[data-theme='gore-brutal'] .bg-rose-950\/50 {
-  background-color: #151012;
+  background-color: #1A0609;
 }
 
 html[data-theme='gore-brutal'] .hover\:bg-rose-500:hover {
-  background-color: #B8222C;
+  background-color: #EF4444;
 }
 
 html[data-theme='gore-brutal'] .bg-amber-400 {
-  background-color: #C96A32;
-  color: #090708;
+  background-color: #B91C1C;
+  color: #FFF1F2;
 }
 
 html[data-theme='gore-brutal'] .bg-amber-500\/20 {
-  background-color: rgba(201, 106, 50, 0.2);
+  background-color: rgba(185, 28, 28, 0.2);
 }
 
 html[data-theme='gore-brutal'] .border-black\/40,

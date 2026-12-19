@@ -17,13 +17,13 @@ import { formatCompactRupiah, formatRupiah } from '../lib/format';
 
 const CHART_PALETTES = {
   'gore-brutal': {
-    sliceStroke: '#151012',
-    tick: '#8E7B7E',
-    grid: '#38171D',
-    cursor: '#521E27',
-    incomeBar: '#4E8A8C',
-    expenseBar: '#D63C46',
-    barStroke: '#38171D',
+    sliceStroke: '#1A0609',
+    tick: '#FCA5A5',
+    grid: '#551017',
+    cursor: '#DC2626',
+    incomeBar: '#FCA5A5',
+    expenseBar: '#DC2626',
+    barStroke: '#991B1B',
     barStrokeWidth: 1,
     barRadius: [3, 3, 0, 0],
   },
@@ -52,14 +52,14 @@ const CHART_PALETTES = {
 };
 
 const GORE_CATEGORY_COLORS = [
-  '#C96A32',
-  '#4E8A8C',
-  '#D63C46',
-  '#8E7B7E',
-  '#9E1B24',
-  '#76545A',
-  '#647B78',
-  '#A78A70',
+  '#B91C1C',
+  '#DC2626',
+  '#F87171',
+  '#7F1D1D',
+  '#991B1B',
+  '#FCA5A5',
+  '#450A0A',
+  '#EF4444',
 ];
 
 function DonutTooltip({ active, payload }) {

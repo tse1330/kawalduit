@@ -7,9 +7,9 @@ export const THEMES = [
     name: 'Radikal Gore',
     shortName: 'Radikal Gore',
     modeLabel: 'MODE: RADIKAL GORE // BLOOD LEDGER',
-    themeColor: '#090708',
+    themeColor: '#0F0305',
     isDark: true,
-    swatches: ['#090708', '#9E1B24', '#521E27'],
+    swatches: ['#0F0305', '#B91C1C', '#DC2626'],
   },
   {
     id: 'solarpaper',
