@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Shield, Wallet } from 'lucide-react';
+import { Check, ChevronDown, Lock, Pencil, Shield, Wallet } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
 import { GothicCrestSvg } from './PixelArt';
 
@@ -13,6 +13,7 @@ export default function Header({
   isOwner,
   onOpenAdmin,
   onOpenAvatarModal,
+  onEditUsername,
 }) {
   const activeTheme = getThemeMeta(theme);
   const isBlackGothic = theme === 'black-gothic';
@@ -46,8 +47,12 @@ export default function Header({
     <header className="kd-header sticky top-0 z-30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div
-            className={`pixel-badge flex h-10 w-10 items-center justify-center overflow-hidden p-0 ${
+          <button
+            type="button"
+            onClick={onOpenAvatarModal}
+            title="Ubah avatar"
+            aria-label="Ubah avatar"
+            className={`pixel-badge flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden p-0 transition hover:opacity-85 ${
               isBlackGothic
                 ? 'kd-gothic-icon-frame kd-surface'
                 : 'kd-accent-btn'
@@ -64,7 +69,7 @@ export default function Header({
             ) : (
               <Wallet className="h-5 w-5 stroke-[2.5]" />
             )}
-          </div>
+          </button>
           <div>
             <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
               KAWALDUIT
@@ -146,11 +151,13 @@ export default function Header({
           {username && (
             <button
               type="button"
-              onClick={onOpenAvatarModal}
-              className="pixel-badge kd-surface-alt inline-flex items-center px-2.5 py-1.5 font-mono text-xs font-bold transition hover:opacity-85"
-              title="Ubah Profil & Avatar"
+              onClick={onEditUsername}
+              className="pixel-badge kd-surface-alt inline-flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs font-bold transition hover:opacity-85"
+              title="Ubah username"
+              aria-label={`Ubah username ${username}`}
             >
               @{username}
+              <Pencil className="h-3 w-3 opacity-60" aria-hidden="true" />
             </button>
           )}
 

@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
 
   if (!USERNAME_REGEX.test(username)) {
     return jsonResponse(
-      { error: 'Username harus 3-20 karakter (huruf, angka, atau underscore).' },
+      { error: 'Username harus 3-24 karakter (huruf, angka, titik, atau underscore).' },
       400
     );
   }

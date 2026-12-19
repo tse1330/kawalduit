@@ -62,7 +62,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
   }
 
   function handleUsernameChange(e) {
-    const cleaned = e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+    const cleaned = e.target.value.replace(/[^a-zA-Z0-9_.]/g, '').slice(0, 24);
     setUsername(cleaned);
     if (error) setError('');
     if (successMsg) setSuccessMsg('');
@@ -102,7 +102,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
 
     if (tab === 'register' || tab === 'reset') {
       if (!USERNAME_REGEX.test(cleanUser)) {
-        setError('Username harus 3-20 karakter (huruf, angka, underscore).');
+        setError('Username harus 3-24 karakter (huruf, angka, titik, underscore).');
         return;
       }
       if (tab === 'register' && registrationMode !== 'public' && !inviteCode.trim()) {
@@ -345,7 +345,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
                 autoFocus
                 value={username}
                 onChange={handleUsernameChange}
-                placeholder={tab === 'register' ? 'huruf/angka/_' : 'Username'}
+                placeholder={tab === 'register' ? 'huruf/angka/._' : 'Username'}
                 aria-label={tab === 'register' ? 'Username Baru' : 'Username'}
                 className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold transition placeholder:opacity-45 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
               />

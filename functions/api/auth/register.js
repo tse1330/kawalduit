@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env }) {
 
   if (!USERNAME_REGEX.test(username)) {
     return jsonResponse(
-      { error: 'Username harus 3-20 karakter (huruf, angka, atau underscore).' },
+      { error: 'Username harus 3-24 karakter (huruf, angka, titik, atau underscore).' },
       400
     );
   }
@@ -67,7 +67,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: pinCheck.error }, 400);
   }
 
-  const existing = await env.DB.prepare('SELECT id FROM users WHERE username = ?')
+  const existing = await env.DB.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)')
     .bind(username)
     .first();
 

@@ -1,0 +1,59 @@
+import {
+  checkRateLimit,
+  clearAuthFailures,
+  jsonResponse,
+  parseJsonBody,
+  recordAuthFailure,
+} from '../../../shared/d1.js';
+import { USERNAME_REGEX } from '../../../shared/pinValidation.js';
+
+export async function onRequestPost({ request, env, data }) {
+  const userId = data?.user?.id;
+  if (!userId) {
+    return jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401);
+  }
+
+  const rateKey = `username:${userId}`;
+  const limitCheck = await checkRateLimit(env.DB, rateKey);
+  if (limitCheck.limited) {
+    return jsonResponse(
+      {
+        error: `Terlalu banyak percobaan perubahan username. Coba lagi dalam ${limitCheck.remainingMinutes} menit.`,
+      },
+      429
+    );
+  }
+
+  const body = await parseJsonBody(request);
+  if (!body) {
+    await recordAuthFailure(env.DB, rateKey);
+    return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+  }
+
+  const username = typeof body.newUsername === 'string' ? body.newUsername.trim() : '';
+  if (!USERNAME_REGEX.test(username)) {
+    await recordAuthFailure(env.DB, rateKey);
+    return jsonResponse(
+      { error: 'Username harus 3-24 karakter (huruf, angka, titik, atau underscore).' },
+      400
+    );
+  }
+
+  const existing = await env.DB.prepare(
+    'SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?'
+  )
+    .bind(username, userId)
+    .first();
+
+  if (existing) {
+    await recordAuthFailure(env.DB, rateKey);
+    return jsonResponse({ error: 'Username sudah digunakan.' }, 409);
+  }
+
+  await env.DB.prepare('UPDATE users SET username = ? WHERE id = ?')
+    .bind(username, userId)
+    .run();
+  await clearAuthFailures(env.DB, rateKey);
+
+  return jsonResponse({ ok: true, username });
+}

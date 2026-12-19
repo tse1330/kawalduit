@@ -14,6 +14,7 @@ import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
+import UsernameModal from './components/UsernameModal';
 import {
   clearAuthSession,
   createTransaction,
@@ -56,7 +57,14 @@ function getInitialHideBalance() {
   }
 }
 
-function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) {
+function Dashboard({
+  onLock,
+  theme,
+  onSelectTheme,
+  idleSecondsLeft,
+  username,
+  onUsernameUpdated,
+}) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -80,6 +88,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [editingBudget, setEditingBudget] = useState(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [usernameModalOpen, setUsernameModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -217,6 +226,7 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         isOwner={isOwner}
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
+        onEditUsername={() => setUsernameModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -326,6 +336,13 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
       />
 
+      <UsernameModal
+        isOpen={usernameModalOpen}
+        username={username}
+        onClose={() => setUsernameModalOpen(false)}
+        onSaved={onUsernameUpdated}
+      />
+
     </div>
   );
 }
@@ -420,6 +437,7 @@ export default function App() {
       onSelectTheme={handleSelectTheme}
       idleSecondsLeft={idleSecondsLeft}
       username={activeUser}
+      onUsernameUpdated={setActiveUser}
     />
   );
 }

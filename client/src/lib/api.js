@@ -134,6 +134,18 @@ export function updateAvatar(avatarUrl) {
   });
 }
 
+export async function updateUsername(newUsername) {
+  const data = await request('/api/auth/username', {
+    method: 'POST',
+    body: JSON.stringify({ newUsername }),
+  });
+  if (data?.ok !== true || typeof data.username !== 'string') {
+    throw new Error('Respons perubahan username tidak valid.');
+  }
+  activeUser = data.username;
+  return data;
+}
+
 export function fetchWallets() {
   return request('/api/wallets');
 }

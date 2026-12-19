@@ -495,6 +495,36 @@ html[data-theme='black-gothic'] .kd-net-card .font-pixel {
   color: #A89CA1;
 }
 
+html[data-theme='black-gothic'] .kd-username-modal {
+  border-color: #4A3D44;
+  background-color: #141113;
+  color: #F2ECE9;
+}
+
+html[data-theme='black-gothic'] .kd-username-modal .kd-surface-alt {
+  color: #F2ECE9;
+}
+
+html[data-theme='black-gothic'] .kd-username-input {
+  border-color: #4A3D44;
+  background-color: #0B090A;
+  color: #F2ECE9;
+}
+
+html[data-theme='black-gothic'] .kd-username-input::placeholder {
+  color: #8E8287;
+}
+
+html[data-theme='black-gothic'] .kd-username-save {
+  border-color: #4A3D44;
+  background-color: #5E1B24;
+  color: #F2ECE9;
+}
+
+html[data-theme='black-gothic'] .kd-username-save:hover:not(:disabled) {
+  background-color: #75222D;
+}
+
 /* Subtle horizontal scrollbar for wallet strip on desktop */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

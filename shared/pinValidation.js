@@ -1,4 +1,4 @@
-export const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+export const USERNAME_REGEX = /^[a-zA-Z0-9_.]{3,24}$/;
 export const PIN_REGEX = /^\d{4,8}$/;
 
 const COMMON_WEAK_PINS = ['1212', '121212', '1122', '112233', '2580', '0852'];
