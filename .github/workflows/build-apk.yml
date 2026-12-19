@@ -52,18 +52,15 @@ jobs:
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
 
-      - name: Accept Android SDK licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-
       - name: Configure Bubblewrap SDK paths
         shell: bash
         run: |
           mkdir -p ~/.bubblewrap
-          node -e 'const fs = require("node:fs"); fs.writeFileSync(`${process.env.HOME}/.bubblewrap/config.json`, JSON.stringify({ jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME || "/usr/local/lib/android/sdk" }, null, 2) + "\n")'
+          node -e 'const fs = require("node:fs"); fs.writeFileSync(`${process.env.HOME}/.bubblewrap/config.json`, JSON.stringify({ jdkPath: process.env.JAVA_HOME }) + "\n")'
           cat ~/.bubblewrap/config.json
 
       - name: Update Android project
-        run: bubblewrap update --skipVersionUpgrade
+        run: printf "y\ny\ny\n" | bubblewrap update --skipVersionUpgrade
 
       - name: Build signed APK
         env:
