@@ -69,7 +69,17 @@ export async function onRequestPost({ request, env }) {
     .first();
 
   if (!user) {
-    return jsonResponse({ error: 'Username tidak ditemukan.' }, 404);
+    const [accountFailure, ipFailure] = await Promise.all([
+      recordAuthFailure(env.DB, accountRateKey),
+      recordAuthFailure(env.DB, ipRateKey),
+    ]);
+    if (accountFailure.locked || ipFailure.locked) {
+      return jsonResponse(
+        { error: 'Terlalu banyak percobaan salah (3x). Reset dikunci 15 menit.' },
+        429
+      );
+    }
+    return jsonResponse({ error: 'Kode otorisasi reset tidak valid.' }, 403);
   }
 
   const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
@@ -95,15 +105,7 @@ export async function onRequestPost({ request, env }) {
         429
       );
     }
-    return jsonResponse(
-      {
-        error: `Kode otorisasi reset tidak valid. Sisa percobaan: ${Math.min(
-          accountFailure.remaining,
-          ipFailure.remaining,
-        )}x.`,
-      },
-      403
-    );
+    return jsonResponse({ error: 'Kode otorisasi reset tidak valid.' }, 403);
   }
 
   const nextPinHash = await hashPin(newPin);

@@ -20,12 +20,17 @@ export async function onRequestPost(context) {
   const cleanUser = username.toLowerCase();
   const ip = context.request.headers.get('CF-Connecting-IP') || 'unknown';
   const rateKey = `login:${ip}:${cleanUser}`;
+  const accountRateKey = `login:${cleanUser}`;
 
-  const limitCheck = await checkRateLimit(db, rateKey);
-  if (limitCheck.limited) {
+  const [ipLimit, accountLimit] = await Promise.all([
+    checkRateLimit(db, rateKey),
+    checkRateLimit(db, accountRateKey),
+  ]);
+  if (ipLimit.limited || accountLimit.limited) {
+    const remainingMinutes = Math.max(ipLimit.remainingMinutes, accountLimit.remainingMinutes);
     return jsonResponse(
       {
-        error: `Terlalu banyak percobaan salah (3x). Coba lagi dalam ${limitCheck.remainingMinutes} menit.`,
+        error: `Terlalu banyak percobaan salah (3x). Coba lagi dalam ${remainingMinutes} menit.`,
       },
       429
     );
@@ -38,8 +43,11 @@ export async function onRequestPost(context) {
 
   const verification = await verifyPinHash(pin, user?.pin_hash);
   if (!user || !verification.valid) {
-    const failure = await recordAuthFailure(db, rateKey);
-    if (failure.locked) {
+    const [ipFailure, accountFailure] = await Promise.all([
+      recordAuthFailure(db, rateKey),
+      recordAuthFailure(db, accountRateKey),
+    ]);
+    if (ipFailure.locked || accountFailure.locked) {
       return jsonResponse(
         { error: 'Terlalu banyak percobaan salah (3x). Akun dikunci 15 menit.' },
         429
@@ -47,7 +55,10 @@ export async function onRequestPost(context) {
     }
     return jsonResponse(
       {
-        error: `Username atau PIN tidak valid. Sisa percobaan: ${failure.remaining}x.`,
+        error: `Username atau PIN tidak valid. Sisa percobaan: ${Math.min(
+          ipFailure.remaining,
+          accountFailure.remaining,
+        )}x.`,
       },
       401
     );
@@ -61,7 +72,7 @@ export async function onRequestPost(context) {
       .run();
   }
 
-  await clearAuthFailures(db, rateKey);
+  await Promise.all([clearAuthFailures(db, rateKey), clearAuthFailures(db, accountRateKey)]);
 
   /* Session token berlaku selama 12 jam. */
   const token = crypto.randomUUID();

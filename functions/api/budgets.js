@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env, data }) {
   if (!category) {
     return jsonResponse({ error: 'Kategori wajib dipilih.' }, 400);
   }
-  if (!Number.isInteger(monthlyLimit) || monthlyLimit <= 0) {
+  if (!Number.isSafeInteger(monthlyLimit) || monthlyLimit <= 0) {
     return jsonResponse({ error: 'Batas budget bulanan harus lebih dari Rp 0.' }, 400);
   }
 

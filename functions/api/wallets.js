@@ -29,8 +29,11 @@ export async function onRequestPost({ request, env, data }) {
   if (!ALLOWED_WALLET_TYPES.includes(type)) {
     return jsonResponse({ error: 'Tipe dompet harus BANK, EWALLET, atau CASH.' }, 400);
   }
-  if (!Number.isInteger(balance)) {
-    return jsonResponse({ error: 'Saldo awal harus berupa angka bulat.' }, 400);
+  if (!Number.isSafeInteger(balance) || balance < 0) {
+    return jsonResponse(
+      { error: 'Saldo awal harus angka bulat antara 0 dan Number.MAX_SAFE_INTEGER.' },
+      400
+    );
   }
 
   const insertResult = await env.DB.prepare(

@@ -331,6 +331,9 @@ export function jsonResponse(data, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
     },
   });
 }
@@ -398,12 +401,12 @@ export async function validateAndNormalizeTxPayload(db, body, userId) {
   const rawNote = typeof body?.note === 'string' ? body.note : '';
   const note = rawNote.trim();
   const date = typeof body?.date === 'string' && body.date.trim() ? body.date.trim() : new Date().toISOString();
-  let category = typeof body?.category === 'string' ? body.category.trim() : '';
+  let category = typeof body?.category === 'string' ? body.category.trim().slice(0, 100) : '';
 
   if (!ALLOWED_TX_TYPES.includes(type)) {
     return { error: 'Tipe transaksi harus INCOME, EXPENSE, atau TRANSFER.' };
   }
-  if (!Number.isInteger(amount) || amount <= 0) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
     return { error: 'Nominal harus lebih dari 0.' };
   }
   if (!Number.isInteger(walletId)) {

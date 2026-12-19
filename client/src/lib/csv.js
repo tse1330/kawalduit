@@ -1,9 +1,11 @@
 function escapeCsvCell(value) {
   const str = String(value ?? '');
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const formulaPrefix = /^[=+\-@\t\r]/.test(str) || /^[=+\-@]/.test(str.trimStart());
+  const safeStr = formulaPrefix ? `'${str}` : str;
+  if (/[",\n\r]/.test(safeStr)) {
+    return `"${safeStr.replace(/"/g, '""')}"`;
   }
-  return str;
+  return safeStr;
 }
 
 export function exportTransactionsCsv(transactions, month) {
