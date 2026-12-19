@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -91,21 +91,31 @@ export default function PinLockScreen({ onUnlock }) {
     } catch {
       // Ignore clipboard errors
     }
-
-    async function handlePasskeyLogin() {
-      setSubmitting(true);
-      setError('');
-      setSuccessMsg('');
-      try {
-        const unlockedUser = await loginWithPasskey(username.trim());
-        onUnlock(unlockedUser);
-      } catch (err) {
-        setError(err.message || 'Gagal membuka dengan Sidik Jari.');
-      } finally {
-        setSubmitting(false);
-      }
-    }
   }
+
+  const handlePasskeyLogin = useCallback(async () => {
+    if (
+      typeof window === 'undefined' ||
+      typeof navigator === 'undefined' ||
+      !window.PublicKeyCredential ||
+      typeof navigator.credentials?.get !== 'function'
+    ) {
+      setError('Perangkat/browser ini tidak mendukung Passkey.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    setSuccessMsg('');
+    try {
+      const unlockedUser = await loginWithPasskey(username.trim());
+      onUnlock(unlockedUser);
+    } catch (err) {
+      setError(err.message || 'Gagal membuka dengan Sidik Jari.');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [username, onUnlock]);
 
   async function handleSubmit(e) {
     e.preventDefault();

@@ -108,10 +108,19 @@ function publicKeyOptions(options) {
   };
 }
 
-export async function enrollPasskey() {
-  if (!window.PublicKeyCredential) {
+function assertWebAuthnAvailable(method) {
+  if (
+    typeof window === 'undefined' ||
+    typeof navigator === 'undefined' ||
+    !window.PublicKeyCredential ||
+    typeof navigator.credentials?.[method] !== 'function'
+  ) {
     throw new Error('Perangkat/browser ini tidak mendukung Passkey.');
   }
+}
+
+export async function enrollPasskey() {
+  assertWebAuthnAvailable('create');
   const options = await request('/api/auth/passkey/register-options', { method: 'POST' });
   const credential = await navigator.credentials.create({
     publicKey: publicKeyOptions(options),
@@ -135,9 +144,7 @@ export async function enrollPasskey() {
 }
 
 export async function loginWithPasskey(username) {
-  if (!window.PublicKeyCredential) {
-    throw new Error('Perangkat/browser ini tidak mendukung Passkey.');
-  }
+  assertWebAuthnAvailable('get');
   const options = await request('/api/auth/passkey/login-options', {
     method: 'POST',
     body: JSON.stringify({ username: username || '' }),
