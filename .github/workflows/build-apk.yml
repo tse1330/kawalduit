@@ -60,7 +60,7 @@ jobs:
           cat ~/.bubblewrap/config.json
 
       - name: Update Android project
-        run: printf "y\ny\ny\n" | bubblewrap update --skipVersionUpgrade
+        run: yes y | bubblewrap update --skipVersionUpgrade
 
       - name: Build signed APK
         env:
