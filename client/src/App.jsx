@@ -338,8 +338,12 @@ export default function App() {
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
 
   useEffect(() => {
-    applyThemeToDocument(theme);
-  }, [theme]);
+    const activeTheme = saveTheme(theme, activeUser);
+    applyThemeToDocument(activeTheme);
+    if (activeTheme !== theme) {
+      setTheme(activeTheme);
+    }
+  }, [activeUser, theme]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -398,6 +402,7 @@ export default function App() {
   if (!isUnlocked) {
     return (
       <PinLockScreen
+        theme={theme}
         onUnlock={(unlockedUsername) => {
           const username = unlockedUsername || '';
           setActiveUser(username);

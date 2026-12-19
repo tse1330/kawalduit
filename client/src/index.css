@@ -351,7 +351,14 @@ html[data-theme='black-gothic'] body {
   color: #EFEAEB;
 }
 
-html[data-theme='black-gothic'] .kd-app-shell::before {
+html[data-theme='black-gothic'] .kd-lock-screen {
+  background-color: #0B090A;
+  background-image: none;
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .kd-app-shell::before,
+html[data-theme='black-gothic'] .kd-lock-screen::before {
   content: '';
   position: fixed;
   inset: 6px;

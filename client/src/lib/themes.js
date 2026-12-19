@@ -43,7 +43,10 @@ export function normalizeTheme(rawTheme) {
 
 export function getThemeMeta(themeId) {
   const normalized = normalizeTheme(themeId);
-  return THEMES.find((t) => t.id === normalized) || THEMES[0];
+  return (
+    THEMES.find((t) => t.id === normalized) ||
+    THEMES.find((t) => t.id === DEFAULT_THEME)
+  );
 }
 
 function getUserThemeStorageKey(username) {
@@ -53,31 +56,23 @@ function getUserThemeStorageKey(username) {
     : THEME_STORAGE_KEY;
 }
 
+function persistTheme(themeId, username) {
+  const storageKey = getUserThemeStorageKey(username);
+  localStorage.setItem(storageKey, themeId);
+  if (storageKey !== THEME_STORAGE_KEY) {
+    localStorage.setItem(THEME_STORAGE_KEY, themeId);
+  }
+}
+
 export function getStoredTheme(username) {
   try {
     const storageKey = getUserThemeStorageKey(username);
-    const storedTheme = localStorage.getItem(storageKey);
-    if (storedTheme) {
-      const normalizedTheme = normalizeTheme(storedTheme);
-      if (normalizedTheme !== storedTheme) {
-        localStorage.setItem(storageKey, normalizedTheme);
-      }
-      return normalizedTheme;
-    }
-
-    if (username) {
-      const legacyTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      if (legacyTheme) {
-        const normalizedTheme = normalizeTheme(legacyTheme);
-        localStorage.setItem(storageKey, normalizedTheme);
-        if (normalizedTheme !== legacyTheme) {
-          localStorage.setItem(THEME_STORAGE_KEY, normalizedTheme);
-        }
-        return normalizedTheme;
-      }
-    }
-
-    return DEFAULT_THEME;
+    const storedTheme =
+      localStorage.getItem(storageKey) ||
+      (username ? localStorage.getItem(THEME_STORAGE_KEY) : null);
+    const normalizedTheme = normalizeTheme(storedTheme);
+    persistTheme(normalizedTheme, username);
+    return normalizedTheme;
   } catch {
     return DEFAULT_THEME;
   }
@@ -86,7 +81,7 @@ export function getStoredTheme(username) {
 export function saveTheme(themeId, username) {
   const normalized = normalizeTheme(themeId);
   try {
-    localStorage.setItem(getUserThemeStorageKey(username), normalized);
+    persistTheme(normalized, username);
   } catch {
     // Ignore storage errors
   }

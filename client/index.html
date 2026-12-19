@@ -30,7 +30,8 @@
             'black-gothic': '#0B090A',
             solarpaper: '#F4F1EA',
           };
-          if (!colors[theme]) theme = 'black-gothic';
+          if (!Object.prototype.hasOwnProperty.call(colors, theme)) theme = 'black-gothic';
+          localStorage.setItem('kawalduit_theme', theme);
           var isDark = theme !== 'solarpaper';
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.classList.toggle('dark', isDark);
