@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
@@ -283,16 +283,6 @@ function Dashboard({
           </main>
         </div>
       </div>
-
-      {/* Floating Action Button (+) */}
-      <button
-        type="button"
-        onClick={() => setTxModalOpen(true)}
-        aria-label="Tambah transaksi baru"
-        className="kd-safe-area-action pixel-btn kd-accent-btn fixed right-5 z-30 flex h-14 w-14 items-center justify-center sm:right-8"
-      >
-        <Plus className="h-7 w-7 stroke-[3]" />
-      </button>
 
       <TransactionModal
         isOpen={txModalOpen}
