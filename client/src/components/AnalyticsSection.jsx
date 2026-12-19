@@ -12,55 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CATEGORY_COLORS } from '../lib/constants';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
-
-const CHART_PALETTES = {
-  'gore-brutal': {
-    sliceStroke: '#1A0609',
-    tick: '#FCA5A5',
-    grid: '#551017',
-    cursor: '#DC2626',
-    incomeBar: '#FCA5A5',
-    expenseBar: '#DC2626',
-    barStroke: '#991B1B',
-    barStrokeWidth: 1,
-    barRadius: [3, 3, 0, 0],
-  },
-  'black-gothic': {
-    sliceStroke: '#141113',
-    tick: '#A89CA1',
-    grid: '#4A3D44',
-    cursor: '#1E191C',
-    incomeBar: '#7FA38D',
-    expenseBar: '#D8CFD2',
-    barStroke: '#4A3D44',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
-  solarpaper: {
-    sliceStroke: '#FFFDF9',
-    tick: '#1C1917',
-    grid: '#D6D3CD',
-    cursor: '#EAE5DC',
-    incomeBar: '#15803D',
-    expenseBar: '#EA580C',
-    barStroke: '#1C1917',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
-};
-
-const GORE_CATEGORY_COLORS = [
-  '#B91C1C',
-  '#DC2626',
-  '#F87171',
-  '#7F1D1D',
-  '#991B1B',
-  '#FCA5A5',
-  '#450A0A',
-  '#EF4444',
-];
+import { getThemeMeta } from '../lib/themes';
 
 function DonutTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -75,7 +28,7 @@ function DonutTooltip({ active, payload }) {
   );
 }
 
-function CashflowTooltip({ active, payload, label }) {
+function CashflowTooltip({ active, payload, label, palette }) {
   if (!active || !payload?.length) return null;
   const income = payload.find((p) => p.dataKey === 'income')?.value ?? 0;
   const expense = payload.find((p) => p.dataKey === 'expense')?.value ?? 0;
@@ -83,10 +36,10 @@ function CashflowTooltip({ active, payload, label }) {
   return (
     <div className="pixel-card-sm kd-surface px-3 py-2 font-mono text-xs">
       <p className="font-bold">{label}</p>
-      <p className="mt-1 font-bold tabular-nums text-emerald-500">
+      <p className="mt-1 font-bold tabular-nums" style={{ color: palette.incomeBar }}>
         Masuk: {formatRupiah(income)}
       </p>
-      <p className="font-bold tabular-nums text-rose-500">
+      <p className="font-bold tabular-nums" style={{ color: palette.expenseBar }}>
         Keluar: {formatRupiah(expense)}
       </p>
     </div>
@@ -112,8 +65,8 @@ function renderActiveSlice(props) {
 
 export default function AnalyticsSection({ summary, days, onDaysChange, theme = 'black-gothic' }) {
   const [activeIndex, setActiveIndex] = useState(null);
-  const palette = CHART_PALETTES[theme] || CHART_PALETTES['black-gothic'];
-  const categoryColors = theme === 'gore-brutal' ? GORE_CATEGORY_COLORS : CATEGORY_COLORS;
+  const palette = getThemeMeta(theme).chartPalette;
+  const categoryColors = palette.categories;
 
   const categories = useMemo(
     () =>
@@ -227,7 +180,9 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                         className="h-3 w-3 shrink-0 border border-black/50"
                         style={{ backgroundColor: color }}
                       />
-                      <span className="truncate font-bold">{item.category}</span>
+                      <span className="truncate font-bold" style={{ color: palette.axisLabel }}>
+                        {item.category}
+                      </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
                       <span className="kd-surface border border-current/25 px-1.5 py-0.5 font-pixel text-[8px]">
@@ -276,20 +231,20 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
               <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: palette.tick, fontSize: 11 }}
+                tick={{ fill: palette.axisLabel, fontSize: 11 }}
                 axisLine={{ stroke: palette.grid }}
                 tickLine={false}
                 interval={days === 14 ? 1 : 0}
               />
               <YAxis
                 tickFormatter={formatCompactRupiah}
-                tick={{ fill: palette.tick, fontSize: 11 }}
+                tick={{ fill: palette.axisLabel, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={52}
               />
               <Tooltip
-                content={<CashflowTooltip />}
+                content={<CashflowTooltip palette={palette} />}
                 cursor={{ fill: palette.cursor, opacity: 0.45 }}
               />
               <Bar

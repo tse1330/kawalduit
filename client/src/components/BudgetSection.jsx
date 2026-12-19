@@ -1,46 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Flame, HeartPulse, Pencil, Plus, Trash2 } from 'lucide-react';
 import { formatRupiah } from '../lib/format';
+import { getThemeMeta } from '../lib/themes';
 import { PixelHeartSvg } from './PixelArt';
 
 const HP_SEGMENTS = 12;
 
-function getBudgetStatus(spent, limit) {
+function getBudgetStatus(spent, limit, progressPalette) {
   const ratio = limit > 0 ? spent / limit : 0;
   const percent = Math.round(ratio * 100);
   const filledSegments =
     spent <= 0 ? 0 : Math.min(HP_SEGMENTS, Math.max(1, Math.round(Math.min(1, ratio) * HP_SEGMENTS)));
   const excess = Math.max(0, spent - limit);
-
-  if (ratio >= 1) {
-    return {
-      level: 'over',
-      percent,
-      filledSegments,
-      excess,
-      segClass: 'bg-rose-500',
-      percentBadge: 'bg-rose-500 text-white',
-    };
-  }
-
-  if (ratio >= 0.8) {
-    return {
-      level: 'warning',
-      percent,
-      filledSegments,
-      excess: 0,
-      segClass: 'bg-amber-400',
-      percentBadge: 'bg-amber-400 text-[#111827]',
-    };
-  }
+  const level = ratio >= 1 ? 'over' : ratio >= 0.8 ? 'warning' : 'normal';
+  const levelPalette = progressPalette[level];
 
   return {
-    level: 'normal',
+    level,
     percent,
     filledSegments,
-    excess: 0,
-    segClass: 'bg-emerald-400',
-    percentBadge: 'bg-emerald-400 text-[#111827]',
+    excess: level === 'over' ? excess : 0,
+    color: levelPalette.fill,
+    textColor: levelPalette.text,
   };
 }
 
@@ -57,6 +38,7 @@ export default function BudgetSection({
   const [deletingCategory, setDeletingCategory] = useState(null);
 
   const isGore = theme === 'gore-brutal';
+  const progressPalette = getThemeMeta(theme).chartPalette.progress;
 
   const spentMap = useMemo(() => {
     const map = new Map();
@@ -122,7 +104,7 @@ export default function BudgetSection({
         <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {budgets.map((budget) => {
             const spent = spentMap.get(budget.category) ?? 0;
-            const status = getBudgetStatus(spent, budget.monthly_limit);
+            const status = getBudgetStatus(spent, budget.monthly_limit, progressPalette);
             const isConfirming = confirmCategory === budget.category;
 
             return (
@@ -133,14 +115,28 @@ export default function BudgetSection({
                       <h3 className="truncate font-mono text-sm font-bold">{budget.category}</h3>
 
                       {status.level === 'warning' && (
-                        <span className="inline-flex items-center gap-1 border border-black/50 bg-amber-400 px-1.5 py-0.5 font-pixel text-[8px] text-[#111827]">
+                        <span
+                          className="inline-flex items-center gap-1 border px-1.5 py-0.5 font-pixel text-[8px]"
+                          style={{
+                            backgroundColor: status.color,
+                            borderColor: status.color,
+                            color: status.textColor,
+                          }}
+                        >
                           <AlertTriangle className="h-3 w-3" />
                           WARN
                         </span>
                       )}
 
                       {status.level === 'over' && (
-                        <span className="inline-flex items-center gap-1 border border-black/50 bg-rose-500 px-1.5 py-0.5 font-pixel text-[8px] text-white">
+                        <span
+                          className="inline-flex items-center gap-1 border px-1.5 py-0.5 font-pixel text-[8px]"
+                          style={{
+                            backgroundColor: status.color,
+                            borderColor: status.color,
+                            color: status.textColor,
+                          }}
+                        >
                           <Flame className="h-3 w-3" />
                           BONCOS!
                           {status.excess > 0 ? ` +${formatRupiah(status.excess)}` : ''}
@@ -156,7 +152,11 @@ export default function BudgetSection({
 
                   <div className="flex shrink-0 items-center gap-1.5">
                     <span
-                      className={`border border-black/40 px-1.5 py-0.5 font-pixel text-[9px] tabular-nums ${status.percentBadge}`}
+                      className="border border-current/40 px-1.5 py-0.5 font-pixel text-[9px] tabular-nums"
+                      style={{
+                        backgroundColor: status.color,
+                        color: status.textColor,
+                      }}
                     >
                       {status.percent}%
                     </span>
@@ -204,17 +204,19 @@ export default function BudgetSection({
 
                 {/* Segmented HP / Mana Bar */}
                 <div
-                  className="mt-3 grid grid-cols-12 gap-1 border-2 border-[color:var(--kd-border)] bg-black/20 p-1"
+                  className="mt-3 grid grid-cols-12 gap-1 border-2 border-[color:var(--kd-border)] p-1"
                   aria-label={`Progress budget ${budget.category}: ${status.percent}%`}
+                  style={{ backgroundColor: progressPalette.track }}
                 >
                   {Array.from({ length: HP_SEGMENTS }).map((_, idx) => {
                     const isFilled = idx < status.filledSegments;
                     return (
                       <div
                         key={idx}
-                        className={`h-3 transition-colors ${
-                          isFilled ? status.segClass : 'bg-black/20 dark:bg-white/10'
-                        }`}
+                        className="h-3 transition-colors"
+                        style={{
+                          backgroundColor: isFilled ? status.color : progressPalette.track,
+                        }}
                       />
                     );
                   })}

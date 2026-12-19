@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
+import { getThemeMeta } from '../lib/themes';
 import {
   GothicPixelFlameSvg,
   GothicPixelSkullSvg,
@@ -26,10 +27,10 @@ import {
 const MASKED_BALANCE = 'Rp •••••••';
 const MINI_HP_SEGMENTS = 10;
 
-function getMiniBarColor(ratio) {
-  if (ratio >= 1) return 'bg-rose-500';
-  if (ratio >= 0.8) return 'bg-amber-400';
-  return 'bg-emerald-400';
+function getBudgetLevel(ratio) {
+  if (ratio >= 1) return 'over';
+  if (ratio >= 0.8) return 'warning';
+  return 'normal';
 }
 
 export default function SummaryCards({
@@ -48,6 +49,7 @@ export default function SummaryCards({
   const income = summary?.income ?? 0;
   const expense = summary?.expense ?? 0;
   const netCashflow = summary?.netCashflow ?? 0;
+  const progressPalette = getThemeMeta(theme).chartPalette.progress;
 
   const isGore = theme === 'gore-brutal';
   const isBlackGothic = theme === 'black-gothic';
@@ -244,15 +246,20 @@ export default function SummaryCards({
                       {formatCompactRupiah(budgetStats.totalLimit)} ({budgetStats.overallPercent}%)
                     </span>
                   </div>
-                  <div className="mt-2 grid grid-cols-10 gap-1 border-2 border-[color:var(--kd-border)] bg-black/20 p-0.5">
+                  <div
+                    className="mt-2 grid grid-cols-10 gap-1 border-2 border-[color:var(--kd-border)] p-0.5"
+                    style={{ backgroundColor: progressPalette.track }}
+                  >
                     {Array.from({ length: MINI_HP_SEGMENTS }).map((_, idx) => (
                       <div
                         key={idx}
-                        className={`h-2.5 ${
-                          idx < overallFilled
-                            ? getMiniBarColor(budgetStats.overallRatio)
-                            : 'bg-black/20 dark:bg-white/10'
-                        }`}
+                        className="h-2.5"
+                        style={{
+                          backgroundColor:
+                            idx < overallFilled
+                              ? progressPalette[getBudgetLevel(budgetStats.overallRatio)].fill
+                              : progressPalette.track,
+                        }}
                       />
                     ))}
                   </div>
@@ -267,13 +274,10 @@ export default function SummaryCards({
                       <div className="flex items-center justify-between gap-1 font-bold">
                         <span className="truncate">{b.category}</span>
                         <span
-                          className={`shrink-0 ${
-                            b.ratio >= 1
-                              ? 'text-rose-500'
-                              : b.ratio >= 0.8
-                                ? 'text-amber-400'
-                                : 'text-emerald-400'
-                          }`}
+                          className="shrink-0"
+                          style={{
+                            color: progressPalette[getBudgetLevel(b.ratio)].text,
+                          }}
                         >
                           {b.percent}%
                         </span>

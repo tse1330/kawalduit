@@ -33,13 +33,3 @@ export const TRANSACTION_TABS = [
     activeBg: 'bg-gradient-to-r from-cyan-300 to-sky-400 text-[#111827]',
   },
 ];
-
-export const CATEGORY_COLORS = [
-  '#FACC15',
-  '#F43F5E',
-  '#06B6D4',
-  '#10B981',
-  '#A855F7',
-  '#FB923C',
-  '#3B82F6',
-];
