@@ -59,8 +59,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p ~/.bubblewrap
-          printf '{\n  "jdkPath": "%s",\n  "androidSdkPath": "%s"\n}\n' \
-            "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          node -e 'const fs = require("node:fs"); fs.writeFileSync(`${process.env.HOME}/.bubblewrap/config.json`, JSON.stringify({ jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME || "/usr/local/lib/android/sdk" }, null, 2) + "\n")'
+          cat ~/.bubblewrap/config.json
 
       - name: Update Android project
         run: bubblewrap update --skipVersionUpgrade
