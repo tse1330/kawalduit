@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Settings, Shield, Wallet } from 'lucide-react';
+import { Check, ChevronDown, Lock, Shield, Wallet } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
 
 export default function Header({
@@ -12,7 +12,6 @@ export default function Header({
   isOwner,
   onOpenAdmin,
   onOpenAvatarModal,
-  onOpenSettings,
 }) {
   const activeTheme = getThemeMeta(theme);
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
@@ -152,16 +151,6 @@ export default function Header({
               <span className="hidden sm:inline">Admin</span>
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="pixel-btn-sm kd-surface inline-flex items-center gap-1.5 px-2.5 py-2 font-mono text-xs font-bold sm:px-3"
-            title="Pengaturan"
-          >
-            <Settings className="h-4 w-4 stroke-[2.5]" />
-            <span className="hidden sm:inline">Pengaturan</span>
-          </button>
 
           <button
             type="button"
