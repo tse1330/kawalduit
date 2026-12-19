@@ -18,6 +18,25 @@ export function base64UrlDecode(value) {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
+export function parseClientDataJSON(clientDataJSON) {
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(clientDataJSON));
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      Array.isArray(parsed) ||
+      typeof parsed.type !== 'string' ||
+      typeof parsed.challenge !== 'string' ||
+      typeof parsed.origin !== 'string'
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function randomChallenge() {
   return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
@@ -155,7 +174,8 @@ export function sessionResponse(data, status = 200, token) {
 }
 
 export async function verifyClientData(request, clientDataJSON, expectedChallenge, expectedType) {
-  const parsed = JSON.parse(new TextDecoder().decode(clientDataJSON));
+  const parsed = parseClientDataJSON(clientDataJSON);
+  if (!parsed) throw new Error('Data Client WebAuthn tidak valid.');
   if (parsed.type !== expectedType) throw new Error('Tipe autentikasi WebAuthn tidak valid.');
   if (parsed.challenge !== expectedChallenge) throw new Error('Challenge autentikasi tidak valid.');
   const config = getRpConfig(request);

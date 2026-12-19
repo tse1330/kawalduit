@@ -19,8 +19,12 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
-  const type = typeof body.type === 'string' ? body.type.toUpperCase().trim() : '';
+  if (typeof body.name !== 'string' || typeof body.type !== 'string') {
+    return jsonResponse({ error: 'Nama dan tipe dompet tidak valid.' }, 400);
+  }
+
+  const name = body.name.trim();
+  const type = body.type.toUpperCase().trim();
   const balance = Number(body.balance ?? 0);
 
   if (!name) {

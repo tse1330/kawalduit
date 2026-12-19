@@ -18,7 +18,11 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const category = typeof body.category === 'string' ? body.category.trim() : '';
+  if (typeof body.category !== 'string') {
+    return jsonResponse({ error: 'Kategori wajib berupa teks.' }, 400);
+  }
+
+  const category = body.category.trim();
   const monthlyLimit = Number(body.monthly_limit);
 
   if (!category) {

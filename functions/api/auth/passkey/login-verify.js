@@ -3,6 +3,7 @@ import {
   clearAuthFailures,
   ensureMultiUserSchema,
   jsonResponse,
+  parseJsonBody,
   recordAuthFailure,
 } from '../../../../shared/d1.js';
 import {
@@ -11,6 +12,7 @@ import {
   createSession,
   ensurePasskeySchema,
   passkeyServerError,
+  parseClientDataJSON,
   parseAuthenticatorData,
   sessionResponse,
   verifyAssertionSignature,
@@ -25,10 +27,25 @@ export async function onRequestPost(context) {
   try {
     await ensureMultiUserSchema(db, context.env);
     await ensurePasskeySchema(db);
-    const body = await context.request.json();
-    const response = body?.response;
-    const credentialId = body?.id;
-    if (!credentialId || !response?.authenticatorData || !response?.clientDataJSON || !response?.signature) {
+    const body = await parseJsonBody(context.request);
+    if (!body) {
+      return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+    }
+    const response = body.response;
+    const credentialId = body.id;
+    if (
+      typeof credentialId !== 'string' ||
+      !credentialId ||
+      !response ||
+      typeof response !== 'object' ||
+      Array.isArray(response) ||
+      typeof response.authenticatorData !== 'string' ||
+      !response.authenticatorData ||
+      typeof response.clientDataJSON !== 'string' ||
+      !response.clientDataJSON ||
+      typeof response.signature !== 'string' ||
+      !response.signature
+    ) {
       return jsonResponse({ error: 'Data Passkey tidak lengkap.' }, 400);
     }
 
@@ -53,7 +70,10 @@ export async function onRequestPost(context) {
     const clientDataJSON = base64UrlDecode(response.clientDataJSON);
     const authenticatorData = base64UrlDecode(response.authenticatorData);
     const signature = base64UrlDecode(response.signature);
-    const parsedClient = JSON.parse(new TextDecoder().decode(clientDataJSON));
+    const parsedClient = parseClientDataJSON(clientDataJSON);
+    if (!parsedClient) {
+      return jsonResponse({ error: 'Data Passkey tidak valid.' }, 400);
+    }
 
     const challenge = await consumeChallenge(db, {
       challenge: parsedClient.challenge,

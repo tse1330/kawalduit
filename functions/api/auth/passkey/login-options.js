@@ -1,6 +1,7 @@
 import {
   ensureMultiUserSchema,
   jsonResponse,
+  parseJsonBody,
 } from '../../../../shared/d1.js';
 import {
   ensurePasskeySchema,
@@ -16,8 +17,14 @@ export async function onRequestPost(context) {
   try {
     await ensureMultiUserSchema(db, context.env);
     await ensurePasskeySchema(db);
-    const body = await context.request.json().catch(() => ({}));
-    const username = typeof body.username === 'string' ? body.username.trim().toLowerCase() : '';
+    const body = await parseJsonBody(context.request);
+    if (!body) {
+      return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+    }
+    if (typeof body.username !== 'string') {
+      return jsonResponse({ error: 'Masukkan username untuk melanjutkan dengan Sidik Jari.' }, 400);
+    }
+    const username = body.username.trim().toLowerCase();
     if (!username) {
       return jsonResponse({ error: 'Masukkan username untuk melanjutkan dengan Sidik Jari.' }, 400);
     }

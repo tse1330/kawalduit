@@ -1,14 +1,26 @@
-import { ensureMultiUserSchema, jsonResponse } from '../../../../shared/d1.js';
+import {
+  ensureMultiUserSchema,
+  jsonResponse,
+  parseJsonBody,
+} from '../../../../shared/d1.js';
 import {
   base64UrlDecode,
   consumeChallenge,
   decodeCbor,
   ensurePasskeySchema,
   passkeyServerError,
+  parseClientDataJSON,
   parseRegisteredCredential,
   verifyClientData,
   verifyRpIdHash,
 } from './_utils.js';
+
+function hasValidTransports(value) {
+  return (
+    value === undefined ||
+    (Array.isArray(value) && value.every((item) => typeof item === 'string'))
+  );
+}
 
 export async function onRequestPost(context) {
   const db = context.env?.DB;
@@ -19,16 +31,34 @@ export async function onRequestPost(context) {
   try {
     await ensureMultiUserSchema(db, context.env);
     await ensurePasskeySchema(db);
-    const body = await context.request.json();
-    const credentialId = body?.id;
-    const response = body?.response;
-    if (!credentialId || !response?.attestationObject || !response?.clientDataJSON) {
+    const body = await parseJsonBody(context.request);
+    if (!body) {
+      return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+    }
+    const credentialId = body.id;
+    const response = body.response;
+    if (
+      typeof credentialId !== 'string' ||
+      !credentialId ||
+      !response ||
+      typeof response !== 'object' ||
+      Array.isArray(response) ||
+      typeof response.attestationObject !== 'string' ||
+      !response.attestationObject ||
+      typeof response.clientDataJSON !== 'string' ||
+      !response.clientDataJSON ||
+      !hasValidTransports(body.transports) ||
+      !hasValidTransports(response.transports)
+    ) {
       return jsonResponse({ error: 'Data Passkey tidak lengkap.' }, 400);
     }
 
     const clientDataJSON = base64UrlDecode(response.clientDataJSON);
     const attestationObject = base64UrlDecode(response.attestationObject);
-    const parsedClient = JSON.parse(new TextDecoder().decode(clientDataJSON));
+    const parsedClient = parseClientDataJSON(clientDataJSON);
+    if (!parsedClient) {
+      return jsonResponse({ error: 'Data Passkey tidak valid.' }, 400);
+    }
     const challenge = await consumeChallenge(db, {
       challenge: parsedClient.challenge,
       purpose: 'register',

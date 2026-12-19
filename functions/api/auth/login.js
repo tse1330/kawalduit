@@ -3,15 +3,22 @@ import {
   clearAuthFailures,
   hashPin,
   jsonResponse,
+  parseJsonBody,
   recordAuthFailure,
   verifyPinHash,
 } from '../../../shared/d1.js';
 
 export async function onRequestPost(context) {
   const db = context.env.DB;
-  const body = await context.request.json().catch(() => ({}));
-  const username = (body.username || '').trim();
-  const pin = String(body.pin || '');
+  const body = await parseJsonBody(context.request);
+  if (!body) {
+    return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+  }
+  if (typeof body.username !== 'string' || typeof body.pin !== 'string') {
+    return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);
+  }
+  const username = body.username.trim();
+  const pin = body.pin;
 
   if (!username || !pin) {
     return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);

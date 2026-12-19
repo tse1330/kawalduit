@@ -333,7 +333,9 @@ export function jsonResponse(data, status = 200) {
 
 export async function parseJsonBody(request) {
   try {
-    return await request.json();
+    const body = await request.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+    return body;
   } catch {
     return null;
   }
@@ -384,17 +386,31 @@ export function buildBalanceStatements(db, tx, direction = 1, userId) {
 }
 
 export async function validateAndNormalizeTxPayload(db, body, userId) {
-  const type = typeof body?.type === 'string' ? body.type.toUpperCase().trim() : '';
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Body JSON tidak valid.' };
+  }
+  if (typeof body.type !== 'string') {
+    return { error: 'Tipe transaksi harus INCOME, EXPENSE, atau TRANSFER.' };
+  }
+  if (
+    (body.category !== undefined && typeof body.category !== 'string') ||
+    (body.note !== undefined && typeof body.note !== 'string') ||
+    (body.date !== undefined && typeof body.date !== 'string')
+  ) {
+    return { error: 'Kategori, catatan, atau tanggal transaksi tidak valid.' };
+  }
+
+  const type = body.type.toUpperCase().trim();
   const amount = Number(body?.amount);
   const walletId = Number(body?.wallet_id);
   const rawToWalletId =
     body?.to_wallet_id !== undefined && body?.to_wallet_id !== null && body?.to_wallet_id !== ''
       ? Number(body.to_wallet_id)
       : null;
-  const rawNote = typeof body?.note === 'string' ? body.note : '';
+  const rawNote = body.note ?? '';
   const note = rawNote.trim();
-  const date = typeof body?.date === 'string' && body.date.trim() ? body.date.trim() : new Date().toISOString();
-  let category = typeof body?.category === 'string' ? body.category.trim().slice(0, 100) : '';
+  const date = body.date && body.date.trim() ? body.date.trim() : new Date().toISOString();
+  let category = typeof body.category === 'string' ? body.category.trim().slice(0, 100) : '';
 
   if (!ALLOWED_TX_TYPES.includes(type)) {
     return { error: 'Tipe transaksi harus INCOME, EXPENSE, atau TRANSFER.' };

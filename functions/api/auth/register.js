@@ -36,11 +36,19 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const username = typeof body.username === 'string' ? body.username.trim() : '';
-  const pin = typeof body.pin === 'string' ? body.pin.trim() : String(body.pin ?? '').trim();
-  const inviteCode = typeof body.inviteCode === 'string' ? body.inviteCode.trim() : '';
+  if (
+    typeof body.username !== 'string' ||
+    typeof body.pin !== 'string' ||
+    (body.inviteCode !== undefined && typeof body.inviteCode !== 'string')
+  ) {
+    return jsonResponse({ error: 'Username, PIN, atau kode undangan tidak valid.' }, 400);
+  }
+  const username = body.username.trim();
+  const pin = body.pin.trim();
+  const inviteCode = body.inviteCode?.trim() || '';
 
-  const regMode = (env?.REGISTRATION_MODE || 'invite').toLowerCase();
+  const regMode =
+    typeof env?.REGISTRATION_MODE === 'string' ? env.REGISTRATION_MODE.toLowerCase() : 'invite';
   if (regMode !== 'public') {
     const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';
     if (!expectedInviteCode || inviteCode !== expectedInviteCode) {

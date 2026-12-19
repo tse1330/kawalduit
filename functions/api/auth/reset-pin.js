@@ -19,16 +19,22 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
-  const username = typeof body.username === 'string' ? body.username.trim() : '';
+  if (
+    typeof body.username !== 'string' ||
+    typeof body.newPin !== 'string' ||
+    (body.recoveryCode !== undefined && typeof body.recoveryCode !== 'string') ||
+    (body.inviteCode !== undefined && typeof body.inviteCode !== 'string')
+  ) {
+    return jsonResponse({ error: 'Username, kode otorisasi, atau PIN baru tidak valid.' }, 400);
+  }
+
+  const username = body.username.trim();
   const rawCode =
-    typeof body.recoveryCode === 'string' && body.recoveryCode.trim()
+    body.recoveryCode?.trim()
       ? body.recoveryCode
-      : typeof body.inviteCode === 'string'
-        ? body.inviteCode
-        : '';
+      : body.inviteCode || '';
   const code = rawCode.trim();
-  const newPin =
-    typeof body.newPin === 'string' ? body.newPin.trim() : String(body.newPin ?? '').trim();
+  const newPin = body.newPin.trim();
 
   if (!USERNAME_REGEX.test(username)) {
     return jsonResponse(

@@ -31,6 +31,14 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
+  if (
+    (body.currentPin !== undefined && typeof body.currentPin !== 'string') ||
+    typeof body.newUsername !== 'string'
+  ) {
+    await recordAuthFailure(env.DB, rateKey);
+    return jsonResponse({ error: 'PIN atau username tidak valid.' }, 400);
+  }
+
   const currentPin = typeof body.currentPin === 'string' ? body.currentPin : '';
   const currentUser = await env.DB.prepare('SELECT pin_hash FROM users WHERE id = ?')
     .bind(userId)
@@ -41,7 +49,7 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'PIN saat ini tidak valid.' }, 403);
   }
 
-  const username = typeof body.newUsername === 'string' ? body.newUsername.trim() : '';
+  const username = body.newUsername.trim();
   if (!USERNAME_REGEX.test(username)) {
     await recordAuthFailure(env.DB, rateKey);
     return jsonResponse(

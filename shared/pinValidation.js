@@ -4,7 +4,7 @@ export const PIN_REGEX = /^\d{4,8}$/;
 const COMMON_WEAK_PINS = ['1212', '121212', '1122', '112233', '2580', '0852'];
 
 export function validatePinStrength(rawPin) {
-  const pin = typeof rawPin === 'string' ? rawPin.trim() : String(rawPin ?? '').trim();
+  const pin = typeof rawPin === 'string' ? rawPin.trim() : '';
 
   if (!PIN_REGEX.test(pin)) {
     return { valid: false, error: 'PIN harus berupa 4-8 digit angka.' };
