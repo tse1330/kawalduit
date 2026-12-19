@@ -8,6 +8,8 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:5173',
 ]);
 
+const SESSION_TTL_MS = 36_000_000;
+
 const PUBLIC_API_PATHS = new Set([
   '/api/health',
   '/api/auth/login',
@@ -61,7 +63,7 @@ export async function onRequest(context) {
       }
 
       const session = await context.env.DB.prepare(
-        `SELECT s.token, s.expires_at, u.id, u.username, u.avatar_url
+        `SELECT s.token, s.expires_at, s.created_at, u.id, u.username, u.avatar_url
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token = ?`
@@ -69,7 +71,11 @@ export async function onRequest(context) {
         .bind(token)
         .first();
 
-      if (!session || session.expires_at < Date.now()) {
+      const createdAt = session ? Number(session.created_at) : NaN;
+      const expiresAt = session
+        ? Math.min(Number(session.expires_at), createdAt + SESSION_TTL_MS)
+        : NaN;
+      if (!session || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
         if (session) {
           await context.env.DB.prepare('DELETE FROM sessions WHERE token = ?')
             .bind(token)

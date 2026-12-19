@@ -110,9 +110,11 @@ export async function onRequestPost({ request, env }) {
   const newRecoveryCode = generateRecoveryCode();
   const nextRecoveryHash = await hashPin(newRecoveryCode);
 
-  await env.DB.prepare('UPDATE users SET pin_hash = ?, recovery_hash = ? WHERE id = ?')
-    .bind(nextPinHash, nextRecoveryHash, user.id)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET pin_hash = ?, recovery_hash = ? WHERE id = ?')
+      .bind(nextPinHash, nextRecoveryHash, user.id),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
+  ]);
 
   await Promise.all([
     clearAuthFailures(env.DB, accountRateKey),

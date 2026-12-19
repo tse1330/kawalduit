@@ -45,7 +45,8 @@ const INITIAL_FILTERS = {
 };
 
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
-const AUTO_LOCK_SECONDS = 30;
+const AUTO_LOCK_MS = 36_000_000;
+const AUTO_LOCK_SECONDS = AUTO_LOCK_MS / 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
 
 function getInitialHideBalance() {
@@ -352,7 +353,7 @@ export default function App() {
   const [activeUser, setActiveUser] = useState('');
   const [theme, setTheme] = useState(getStoredTheme);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
-  const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_SECONDS * 1000);
+  const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
 
   useEffect(() => {
     const normalized = applyThemeToDocument(theme);
@@ -379,11 +380,11 @@ export default function App() {
       return;
     }
 
-    lockDeadlineRef.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+    lockDeadlineRef.current = Date.now() + AUTO_LOCK_MS;
     setIdleSecondsLeft(AUTO_LOCK_SECONDS);
 
     function resetIdleTimer() {
-      lockDeadlineRef.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+      lockDeadlineRef.current = Date.now() + AUTO_LOCK_MS;
       setIdleSecondsLeft((prev) => (prev === AUTO_LOCK_SECONDS ? prev : AUTO_LOCK_SECONDS));
     }
 

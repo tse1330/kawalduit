@@ -138,7 +138,7 @@ export function passkeyServerError(endpoint, error) {
 export async function createSession(db, user) {
   const token = crypto.randomUUID();
   const now = Date.now();
-  const expiresAt = now + 12 * 60 * 60 * 1000;
+  const expiresAt = now + 36_000_000;
   await db.prepare(
     'INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)'
   ).bind(token, user.id, expiresAt, now).run();
@@ -149,7 +149,7 @@ export function sessionResponse(data, status = 200, token) {
   const headers = { 'Content-Type': 'application/json; charset=utf-8' };
   if (token) {
     headers['Set-Cookie'] =
-      `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${12 * 60 * 60}`;
+      `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=36000`;
   }
   return new Response(JSON.stringify(data), { status, headers });
 }
