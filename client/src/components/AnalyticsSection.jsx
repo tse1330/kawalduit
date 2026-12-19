@@ -16,17 +16,6 @@ import { CATEGORY_COLORS } from '../lib/constants';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
 
 const CHART_PALETTES = {
-  '8bit-dark': {
-    sliceStroke: '#0B0D14',
-    tick: '#94A3B8',
-    grid: '#27272A',
-    cursor: '#1E293B',
-    incomeBar: '#10B981',
-    expenseBar: '#F43F5E',
-    barStroke: '#0B0D14',
-    barStrokeWidth: 2,
-    barRadius: [0, 0, 0, 0],
-  },
   'gore-brutal': {
     sliceStroke: '#070506',
     tick: '#FCA5A5',
@@ -38,14 +27,14 @@ const CHART_PALETTES = {
     barStrokeWidth: 2,
     barRadius: [0, 0, 0, 0],
   },
-  pipboy: {
-    sliceStroke: '#081208',
-    tick: '#8CFF8E',
-    grid: '#14FE17',
-    cursor: '#0D220D',
-    incomeBar: '#14FE17',
-    expenseBar: '#0D9488',
-    barStroke: '#040804',
+  'black-gothic': {
+    sliceStroke: '#141113',
+    tick: '#A89CA1',
+    grid: '#4A3D44',
+    cursor: '#1E191C',
+    incomeBar: '#7FA38D',
+    expenseBar: '#D8CFD2',
+    barStroke: '#4A3D44',
     barStrokeWidth: 2,
     barRadius: [0, 0, 0, 0],
   },
@@ -110,9 +99,9 @@ function renderActiveSlice(props) {
   );
 }
 
-export default function AnalyticsSection({ summary, days, onDaysChange, theme = '8bit-dark' }) {
+export default function AnalyticsSection({ summary, days, onDaysChange, theme = 'black-gothic' }) {
   const [activeIndex, setActiveIndex] = useState(null);
-  const palette = CHART_PALETTES[theme] || CHART_PALETTES['8bit-dark'];
+  const palette = CHART_PALETTES[theme] || CHART_PALETTES['black-gothic'];
 
   const categories = useMemo(
     () =>

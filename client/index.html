@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0B0D14" />
+    <meta name="theme-color" content="#0B090A" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="KawalDuit" />
@@ -24,15 +24,13 @@
       (function () {
         try {
           var raw = localStorage.getItem('kawalduit_theme');
-          var theme = raw === 'dark' ? '8bit-dark' : raw;
+          var theme = raw === 'dark' ? 'black-gothic' : raw;
           var colors = {
-            '8bit-dark': '#0B0D14',
             'gore-brutal': '#070506',
-            'black-gothic': '#0B0A0B',
-            pipboy: '#040804',
+            'black-gothic': '#0B090A',
             solarpaper: '#F4F1EA',
           };
-          if (!colors[theme]) theme = '8bit-dark';
+          if (!colors[theme]) theme = 'black-gothic';
           var isDark = theme !== 'solarpaper';
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.classList.toggle('dark', isDark);

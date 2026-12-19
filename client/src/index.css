@@ -2,36 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================================
-   THEME 1: 8-BIT ARCADE DARK ("8bit-dark" - Default)
-   ============================================================================ */
+/* Black Gothic default surfaces */
 :root,
-html[data-theme='8bit-dark'] {
-  --kd-bg: #0B0D14;
-  --kd-surface: #141824;
-  --kd-surface-alt: #1C2233;
-  --kd-text: #F8FAFC;
-  --kd-muted: #94A3B8;
-  --kd-border: #FACC15;
-  --kd-shadow: #B59226;
-  --kd-border-w: 3px;
+html[data-theme='black-gothic'] {
+  --kd-bg: #0B090A;
+  --kd-surface: #141113;
+  --kd-surface-alt: #1A1518;
+  --kd-text: #EFEAEB;
+  --kd-muted: #A89CA1;
+  --kd-border: #4A3D44;
+  --kd-shadow: none;
+  --kd-accent: #5E1B24;
+  --kd-border-w: 1px;
   --kd-radius: 0px;
   --kd-radius-sm: 0px;
   --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #B59226;
-  --kd-shadow-sm: 3px 3px 0px #B59226;
-  --kd-shadow-btn: 4px 4px 0px #B59226;
-  --kd-shadow-btn-sm: 2px 2px 0px #B59226;
-  --kd-shadow-frame: 8px 8px 0px #B59226;
+  --kd-shadow-card: none;
+  --kd-shadow-sm: none;
+  --kd-shadow-btn: none;
+  --kd-shadow-btn-sm: none;
+  --kd-shadow-frame: none;
   --kd-heading-font: 'Press Start 2P', monospace;
   --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #FACC15;
+  --kd-accent-text: #EFEAEB;
+  --kd-gothic-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/svg%3E");
+  --kd-gothic-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg transform='translate(16 0) scale(-1 1)'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/g%3E%3C/svg%3E");
+  --kd-gothic-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg transform='translate(0 16) scale(1 -1)'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/g%3E%3C/svg%3E");
+  --kd-gothic-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg transform='translate(16 16) scale(-1 -1)'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/g%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
-/* ============================================================================
-   THEME 3: RADIKAL GORE ("gore-brutal")
-   ============================================================================ */
+/* Radikal Gore */
 html[data-theme='gore-brutal'] {
   --kd-bg: #070506;
   --kd-surface: #12090B;
@@ -55,29 +56,6 @@ html[data-theme='gore-brutal'] {
   color-scheme: dark;
 }
 
-html[data-theme='black-gothic'] {
-  --kd-bg: #0B0A0B;
-  --kd-surface: #151314;
-  --kd-surface-alt: #211D1E;
-  --kd-text: #F3EEE8;
-  --kd-muted: #B8AAA5;
-  --kd-border: #49363A;
-  --kd-shadow: rgba(0, 0, 0, 0.55);
-  --kd-border-w: 1px;
-  --kd-radius: 10px;
-  --kd-radius-sm: 8px;
-  --kd-radius-btn: 8px;
-  --kd-shadow-card: 0 8px 20px -12px rgba(0, 0, 0, 0.72);
-  --kd-shadow-sm: 0 4px 12px -8px rgba(0, 0, 0, 0.65);
-  --kd-shadow-btn: 0 4px 10px -7px rgba(0, 0, 0, 0.65);
-  --kd-shadow-btn-sm: 0 3px 8px -6px rgba(0, 0, 0, 0.65);
-  --kd-shadow-frame: 0 16px 38px -22px rgba(0, 0, 0, 0.8);
-  --kd-heading-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --kd-body-font: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --kd-accent-text: #D28B94;
-  color-scheme: dark;
-}
-
 @layer base {
   html {
     min-height: 100%;
@@ -91,16 +69,6 @@ html[data-theme='black-gothic'] {
     color: var(--kd-text);
     font-family: var(--kd-body-font);
     background-attachment: fixed;
-  }
-
-  /* 8-Bit Arcade Dark background */
-  html[data-theme='8bit-dark'],
-  html[data-theme='8bit-dark'] body {
-    background-image:
-      radial-gradient(circle at 50% 24%, rgba(250, 204, 21, 0.11), rgba(56, 189, 248, 0.05) 38%, transparent 72%),
-      linear-gradient(to right, rgba(250, 204, 21, 0.075) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(250, 204, 21, 0.075) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px, 24px 24px;
   }
 
   /* Radikal Gore background: hazard diagonal stripes + crimson grunge grid */
@@ -120,23 +88,6 @@ html[data-theme='black-gothic'] {
     background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
   }
 
-}
-
-/* Subtle CRT scanlines on 8-Bit Dark */
-.crt-scanlines {
-  display: none;
-}
-
-html[data-theme='8bit-dark'] .crt-scanlines {
-  display: block;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.22) 3px,
-    rgba(0, 0, 0, 0.22) 4px
-  );
-  opacity: 0.26;
 }
 
 /* Gore blood vignette overlay */
@@ -285,56 +236,6 @@ html[data-theme='gore-brutal'] .font-pixel {
   }
 }
 
-/* ============================================================================
-   SEMANTIC GRADIENT CARDS PER THEME
-   ============================================================================ */
-
-/* --- 8-Bit Arcade Dark --- */
-html[data-theme='8bit-dark'] .kd-hero-card {
-  background-image: linear-gradient(135deg, #FCD34D 0%, #FACC15 48%, #FB923C 100%);
-  color: #111827;
-}
-
-html[data-theme='8bit-dark'] .kd-income-card {
-  background-image: linear-gradient(135deg, #6EE7B7 0%, #34D399 52%, #A3E635 100%);
-  color: #111827;
-}
-
-html[data-theme='8bit-dark'] .kd-expense-card {
-  background-image: linear-gradient(135deg, #FDA4AF 0%, #FB7185 52%, #FB923C 100%);
-  color: #111827;
-}
-
-html[data-theme='8bit-dark'] .kd-net-card {
-  background-image: linear-gradient(135deg, #8B5CF6 0%, #9333EA 52%, #4F46E5 100%);
-  color: #FFFFFF;
-}
-
-html[data-theme='8bit-dark'] .kd-wallet-bank {
-  background-image: linear-gradient(135deg, #06B6D4 0%, #0284C7 52%, #1D4ED8 100%);
-  color: #FFFFFF;
-}
-
-html[data-theme='8bit-dark'] .kd-wallet-ewallet {
-  background-image: linear-gradient(135deg, #9333EA 0%, #C026D3 52%, #DB2777 100%);
-  color: #FFFFFF;
-}
-
-html[data-theme='8bit-dark'] .kd-wallet-cash {
-  background-image: linear-gradient(135deg, #FEF08A 0%, #FBBF24 52%, #FB923C 100%);
-  color: #111827;
-}
-
-html[data-theme='8bit-dark'] .kd-accent-btn {
-  background-image: linear-gradient(90deg, #FCD34D 0%, #FACC15 55%, #FB923C 100%);
-  color: #111827;
-}
-
-html[data-theme='8bit-dark'] .kd-transfer-btn {
-  background-image: linear-gradient(90deg, #67E8F9 0%, #38BDF8 100%);
-  color: #111827;
-}
-
 /* --- Radikal Gore ("gore-brutal") --- */
 html[data-theme='gore-brutal'] .kd-hero-card {
   background-image: linear-gradient(135deg, #991B1B 0%, #450A0A 55%, #09090B 100%);
@@ -382,68 +283,7 @@ html[data-theme='gore-brutal'] .kd-transfer-btn {
 }
 
 /* ============================================================================
-   THEME 3: FALLOUT PIP-BOY ("pipboy")
-   ============================================================================ */
-html[data-theme='pipboy'] {
-  --kd-bg: #040804;
-  --kd-surface: #081208;
-  --kd-surface-alt: #0D1E0D;
-  --kd-text: #8CFF8E;
-  --kd-muted: #45B847;
-  --kd-border: #14FE17;
-  --kd-shadow: #0B7A0D;
-  --kd-accent: #14FE17;
-  --kd-border-w: 2px;
-  --kd-radius: 0px;
-  --kd-radius-sm: 0px;
-  --kd-radius-btn: 0px;
-  --kd-shadow-card: 4px 4px 0px #0B7A0D;
-  --kd-shadow-sm: 3px 3px 0px #0B7A0D;
-  --kd-shadow-btn: 4px 4px 0px #0B7A0D;
-  --kd-shadow-btn-sm: 2px 2px 0px #0B7A0D;
-  --kd-shadow-frame: 8px 8px 0px #0B7A0D;
-  --kd-heading-font: 'Press Start 2P', monospace;
-  --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
-  --kd-accent-text: #14FE17;
-  color-scheme: dark;
-}
-
-html[data-theme='pipboy'] .crt-scanlines {
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(20, 254, 23, 0.04) 0px,
-    rgba(20, 254, 23, 0.04) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-html[data-theme='pipboy'] .kd-hero-card,
-html[data-theme='pipboy'] .kd-income-card,
-html[data-theme='pipboy'] .kd-expense-card,
-html[data-theme='pipboy'] .kd-net-card,
-html[data-theme='pipboy'] .kd-wallet-bank,
-html[data-theme='pipboy'] .kd-wallet-ewallet,
-html[data-theme='pipboy'] .kd-wallet-cash {
-  background-color: #081208;
-  color: #8CFF8E;
-  box-shadow: 4px 4px 0px #0B7A0D, 0 0 12px rgba(20, 254, 23, 0.14);
-}
-
-html[data-theme='pipboy'] .kd-accent-btn {
-  background-color: #14FE17;
-  color: #040804;
-  border-color: #14FE17;
-}
-
-html[data-theme='pipboy'] .kd-transfer-btn {
-  background-color: #0D1E0D;
-  color: #14FE17;
-  border-color: #14FE17;
-}
-
-/* ============================================================================
-   THEME 4: SOLAR PAPER ("solarpaper")
+   SOLAR PAPER ("solarpaper")
    ============================================================================ */
 html[data-theme='solarpaper'] {
   --kd-bg: #F4F1EA;
@@ -506,45 +346,146 @@ html[data-theme='solarpaper'] .kd-transfer-btn {
 
 html[data-theme='black-gothic'],
 html[data-theme='black-gothic'] body {
-  background-color: var(--kd-bg);
+  background-color: #0B090A;
   background-image: none;
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .kd-app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 6px;
+  z-index: 45;
+  pointer-events: none;
+  border: 2px solid #4A3D44;
+  background-image:
+    var(--kd-gothic-corner-tl),
+    var(--kd-gothic-corner-tr),
+    var(--kd-gothic-corner-bl),
+    var(--kd-gothic-corner-br);
+  background-repeat: no-repeat;
+  background-size: 24px 24px;
+  background-position: top left, top right, bottom left, bottom right;
+}
+
+html[data-theme='black-gothic'] .rpg-window-frame {
+  border: 1px solid #4A3D44;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #0B090A;
+  background-image:
+    var(--kd-gothic-corner-tl),
+    var(--kd-gothic-corner-tr),
+    var(--kd-gothic-corner-bl),
+    var(--kd-gothic-corner-br);
+  background-repeat: no-repeat;
+  background-size: 24px 24px;
+  background-position: top left, top right, bottom left, bottom right;
+}
+
+html[data-theme='black-gothic'] .pixel-card,
+html[data-theme='black-gothic'] .pixel-card-sm,
+html[data-theme='black-gothic'] .kd-gothic-icon-frame {
+  border-color: #4A3D44;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #141113;
+  background-image:
+    var(--kd-gothic-corner-tl),
+    var(--kd-gothic-corner-tr),
+    var(--kd-gothic-corner-bl),
+    var(--kd-gothic-corner-br);
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position: top left, top right, bottom left, bottom right;
+  color: #EFEAEB;
 }
 
 html[data-theme='black-gothic'] .kd-header {
-  border-bottom-color: var(--kd-border);
+  border-bottom-color: #4A3D44;
+  background-color: #0B090A;
 }
 
-html[data-theme='black-gothic'] .kd-hero-card,
-html[data-theme='black-gothic'] .kd-income-card,
-html[data-theme='black-gothic'] .kd-expense-card,
-html[data-theme='black-gothic'] .kd-net-card,
-html[data-theme='black-gothic'] .kd-wallet-bank,
-html[data-theme='black-gothic'] .kd-wallet-ewallet,
-html[data-theme='black-gothic'] .kd-wallet-cash {
-  background-color: var(--kd-surface);
+html[data-theme='black-gothic'] .kd-header h1 {
+  color: #EAE4E6;
+}
+
+html[data-theme='black-gothic'] .kd-header p {
+  color: #8E8287;
+  opacity: 1;
+}
+
+html[data-theme='black-gothic'] .kd-heading-accent {
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .pixel-badge {
+  border-color: #3E3338;
+  border-radius: 9999px;
+  box-shadow: none;
+  background-color: #1E191C;
+  color: #A89CA1;
+}
+
+html[data-theme='black-gothic'] .kd-gothic-icon-frame {
+  border-color: #4A3D44;
+  border-radius: 0;
+  background-color: #141113;
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .pixel-sheet {
+  box-shadow: none;
+}
+
+html[data-theme='black-gothic'] .pixel-btn,
+html[data-theme='black-gothic'] .pixel-btn-sm {
+  border-color: #4A3D44;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #1A1518;
   background-image: none;
-  border-color: var(--kd-border);
-  color: var(--kd-text);
-  box-shadow: var(--kd-shadow-card);
+  color: #EFEAEB;
 }
 
 html[data-theme='black-gothic'] .kd-accent-btn {
-  background-color: #733640;
+  border-color: #4A3D44;
+  background-color: #5E1B24;
   background-image: none;
-  border-color: #87515A;
-  color: #F7EDEA;
+  color: #EFEAEB;
 }
 
-html[data-theme='black-gothic'] .kd-transfer-btn {
-  background-color: #292324;
-  background-image: none;
-  border-color: #574247;
-  color: #D6A4AA;
+html[data-theme='black-gothic'] .kd-accent-btn:hover:not(:disabled) {
+  background-color: #75222D;
+  filter: none;
 }
 
+html[data-theme='black-gothic'] .kd-transfer-btn,
 html[data-theme='black-gothic'] .kd-lock-btn {
-  background-color: #733640;
-  color: #F7EDEA;
+  border-color: #4A3D44;
+  background-color: #1A1518;
+  background-image: none;
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .kd-transfer-btn:hover:not(:disabled),
+html[data-theme='black-gothic'] .kd-lock-btn:hover:not(:disabled) {
+  background-color: #241D21;
+}
+
+html[data-theme='black-gothic'] .kd-surface-alt {
+  background-color: #1A1518;
+  color: #EFEAEB;
+}
+
+html[data-theme='black-gothic'] .font-mono.opacity-70,
+html[data-theme='black-gothic'] .font-mono.opacity-75,
+html[data-theme='black-gothic'] .font-mono.opacity-80,
+html[data-theme='black-gothic'] .font-mono.opacity-85,
+html[data-theme='black-gothic'] .kd-income-card .font-pixel,
+html[data-theme='black-gothic'] .kd-expense-card .font-pixel,
+html[data-theme='black-gothic'] .kd-net-card .font-pixel {
+  color: #A89CA1;
 }
 
 /* Subtle horizontal scrollbar for wallet strip on desktop */

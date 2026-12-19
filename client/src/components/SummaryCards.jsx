@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { formatCompactRupiah, formatRupiah } from '../lib/format';
 import {
+  GothicPixelFlameSvg,
+  GothicPixelSkullSvg,
+  GothicTrendArrowSvg,
   PixelCoinSvg,
   PixelCrystalSvg,
   PixelFlameSvg,
@@ -36,7 +39,7 @@ export default function SummaryCards({
   onToggleHideBalance,
   walletsCount = 0,
   budgets = [],
-  theme = '8bit-dark',
+  theme = 'black-gothic',
   onQuickAddTx,
   onQuickTransfer,
   onOpenBudgetModal,
@@ -47,6 +50,7 @@ export default function SummaryCards({
   const netCashflow = summary?.netCashflow ?? 0;
 
   const isGore = theme === 'gore-brutal';
+  const isBlackGothic = theme === 'black-gothic';
 
   const budgetStats = useMemo(() => {
     const expenseMap = new Map();
@@ -93,7 +97,9 @@ export default function SummaryCards({
       cardClass: 'kd-income-card',
       valueClass: isGore ? 'text-emerald-300' : '',
       sub: 'Bulan terpilih',
-      ornament: isGore ? (
+      ornament: isBlackGothic ? (
+        <GothicTrendArrowSvg className="h-10 w-10" />
+      ) : isGore ? (
         <TrendingUp className="h-7 w-7 stroke-[2.5] text-emerald-400" />
       ) : (
         <PixelGemUpSvg className="h-10 w-10" />
@@ -106,7 +112,9 @@ export default function SummaryCards({
       cardClass: 'kd-expense-card',
       valueClass: isGore ? 'text-red-300' : '',
       sub: 'Bulan terpilih',
-      ornament: isGore ? (
+      ornament: isBlackGothic ? (
+        <GothicPixelFlameSvg className="h-10 w-10" />
+      ) : isGore ? (
         <Flame className="h-7 w-7 stroke-[2.5] text-red-400" />
       ) : (
         <PixelFlameSvg className="h-10 w-10" />
@@ -119,7 +127,9 @@ export default function SummaryCards({
       cardClass: 'kd-net-card',
       valueClass: '',
       sub: 'Masuk - keluar (non-transfer)',
-      ornament: isGore ? (
+      ornament: isBlackGothic ? (
+        <GothicPixelSkullSvg className="h-10 w-10" />
+      ) : isGore ? (
         <Skull className="h-7 w-7 stroke-[2.5] text-red-400" />
       ) : (
         <PixelCrystalSvg className="h-10 w-10" />
@@ -135,7 +145,9 @@ export default function SummaryCards({
         <div className="pixel-card kd-hero-card relative flex flex-col justify-between overflow-hidden p-5 sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="pixel-badge kd-surface inline-flex items-center gap-2 px-2.5 py-1">
-              {isGore ? (
+              {isBlackGothic ? (
+                <GothicPixelSkullSvg className="h-3.5 w-3.5" />
+              ) : isGore ? (
                 <Skull className="h-3.5 w-3.5 stroke-[2.5] text-red-500" />
               ) : (
                 <Coins className="kd-heading-accent h-3.5 w-3.5 stroke-[2.5]" />
@@ -174,8 +186,14 @@ export default function SummaryCards({
               </div>
             </div>
 
-            <div className="pixel-card-sm kd-surface hidden shrink-0 items-center justify-center p-3 sm:flex">
-              {isGore ? (
+            <div
+              className={`pixel-card-sm kd-surface hidden shrink-0 items-center justify-center p-3 sm:flex ${
+                isBlackGothic ? 'kd-gothic-icon-frame' : ''
+              }`}
+            >
+              {isBlackGothic ? (
+                <GothicPixelSkullSvg className="h-16 w-16" />
+              ) : isGore ? (
                 <Skull className="h-16 w-16 stroke-[2] text-red-500" />
               ) : (
                 <PixelCoinSvg className="h-20 w-20 lg:h-24 lg:w-24" />
@@ -315,7 +333,11 @@ export default function SummaryCards({
               <p className="mt-1.5 font-mono text-xs font-bold opacity-80">{card.sub}</p>
             </div>
 
-            <div className="pixel-card-sm kd-surface flex h-14 w-14 shrink-0 items-center justify-center p-1.5">
+            <div
+              className={`pixel-card-sm kd-surface flex h-14 w-14 shrink-0 items-center justify-center p-1.5 ${
+                isBlackGothic ? 'kd-gothic-icon-frame' : ''
+              }`}
+            >
               {card.ornament}
             </div>
           </div>

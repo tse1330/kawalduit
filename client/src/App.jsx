@@ -14,7 +14,6 @@ import BudgetModal from './components/BudgetModal';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
-import SettingsModal from './components/SettingsModal';
 import {
   clearAuthSession,
   createTransaction,
@@ -81,7 +80,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
   const [editingBudget, setEditingBudget] = useState(null);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -206,8 +204,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
 
   return (
     <div className="kd-app-shell relative">
-      {/* Subtle CRT scanline overlay */}
-      <div className="crt-scanlines pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
       {/* Radikal Gore crimson vignette overlay */}
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
@@ -221,7 +217,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         isOwner={isOwner}
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
-        onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -329,13 +324,6 @@ function Dashboard({ onLock, theme, onSelectTheme, idleSecondsLeft, username }) 
         username={username}
         currentAvatarUrl={avatarUrl}
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
-      />
-
-      <SettingsModal
-        isOpen={settingsModalOpen}
-        theme={theme}
-        onClose={() => setSettingsModalOpen(false)}
-        onSelectTheme={onSelectTheme}
       />
 
     </div>

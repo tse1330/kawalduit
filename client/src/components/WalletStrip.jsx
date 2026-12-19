@@ -114,7 +114,7 @@ export default function WalletStrip({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="pixel-card-sm kd-surface flex h-11 w-11 items-center justify-center p-1">
+                <div className="pixel-card-sm kd-gothic-icon-frame kd-surface flex h-11 w-11 items-center justify-center p-1">
                   <Art className="h-8 w-8" />
                 </div>
                 <div className="flex items-center gap-1.5">

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Settings, Shield, Wallet } from 'lucide-react';
+import { Check, ChevronDown, Lock, Shield, Wallet } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
+import { GothicCrestSvg } from './PixelArt';
 
 export default function Header({
   onLock,
@@ -12,9 +13,9 @@ export default function Header({
   isOwner,
   onOpenAdmin,
   onOpenAvatarModal,
-  onOpenSettings,
 }) {
   const activeTheme = getThemeMeta(theme);
+  const isBlackGothic = theme === 'black-gothic';
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const themeMenuRef = useRef(null);
@@ -45,8 +46,16 @@ export default function Header({
     <header className="kd-header sticky top-0 z-30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <div className="pixel-badge kd-accent-btn flex h-10 w-10 items-center justify-center overflow-hidden p-0">
-            {avatarUrl ? (
+          <div
+            className={`pixel-badge flex h-10 w-10 items-center justify-center overflow-hidden p-0 ${
+              isBlackGothic
+                ? 'kd-gothic-icon-frame kd-surface'
+                : 'kd-accent-btn'
+            }`}
+          >
+            {isBlackGothic ? (
+              <GothicCrestSvg className="h-8 w-8" />
+            ) : avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={`Avatar @${username || 'user'}`}
@@ -60,24 +69,17 @@ export default function Header({
             <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
               KAWALDUIT
             </h1>
-            <p className="hidden font-mono text-[11px] font-bold uppercase tracking-wider opacity-75 sm:block">
-              {activeTheme.shortName}
+            <p
+              className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
+                isBlackGothic ? 'block' : 'hidden opacity-75 sm:block'
+              }`}
+            >
+              {isBlackGothic ? 'BLACK GOTHIC' : activeTheme.shortName}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            title="Pengaturan tampilan"
-            aria-label="Pengaturan tampilan"
-            className="pixel-btn-sm kd-surface inline-flex items-center gap-1.5 px-2.5 py-2 font-mono text-xs font-bold sm:px-3"
-          >
-            <Settings className="h-4 w-4 stroke-[2.5]" />
-            <span className="hidden sm:inline">Pengaturan</span>
-          </button>
-
           {/* Compact Theme Dropdown */}
           <div ref={themeMenuRef} className="relative">
             <button

@@ -192,25 +192,48 @@ export function PixelBoltPhoneSvg({ className = 'h-9 w-9' }) {
   );
 }
 
-export function PixelCloudSvg({ className = 'h-12 w-24' }) {
+export function GothicCrestSvg({ className = 'h-8 w-8' }) {
   return (
-    <svg viewBox="0 0 24 12" shapeRendering="crispEdges" aria-hidden="true" className={className}>
-      <rect x="6" y="2" width="6" height="2" fill="#FFFFFF" />
-      <rect x="4" y="4" width="12" height="2" fill="#FFFFFF" />
-      <rect x="14" y="3" width="4" height="2" fill="#FFFFFF" />
-      <rect x="2" y="6" width="20" height="4" fill="#FFFFFF" />
-      <rect x="2" y="9" width="20" height="1" fill="#CBD5E1" />
+    <svg viewBox="0 0 32 32" shapeRendering="crispEdges" aria-hidden="true" className={className}>
+      <path
+        fill="#4A3D44"
+        d="M14 1h4v4h4v4h4v19H6V9h4V5h4z"
+      />
+      <path fill="#EAE4E6" d="M15 4h2v4h4v3h3v14H8V11h3V8h4z" />
+      <path fill="#8E8287" d="M4 28h24v2H4zM13 1h6v2h-6zM5 13h3v2H5zM24 13h3v2h-3z" />
+      <path fill="#4A3D44" d="M14 15h4v11h-4zM10 15h2v4h-2zM20 15h2v4h-2z" />
     </svg>
   );
 }
 
-export function PixelStarSvg({ className = 'h-6 w-6' }) {
+export function GothicPixelSkullSvg({ className = 'h-10 w-10' }) {
   return (
-    <svg viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true" className={className}>
-      <rect x="4" y="0" width="1" height="9" fill="#FACC15" />
-      <rect x="0" y="4" width="9" height="1" fill="#FACC15" />
-      <rect x="2" y="2" width="5" height="5" fill="#FEF08A" />
-      <rect x="4" y="4" width="1" height="1" fill="#FFFFFF" />
+    <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" className={className}>
+      <path fill="#4A3D44" d="M5 1h6v1h2v2h1v5h-1v2h-2v3H9v-2H7v2H5v-3H3v-2H2V4h1V2h2z" />
+      <path fill="#D8CFD2" d="M5 2h6v1h2v6h-1v2h-2v2H9v-2H7v2H6v-2H4V9H3V4h1V3h1z" />
+      <path fill="#0B090A" d="M4 5h3v3H4zM9 5h3v3H9zM6 9h4v1H6zM5 12h2v2H5zM9 12h2v2H9z" />
+      <path fill="#8E8287" d="M5 3h2v1H5zM4 4h1v1H4zM10 3h1v1h-1z" />
+    </svg>
+  );
+}
+
+export function GothicTrendArrowSvg({ className = 'h-10 w-10' }) {
+  return (
+    <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" className={className}>
+      <path fill="#4A3D44" d="M2 11h3V8h3V5h3V2h4v4h-2V4h-1v3h-3v3H6v3H2z" />
+      <path fill="#7FA38D" d="M2 10h3V7h3V4h3V1h4v4h-2V3h-1v3H9v3H6v3H2z" />
+      <path fill="#B7C7BA" d="M3 10h2V8h2v1H5v3H3zM9 5h2v1H9z" />
+    </svg>
+  );
+}
+
+export function GothicPixelFlameSvg({ className = 'h-10 w-10' }) {
+  return (
+    <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" className={className}>
+      <path fill="#4A3D44" d="M7 1h2v3h2v2h2v3h1v3h-2v2H4v-2H2v-3h1V7h2V5h2z" />
+      <path fill="#D8CFD2" d="M7 2h2v3h2v2h2v5h-2v2H5v-2H3v-3h2V7h2z" />
+      <path fill="#8E8287" d="M8 5h1v3h2v2h1v2h-2v1H6v-2H5v-2h2V7h1z" />
+      <path fill="#EFEAEB" d="M8 9h2v3H8v1H7v-2h1z" />
     </svg>
   );
 }

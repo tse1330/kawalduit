@@ -48,7 +48,7 @@ export default function BudgetSection({
   budgets,
   expenseByCategory = [],
   loading,
-  theme = '8bit-dark',
+  theme = 'black-gothic',
   onAddBudget,
   onEditBudget,
   onDeleteBudget,
@@ -80,7 +80,7 @@ export default function BudgetSection({
     <section aria-label="Budget Bulanan" className="pixel-card kd-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="pixel-badge kd-surface-alt flex h-10 w-10 items-center justify-center">
+          <div className="pixel-badge kd-gothic-icon-frame kd-surface-alt flex h-10 w-10 items-center justify-center">
             {isGore ? (
               <HeartPulse className="h-5 w-5 stroke-[2.5] text-red-500" />
             ) : (

@@ -1,16 +1,7 @@
 export const THEME_STORAGE_KEY = 'kawalduit_theme';
-export const DEFAULT_THEME = '8bit-dark';
+export const DEFAULT_THEME = 'black-gothic';
 
 export const THEMES = [
-  {
-    id: '8bit-dark',
-    name: '8-Bit Arcade Dark',
-    shortName: '8-Bit Dark',
-    modeLabel: 'MODE: 8-BIT // D1 SYNCED',
-    themeColor: '#0B0D14',
-    isDark: true,
-    swatches: ['#0B0D14', '#FACC15', '#FB923C'],
-  },
   {
     id: 'gore-brutal',
     name: 'Radikal Gore',
@@ -21,24 +12,6 @@ export const THEMES = [
     swatches: ['#070506', '#DC2626', '#7F1D1D'],
   },
   {
-    id: 'black-gothic',
-    name: 'Black Gothic',
-    shortName: 'Black Gothic',
-    modeLabel: 'MODE: BLACK GOTHIC // OBSIDIAN LEDGER',
-    themeColor: '#0B0A0B',
-    isDark: true,
-    swatches: ['#0B0A0B', '#A64B59', '#2A2425'],
-  },
-  {
-    id: 'pipboy',
-    name: 'PIP-BOY CRT',
-    shortName: 'PIP-BOY CRT',
-    modeLabel: 'MODE: VAULT-TEC // CRT 3000',
-    themeColor: '#040804',
-    isDark: true,
-    swatches: ['#040804', '#14FE17', '#8CFF8E'],
-  },
-  {
     id: 'solarpaper',
     name: 'SOLAR PAPER',
     shortName: 'SOLAR PAPER',
@@ -47,12 +20,21 @@ export const THEMES = [
     isDark: false,
     swatches: ['#F4F1EA', '#EA580C', '#1C1917'],
   },
+  {
+    id: 'black-gothic',
+    name: 'Black Gothic',
+    shortName: 'Black Gothic',
+    modeLabel: 'MODE: BLACK GOTHIC // OBSIDIAN LEDGER',
+    themeColor: '#0B090A',
+    isDark: true,
+    swatches: ['#0B090A', '#4A3D44', '#1E191C'],
+  },
 ];
 
 const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));
 
 export function normalizeTheme(rawTheme) {
-  if (rawTheme === 'dark') return '8bit-dark';
+  if (rawTheme === 'dark') return DEFAULT_THEME;
   if (typeof rawTheme === 'string' && VALID_THEME_IDS.has(rawTheme)) {
     return rawTheme;
   }
