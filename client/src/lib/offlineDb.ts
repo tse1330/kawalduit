@@ -15,6 +15,10 @@ export type OfflineTransaction = {
   lastError?: string;
 };
 
+export function normalizeAvatarValue(avatar: unknown): string | null {
+  return typeof avatar === 'string' ? avatar : null;
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
     return Promise.reject(new Error('Penyimpanan offline tidak tersedia di browser ini.'));
@@ -90,13 +94,33 @@ export async function deleteOfflineCache(key: string): Promise<void> {
 }
 
 export async function saveOfflineSessionProfile(profile: Record<string, unknown>): Promise<void> {
+  const safeProfile = {
+    ...profile,
+    avatarUrl: normalizeAvatarValue(profile.avatarUrl),
+  };
   const sessionExpiresAt = Number(profile.sessionExpiresAt);
   await writeOfflineCache('session-profile', {
-    profile,
+    profile: safeProfile,
     expiresAt: Number.isFinite(sessionExpiresAt)
       ? sessionExpiresAt
       : Date.now() + 43_200_000,
   });
+}
+
+export async function writeOfflineAvatarCache(username: string, avatar: unknown): Promise<void> {
+  const avatarUrl = normalizeAvatarValue(avatar);
+  await writeOfflineCache(userCacheKey('avatar', username), { avatarUrl });
+
+  const cachedSession = await readOfflineCache<{
+    profile: Record<string, unknown>;
+    expiresAt: number;
+  }>('session-profile');
+  if (cachedSession) {
+    await writeOfflineCache('session-profile', {
+      ...cachedSession,
+      profile: { ...cachedSession.profile, avatarUrl },
+    });
+  }
 }
 
 export async function readOfflineSessionProfile<T>(): Promise<T | undefined> {

@@ -3,6 +3,7 @@ import { Check, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
 import { THEMES } from '../lib/themes';
 import { updateAvatar } from '../lib/api';
 import AvatarCropper from './AvatarCropper';
+import { normalizeAvatarValue } from '../lib/offlineDb.ts';
 
 const PRESET_SPECS = [
   {
@@ -141,11 +142,17 @@ export default function AvatarModal({
   theme,
   onSelectTheme,
 }) {
-  const [draftAvatar, setDraftAvatar] = useState(currentAvatarUrl || null);
+  const [draftAvatar, setDraftAvatarState] = useState(() =>
+    normalizeAvatarValue(currentAvatarUrl)
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [cropSource, setCropSource] = useState(null);
   const fileInputRef = useRef(null);
+
+  function setDraftAvatar(value) {
+    setDraftAvatarState(normalizeAvatarValue(value));
+  }
 
   const presets = useMemo(
     () =>
@@ -158,7 +165,7 @@ export default function AvatarModal({
 
   useEffect(() => {
     if (isOpen) {
-      setDraftAvatar(currentAvatarUrl || null);
+      setDraftAvatar(currentAvatarUrl);
       setError('');
       setCropSource(null);
     }
@@ -180,15 +187,16 @@ export default function AvatarModal({
     setCropSource(URL.createObjectURL(file));
   }
 
-  async function handleSave(avatarToSave = draftAvatar) {
+  async function saveAvatar(avatar) {
     setSaving(true);
     setError('');
     try {
+      const avatarToSave = normalizeAvatarValue(avatar);
       if (typeof avatarToSave === 'string' && avatarToSave.length > 40000) {
         throw new Error('Ukuran gambar setelah kompresi masih terlalu besar.');
       }
       const res = await updateAvatar(avatarToSave);
-      onSaved(res.avatarUrl ?? null);
+      onSaved(normalizeAvatarValue(res.avatarUrl));
       onClose();
       return true;
     } catch (err) {
@@ -199,9 +207,22 @@ export default function AvatarModal({
     }
   }
 
+  function handleSaveAvatar() {
+    return saveAvatar(draftAvatar);
+  }
+
+  async function handleSaveCroppedAvatar(avatar) {
+    const safeAvatar = normalizeAvatarValue(avatar);
+    setDraftAvatar(safeAvatar);
+    return saveAvatar(safeAvatar);
+  }
+
   async function handleCropConfirm(croppedAvatar) {
-    setDraftAvatar(croppedAvatar);
-    return handleSave(croppedAvatar);
+    return handleSaveCroppedAvatar(croppedAvatar);
+  }
+
+  function handleResetAvatar() {
+    setDraftAvatar(null);
   }
 
   return (
@@ -283,7 +304,7 @@ export default function AvatarModal({
 
             <button
               type="button"
-              onClick={() => setDraftAvatar(null)}
+              onClick={() => handleResetAvatar()}
               className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -378,7 +399,7 @@ export default function AvatarModal({
           <button
             type="button"
             disabled={saving}
-            onClick={handleSave}
+            onClick={() => void handleSaveAvatar()}
             className="pixel-btn kd-accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />

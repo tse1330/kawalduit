@@ -3,6 +3,7 @@ import {
   saveOfflineSessionProfile,
   userCacheKey,
   writeOfflineCache,
+  writeOfflineAvatarCache,
   clearOfflineSessionProfile,
 } from './offlineDb.ts';
 
@@ -232,9 +233,18 @@ export function adminResetUserPin(userId) {
 }
 
 export function updateAvatar(avatarUrl) {
+  const safeAvatar = typeof avatarUrl === 'string' ? avatarUrl : null;
   return request('/api/user/avatar', {
     method: 'POST',
-    body: JSON.stringify({ avatarUrl }),
+    body: JSON.stringify({ avatarUrl: safeAvatar }),
+  }).then(async (data) => {
+    await writeOfflineAvatarCache(activeUser, safeAvatar).catch((error) =>
+      console.warn('Gagal memperbarui cache avatar offline.', error)
+    );
+    return {
+      ...data,
+      avatarUrl: typeof data?.avatarUrl === 'string' ? data.avatarUrl : null,
+    };
   });
 }
 
