@@ -240,11 +240,11 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
   return (
     <div
       data-theme={theme}
-      className="kd-lock-screen relative flex min-h-screen items-center justify-center px-4"
+      className="kd-lock-screen kd-auth-gate relative flex min-h-dvh flex-col items-center px-4"
     >
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
-      <div className="pixel-card kd-surface relative z-10 w-full max-w-sm overflow-hidden p-0">
+      <div className="pixel-card kd-surface relative z-10 my-auto w-full max-w-sm overflow-hidden p-0">
         {/* Terminal Top Bar */}
         <div className="kd-surface-alt flex items-center gap-2 border-b-2 border-black/40 px-3.5 py-2 font-mono text-[10px] font-bold">
           <div className="flex items-center gap-1" aria-hidden="true">
@@ -481,6 +481,19 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
         </form>
         </div>
       </div>
+
+      <footer className="kd-auth-footer relative z-10 mt-auto flex w-full items-center justify-center gap-3 border-t py-3 font-mono text-xs">
+        <span>KawalDuit v1.0.0</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://github.com/tse1330/kawalduit/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 transition hover:opacity-100"
+        >
+          Download APK
+        </a>
+      </footer>
     </div>
   );
 }
