@@ -1,6 +1,16 @@
+import {
+  readOfflineCache,
+  saveOfflineSessionProfile,
+  userCacheKey,
+  writeOfflineCache,
+  clearOfflineSessionProfile,
+} from './offlineDb.ts';
+
 let activeUser = '';
 let activeToken = '';
 let unauthorizedHandler = null;
+let apiOffline = false;
+const OFFLINE_SESSION_KEY = 'kawalduit_offline_session';
 
 try {
   if (typeof localStorage !== 'undefined') {
@@ -21,35 +31,109 @@ export function getActiveUser() {
 export function setAuthSession(username, token) {
   activeUser = (username || '').trim();
   activeToken = token || '';
+  if (activeUser) {
+    try {
+      localStorage.setItem(OFFLINE_SESSION_KEY, activeUser.toLowerCase());
+    } catch (error) {
+      console.warn('Gagal menyimpan penanda sesi offline.', error);
+    }
+  }
+}
+
+export function hasOfflineSession(username) {
+  try {
+    return (
+      Boolean(username) &&
+      localStorage.getItem(OFFLINE_SESSION_KEY) === String(username).trim().toLowerCase()
+    );
+  } catch (error) {
+    console.warn('Gagal membaca penanda sesi offline.', error);
+    return false;
+  }
 }
 
 export function clearAuthSession() {
   const tokenToRevoke = activeToken;
   activeUser = '';
   activeToken = '';
+  try {
+    localStorage.removeItem(OFFLINE_SESSION_KEY);
+  } catch (error) {
+    console.warn('Gagal menghapus penanda sesi offline.', error);
+  }
 
-  if (tokenToRevoke) {
-    fetch('/api/auth/logout', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-session-token': tokenToRevoke,
-      },
-    }).catch(() => {});
+  void clearOfflineSessionProfile().catch((error) =>
+    console.warn('Gagal menghapus sesi offline lokal.', error)
+  );
+  fetch('/api/auth/logout', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(tokenToRevoke ? { 'x-session-token': tokenToRevoke } : {}),
+    },
+  }).catch(() => {});
+}
+
+export function isNetworkError(error) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  return (
+    error instanceof TypeError &&
+    /failed to fetch|network request failed|load failed/i.test(error.message)
+  );
+}
+
+export function isApiOffline() {
+  return apiOffline || (typeof navigator !== 'undefined' && !navigator.onLine);
+}
+
+function cacheKey(name, detail = '') {
+  return userCacheKey(name, activeUser, detail);
+}
+
+async function writeCache(key, value) {
+  try {
+    await writeOfflineCache(key, value);
+  } catch (error) {
+    console.warn('Gagal memperbarui cache offline.', error);
+  }
+}
+
+async function requestWithOfflineCache(url, key) {
+  try {
+    const data = await request(url);
+    await writeCache(key, data);
+    return data;
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    try {
+      const cached = await readOfflineCache(key);
+      if (cached !== undefined) return cached;
+    } catch (cacheError) {
+      console.warn('Gagal membaca cache offline.', cacheError);
+    }
+    throw error;
   }
 }
 
 async function request(url, options = {}) {
   const { headers: optionHeaders, ...restOptions } = options;
 
-  const res = await fetch(url, {
-    ...restOptions,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(activeToken ? { 'x-session-token': activeToken } : {}),
-      ...(optionHeaders || {}),
-    },
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      ...restOptions,
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(activeToken ? { 'x-session-token': activeToken } : {}),
+        ...(optionHeaders || {}),
+      },
+    });
+  } catch (error) {
+    if (isNetworkError(error)) apiOffline = true;
+    throw error;
+  }
+  apiOffline = false;
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -75,7 +159,22 @@ export async function verifyCredentials(username, pin) {
   });
   const loggedInUser = data?.user?.username || normalizedUser;
   setAuthSession(loggedInUser, data?.token || '');
+  if (data?.user) {
+    await saveOfflineSessionProfile(data.user).catch((error) =>
+      console.warn('Gagal menyimpan profil sesi offline.', error)
+    );
+  }
   return loggedInUser;
+}
+
+export async function fetchAuthUser() {
+  const data = await request('/api/auth/me');
+  if (!data?.user?.username) throw new Error('Profil sesi tidak valid.');
+  activeUser = data.user.username;
+  await saveOfflineSessionProfile(data.user).catch((error) =>
+    console.warn('Gagal menyimpan profil sesi offline.', error)
+  );
+  return data.user;
 }
 
 export function fetchAuthConfig() {
@@ -97,6 +196,11 @@ export async function registerAccount({ username, pin, inviteCode }) {
     throw new Error('Token sesi tidak tersedia dari server.');
   }
   setAuthSession(createdUsername, data.token);
+  if (data?.user) {
+    await saveOfflineSessionProfile(data.user).catch((error) =>
+      console.warn('Gagal menyimpan profil sesi offline.', error)
+    );
+  }
   return {
     username: createdUsername,
     recoveryCode: data?.recoveryCode || '',
@@ -147,7 +251,7 @@ export async function updateUsername(newUsername, currentPin) {
 }
 
 export function fetchWallets() {
-  return request('/api/wallets');
+  return requestWithOfflineCache('/api/wallets', cacheKey('wallets'));
 }
 
 export function createWallet(payload) {
@@ -171,13 +275,21 @@ export function fetchTransactions(filters = {}) {
   if (filters.wallet_id) params.set('wallet_id', String(filters.wallet_id));
   if (filters.search) params.set('search', filters.search);
   const qs = params.toString();
-  return request(`/api/transactions${qs ? `?${qs}` : ''}`);
+  const detail = JSON.stringify(filters);
+  return requestWithOfflineCache(
+    `/api/transactions${qs ? `?${qs}` : ''}`,
+    cacheKey('transactions', detail)
+  );
 }
 
 export function createTransaction(payload) {
+  const body = {
+    ...payload,
+    client_tx_id: payload.client_tx_id || crypto.randomUUID(),
+  };
   return request('/api/transactions', {
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 }
 
@@ -185,11 +297,23 @@ export function fetchSummary(month, days = 14) {
   const params = new URLSearchParams();
   if (month) params.set('month', month);
   if (days) params.set('days', String(days));
-  return request(`/api/summary?${params.toString()}`);
+  return requestWithOfflineCache(
+    `/api/summary?${params.toString()}`,
+    cacheKey('summary', `${month || ''}:${days}`)
+  ).then(async (data) => {
+    const categories = [
+      ...new Set([
+        ...(data.expenseByCategory || []).map((item) => item.category),
+        ...(data.budgetExpenseByCategory || []).map((item) => item.category),
+      ]),
+    ];
+    await writeCache(cacheKey('categories'), categories);
+    return data;
+  });
 }
 
 export function fetchBudgets() {
-  return request('/api/budgets');
+  return requestWithOfflineCache('/api/budgets', cacheKey('budgets'));
 }
 
 export function saveBudget(payload) {

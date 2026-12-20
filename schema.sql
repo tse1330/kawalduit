@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   to_wallet_id INTEGER NULL REFERENCES wallets(id),
   note TEXT DEFAULT '',
   date TEXT NOT NULL,
-  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  client_tx_id TEXT,
+  balance_applied INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);

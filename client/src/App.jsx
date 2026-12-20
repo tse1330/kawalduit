@@ -22,14 +22,28 @@ import {
   createWallet,
   deleteWallet,
   deleteBudget,
+  fetchAuthUser,
   fetchBudgets,
   fetchSummary,
   fetchTransactions,
   fetchWallets,
+  hasOfflineSession,
+  isApiOffline,
+  isNetworkError,
   saveBudget,
+  setAuthSession,
   setUnauthorizedHandler,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
+import {
+  enqueueOfflineTransaction,
+  listOfflineTransactions,
+  readOfflineSessionProfile,
+  removeOfflineTransaction,
+  updateOfflineTransaction,
+  userCacheKey,
+  writeOfflineCache,
+} from './lib/offlineDb.ts';
 import {
   installAudioUnlockListeners,
   playBudgetAlertChime,
@@ -64,6 +78,27 @@ function getInitialHideBalance() {
   }
 }
 
+function persistOfflineCache(key, value) {
+  void writeOfflineCache(key, value).catch((error) =>
+    console.warn('Gagal menyimpan perubahan lokal ke cache offline.', error)
+  );
+}
+
+function matchesTransactionFilters(transaction, filters, search) {
+  if (filters.month && String(transaction.date).slice(0, 7) !== filters.month) return false;
+  if (filters.type && transaction.type !== filters.type) return false;
+  if (filters.category && transaction.category !== filters.category) return false;
+  if (
+    filters.wallet_id &&
+    String(transaction.wallet_id) !== String(filters.wallet_id) &&
+    String(transaction.to_wallet_id || '') !== String(filters.wallet_id)
+  ) {
+    return false;
+  }
+  const searchText = `${transaction.note || ''} ${transaction.category || ''}`.toLowerCase();
+  return !search || searchText.includes(search.toLowerCase());
+}
+
 function Dashboard({
   onLock,
   theme,
@@ -83,6 +118,11 @@ function Dashboard({
   const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [budgetAlerts, setBudgetAlerts] = useState([]);
+  const [pendingTransactions, setPendingTransactions] = useState([]);
+  const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
+  const [syncingCount, setSyncingCount] = useState(0);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const syncingRef = useRef(false);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
@@ -134,8 +174,10 @@ function Dashboard({
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setAvatarUrl(summaryRes?.user?.avatarUrl || null);
       setBudgets(budgetsRes.budgets || []);
+      setIsOffline(isApiOffline());
       setErrorMsg('');
     } catch (err) {
+      if (isNetworkError(err)) setIsOffline(true);
       setErrorMsg(err.message || 'Gagal memuat ringkasan keuangan.');
     } finally {
       setLoadingDashboard(false);
@@ -152,14 +194,42 @@ function Dashboard({
         wallet_id: filters.wallet_id,
         search: debouncedSearch,
       });
-      setTransactions(res.transactions);
+      const queued = await listOfflineTransactions(username);
+      setPendingTransactions(queued);
+      const pendingRows = queued
+        .map((item) => {
+          const wallet = wallets.find((entry) => entry.id === item.payload.wallet_id);
+          const destinationWallet = wallets.find(
+            (entry) => entry.id === item.payload.to_wallet_id
+          );
+          return {
+            ...item.payload,
+            id: `pending:${item.client_tx_id}`,
+            client_tx_id: item.client_tx_id,
+            sync_status: item.retryStatus,
+            wallet_name: wallet?.name || 'Dompet',
+            to_wallet_name: destinationWallet?.name || '',
+          };
+        })
+        .filter((item) =>
+          matchesTransactionFilters(item, filters, debouncedSearch)
+        );
+      setTransactions([
+        ...pendingRows,
+        ...res.transactions.filter(
+          (transaction) =>
+            !pendingRows.some((pending) => pending.client_tx_id === transaction.client_tx_id)
+        ),
+      ]);
+      setIsOffline(isApiOffline());
       setErrorMsg('');
     } catch (err) {
+      if (isNetworkError(err)) setIsOffline(true);
       setErrorMsg(err.message || 'Gagal memuat riwayat transaksi.');
     } finally {
       setLoadingTransactions(false);
     }
-  }, [month, filters.type, filters.category, filters.wallet_id, debouncedSearch]);
+  }, [month, filters.type, filters.category, filters.wallet_id, debouncedSearch, username, wallets]);
 
   useEffect(() => {
     loadWalletsAndSummary();
@@ -177,13 +247,80 @@ function Dashboard({
     loadTransactions();
   }, [loadTransactions]);
 
-  async function refreshAll() {
+  const refreshAll = useCallback(async () => {
     await Promise.all([loadWalletsAndSummary(), loadTransactions()]);
-  }
+  }, [loadWalletsAndSummary, loadTransactions]);
 
   async function handleCreateTransaction(payload) {
-    await createTransaction(payload);
-    await refreshAll();
+    const clientTxId = crypto.randomUUID();
+    const transaction = { ...payload, client_tx_id: clientTxId };
+    try {
+      await createTransaction(transaction);
+      await refreshAll();
+    } catch (error) {
+      if (!isNetworkError(error)) throw error;
+
+      const queuedItem = {
+        client_tx_id: clientTxId,
+        username,
+        payload: transaction,
+        queuedAt: Date.now(),
+        retryStatus: 'queued',
+        attempts: 0,
+      };
+      await enqueueOfflineTransaction(queuedItem);
+
+      const sourceWallet = wallets.find((wallet) => wallet.id === payload.wallet_id);
+      const destinationWallet = wallets.find((wallet) => wallet.id === payload.to_wallet_id);
+      const pendingRow = {
+        ...transaction,
+        id: `pending:${clientTxId}`,
+        sync_status: 'queued',
+        wallet_name: sourceWallet?.name || 'Dompet',
+        to_wallet_name: destinationWallet?.name || '',
+      };
+      const updatedWallets = wallets.map((wallet) => {
+        if (wallet.id === payload.wallet_id) {
+          const delta =
+            payload.type === 'INCOME'
+              ? payload.amount
+              : payload.type === 'EXPENSE' || payload.type === 'TRANSFER'
+                ? -payload.amount
+                : 0;
+          return { ...wallet, balance: wallet.balance + delta };
+        }
+        if (payload.type === 'TRANSFER' && wallet.id === payload.to_wallet_id) {
+          return { ...wallet, balance: wallet.balance + payload.amount };
+        }
+        return wallet;
+      });
+      setWallets(updatedWallets);
+      persistOfflineCache(userCacheKey('wallets', username), { wallets: updatedWallets });
+      const showsPendingTransaction = matchesTransactionFilters(
+        pendingRow,
+        { ...filters, month },
+        debouncedSearch
+      );
+      const updatedTransactions = showsPendingTransaction
+        ? [pendingRow, ...transactions]
+        : transactions;
+      setTransactions(updatedTransactions);
+      const filterKey = JSON.stringify({
+        month,
+        type: filters.type,
+        category: filters.category,
+        wallet_id: filters.wallet_id,
+        search: debouncedSearch,
+      });
+      if (showsPendingTransaction) {
+        persistOfflineCache(
+          userCacheKey('transactions', username, filterKey),
+          { transactions: updatedTransactions }
+        );
+      }
+      setPendingTransactions((current) => [...current, queuedItem]);
+      setIsOffline(true);
+    }
   }
 
   async function handleCreateWallet(payload) {
@@ -213,6 +350,80 @@ function Dashboard({
 
   const dismissBudgetAlerts = useCallback(() => setBudgetAlerts([]), []);
 
+  const syncOfflineTransactions = useCallback(async () => {
+    if (syncingRef.current || !navigator.onLine) return;
+    syncingRef.current = true;
+    let startedSync = false;
+    try {
+      const queue = await listOfflineTransactions(username);
+      if (queue.length === 0) return;
+      startedSync = true;
+      setSyncingCount(queue.length);
+      setIsSyncing(true);
+      for (const item of queue) {
+        await updateOfflineTransaction(item.client_tx_id, {
+          retryStatus: 'syncing',
+          attempts: item.attempts + 1,
+        });
+        try {
+          await createTransaction({
+            ...item.payload,
+            client_tx_id: item.client_tx_id,
+          });
+          await removeOfflineTransaction(item.client_tx_id);
+        } catch (error) {
+          const remaining = await listOfflineTransactions(username);
+          setPendingTransactions(remaining);
+          setSyncingCount(remaining.length);
+          if (isNetworkError(error)) {
+            await updateOfflineTransaction(item.client_tx_id, {
+              retryStatus: 'queued',
+              lastError: error.message,
+            });
+            setIsOffline(true);
+            break;
+          }
+          await updateOfflineTransaction(item.client_tx_id, {
+            retryStatus: 'failed',
+            lastError: error.message || 'Gagal menyinkronkan transaksi.',
+          });
+          break;
+        }
+        const remaining = await listOfflineTransactions(username);
+        setPendingTransactions(remaining);
+        setSyncingCount(remaining.length);
+      }
+      const remaining = await listOfflineTransactions(username);
+      setPendingTransactions(remaining);
+      setIsOffline(isApiOffline());
+      await refreshAll();
+    } catch (error) {
+      console.error('Gagal menyinkronkan transaksi offline.', error);
+    } finally {
+      if (startedSync) {
+        setSyncingCount(0);
+        setIsSyncing(false);
+      }
+      syncingRef.current = false;
+    }
+  }, [username, refreshAll]);
+
+  useEffect(() => {
+    const handleOffline = () => setIsOffline(true);
+    const handleOnline = () => {
+      setIsOffline(false);
+      void syncOfflineTransactions();
+      void refreshAll();
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    if (navigator.onLine) void syncOfflineTransactions();
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [syncOfflineTransactions, refreshAll]);
+
   async function handleExportCsv() {
     setExporting(true);
     try {
@@ -239,7 +450,6 @@ function Dashboard({
       <Header
         onLock={onLock}
         theme={theme}
-        onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
         avatarUrl={avatarUrl}
@@ -247,6 +457,11 @@ function Dashboard({
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
         onEditUsername={() => setUsernameModalOpen(true)}
+        isOffline={isOffline}
+        isSyncing={isSyncing}
+        pendingCount={pendingTransactions.length}
+        syncingCount={syncingCount}
+        onSync={() => void syncOfflineTransactions()}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
@@ -348,6 +563,8 @@ function Dashboard({
         username={username}
         currentAvatarUrl={avatarUrl}
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+        theme={theme}
+        onSelectTheme={onSelectTheme}
       />
 
       <UsernameModal
@@ -364,6 +581,7 @@ function Dashboard({
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [activeUser, setActiveUser] = useState('');
+  const [restoringSession, setRestoringSession] = useState(true);
   const [theme, setTheme] = useState(getStoredTheme);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
@@ -382,6 +600,44 @@ export default function App() {
       setIsUnlocked(false);
     });
     return () => setUnauthorizedHandler(null);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function restoreSession() {
+      try {
+        const user = await fetchAuthUser();
+        if (!active) return;
+        setAuthSession(user.username, '');
+        setActiveUser(user.username);
+        setTheme(getStoredTheme(user.username));
+        setIsUnlocked(true);
+      } catch (error) {
+        if (isNetworkError(error)) {
+          try {
+            const cachedUser = await readOfflineSessionProfile();
+            if (
+              active &&
+              cachedUser?.username &&
+              hasOfflineSession(cachedUser.username)
+            ) {
+              setAuthSession(cachedUser.username, '');
+              setActiveUser(cachedUser.username);
+              setTheme(getStoredTheme(cachedUser.username));
+              setIsUnlocked(true);
+            }
+          } catch (cacheError) {
+            console.warn('Gagal memulihkan sesi offline.', cacheError);
+          }
+        }
+      } finally {
+        if (active) setRestoringSession(false);
+      }
+    }
+    void restoreSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleLock = useCallback(() => {
@@ -431,6 +687,13 @@ export default function App() {
   }
 
   if (!isUnlocked) {
+    if (restoringSession) {
+      return (
+        <div className="kd-lock-screen flex min-h-dvh items-center justify-center font-mono text-sm">
+          Memeriksa sesi...
+        </div>
+      );
+    }
     return (
       <PinLockScreen
         theme={theme}

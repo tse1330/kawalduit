@@ -32,6 +32,7 @@ function applyCors(response, origin) {
   res.headers.set('X-Frame-Options', 'DENY');
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.headers.set('Cache-Control', 'no-store');
   return res;
 }
 
@@ -96,6 +97,7 @@ export async function onRequest(context) {
         username: session.username,
         isOwner: session.id === 'niko',
         avatarUrl: session.avatar_url || null,
+        sessionExpiresAt: expiresAt,
       };
     }
 

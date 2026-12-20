@@ -111,7 +111,7 @@ export async function onRequestPost({ request, env }) {
   const response = jsonResponse(
     {
       token,
-      user: { id: userId, username },
+      user: { id: userId, username, sessionExpiresAt: expiresAt },
       recoveryCode,
     },
     201

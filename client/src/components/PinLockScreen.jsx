@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   fetchAuthConfig,
+  isNetworkError,
   registerAccount,
   resetUserPin,
   verifyCredentials,
@@ -159,6 +160,10 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
       const unlockedUser = await verifyCredentials(cleanUser, pin);
       onUnlock(unlockedUser);
     } catch (err) {
+      if (isNetworkError(err)) {
+        setError('Sedang offline — hubungkan internet untuk masuk');
+        return;
+      }
       const fallbackMsg =
         tab === 'login'
           ? 'Username atau PIN tidak valid.'

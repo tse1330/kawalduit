@@ -171,6 +171,29 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     try {
+      await db
+        .prepare('ALTER TABLE transactions ADD COLUMN client_tx_id TEXT')
+        .run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db
+        .prepare('ALTER TABLE transactions ADD COLUMN balance_applied INTEGER NOT NULL DEFAULT 1')
+        .run();
+    } catch {
+      // Column already exists
+    }
+
+    await db
+      .prepare(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_user_client_tx
+        ON transactions(user_id, client_tx_id)
+      `)
+      .run();
+
+    try {
       await db.prepare('ALTER TABLE users ADD COLUMN recovery_hash TEXT').run();
     } catch {
       // Column already exists
@@ -324,6 +347,7 @@ export function jsonResponse(data, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -353,6 +377,7 @@ export function getTransactionSelectSql(whereClause = '') {
       t.note,
       t.date,
       t.created_at,
+      t.client_tx_id,
       w1.name AS wallet_name,
       w1.type AS wallet_type,
       w2.name AS to_wallet_name,
@@ -370,18 +395,29 @@ export function getTransactionSelectSql(whereClause = '') {
  * A guard ID makes reversals conditional on the transaction still existing.
  * Negative wallet balances are intentionally permitted.
  */
-export function buildBalanceStatements(db, tx, direction = 1, userId, guardTransactionId) {
+export function buildBalanceStatements(
+  db,
+  tx,
+  direction = 1,
+  userId,
+  guardTransactionId,
+  clientTxId
+) {
   const delta = tx.amount * direction;
-  const guard = guardTransactionId === undefined
-    ? ''
-    : ' AND EXISTS (SELECT 1 FROM transactions WHERE id = ? AND user_id = ?)';
+  const guard = clientTxId
+    ? ' AND EXISTS (SELECT 1 FROM transactions WHERE user_id = ? AND client_tx_id = ? AND balance_applied = 0)'
+    : guardTransactionId === undefined
+      ? ''
+      : ' AND EXISTS (SELECT 1 FROM transactions WHERE id = ? AND user_id = ?)';
   const stmt = db.prepare(
     `UPDATE wallets SET balance = balance + ? WHERE id = ? AND user_id = ?${guard}`
   );
   const bind = (amount, walletId) =>
-    guardTransactionId === undefined
-      ? stmt.bind(amount, walletId, userId)
-      : stmt.bind(amount, walletId, userId, guardTransactionId, userId);
+    clientTxId
+      ? stmt.bind(amount, walletId, userId, userId, clientTxId)
+      : guardTransactionId === undefined
+        ? stmt.bind(amount, walletId, userId)
+        : stmt.bind(amount, walletId, userId, guardTransactionId, userId);
 
   if (tx.type === 'INCOME') {
     return [bind(delta, tx.wallet_id)];

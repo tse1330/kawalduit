@@ -98,6 +98,7 @@ export async function onRequestPost(context) {
       username: user.username,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
+      sessionExpiresAt: expiresAt,
     },
   });
   response.headers.set(

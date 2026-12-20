@@ -22,6 +22,7 @@ export async function onRequestGet({ env, data }) {
       username: user.username,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
+      sessionExpiresAt: data.user.sessionExpiresAt,
     },
   });
 }

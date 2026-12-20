@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { Check, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { THEMES } from '../lib/themes';
 import { updateAvatar } from '../lib/api';
+import AvatarCropper from './AvatarCropper';
 
 const PRESET_SPECS = [
   {
@@ -130,49 +132,19 @@ function renderPresetDataUrl(spec) {
   return canvas.toDataURL('image/png');
 }
 
-function cropAndCompressImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    img.onload = () => {
-      try {
-        const size = Math.min(img.width, img.height);
-        const sx = Math.floor((img.width - size) / 2);
-        const sy = Math.floor((img.height - size) / 2);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas tidak didukung browser.'));
-          return;
-        }
-
-        ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-        resolve(dataUrl);
-      } catch (err) {
-        reject(err);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Gagal membaca file gambar.'));
-    };
-
-    img.src = objectUrl;
-  });
-}
-
-export default function AvatarModal({ isOpen, onClose, username, currentAvatarUrl, onSaved }) {
+export default function AvatarModal({
+  isOpen,
+  onClose,
+  username,
+  currentAvatarUrl,
+  onSaved,
+  theme,
+  onSelectTheme,
+}) {
   const [draftAvatar, setDraftAvatar] = useState(currentAvatarUrl || null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [cropSource, setCropSource] = useState(null);
   const fileInputRef = useRef(null);
 
   const presets = useMemo(
@@ -188,41 +160,48 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
     if (isOpen) {
       setDraftAvatar(currentAvatarUrl || null);
       setError('');
+      setCropSource(null);
     }
   }, [isOpen, currentAvatarUrl]);
 
+  useEffect(() => {
+    if (!cropSource) return undefined;
+    return () => URL.revokeObjectURL(cropSource);
+  }, [cropSource]);
+
   if (!isOpen) return null;
 
-  async function handleFileChange(e) {
+  function handleFileChange(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
     setError('');
-    try {
-      const compressed = await cropAndCompressImage(file);
-      if (compressed.length > 40000) {
-        setError('Ukuran gambar setelah kompresi masih terlalu besar.');
-        return;
-      }
-      setDraftAvatar(compressed);
-    } catch (err) {
-      setError(err.message || 'Gagal memproses gambar.');
-    }
+    setCropSource(URL.createObjectURL(file));
   }
 
-  async function handleSave() {
+  async function handleSave(avatarToSave = draftAvatar) {
     setSaving(true);
     setError('');
     try {
-      const res = await updateAvatar(draftAvatar);
+      if (typeof avatarToSave === 'string' && avatarToSave.length > 40000) {
+        throw new Error('Ukuran gambar setelah kompresi masih terlalu besar.');
+      }
+      const res = await updateAvatar(avatarToSave);
       onSaved(res.avatarUrl ?? null);
       onClose();
+      return true;
     } catch (err) {
       setError(err.message || 'Gagal menyimpan avatar.');
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleCropConfirm(croppedAvatar) {
+    setDraftAvatar(croppedAvatar);
+    return handleSave(croppedAvatar);
   }
 
   return (
@@ -235,7 +214,9 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
       <div className="pixel-card kd-surface relative max-h-[90vh] w-full max-w-md overflow-y-auto p-5 sm:p-6">
         <div className="flex items-center justify-between border-b border-current/15 pb-3">
           <div>
-            <h2 className="font-pixel text-xs uppercase sm:text-sm">Profil &amp; Avatar</h2>
+            <h2 className="font-pixel text-xs uppercase sm:text-sm">
+              {cropSource ? 'Potong Foto' : 'Profil & Avatar'}
+            </h2>
             {username && (
               <p className="mt-1 font-mono text-xs font-bold opacity-75">@{username}</p>
             )}
@@ -250,6 +231,26 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
           </button>
         </div>
 
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 border-2 border-black/50 bg-rose-600 px-3 py-2 text-center font-mono text-xs font-bold text-white"
+          >
+            {error}
+          </div>
+        )}
+
+        {cropSource ? (
+          <AvatarCropper
+            src={cropSource}
+            onCancel={() => {
+              setCropSource(null);
+              setError('');
+            }}
+            onConfirm={handleCropConfirm}
+          />
+        ) : (
+          <>
         <div className="mt-5 flex flex-col items-center gap-3">
           <div className="pixel-badge kd-accent-btn flex h-24 w-24 items-center justify-center overflow-hidden">
             {draftAvatar ? (
@@ -319,14 +320,52 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
           </div>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 border-2 border-black/50 bg-rose-600 px-3 py-2 text-center font-mono text-xs font-bold text-white"
-          >
-            {error}
+        <section className="mt-5 font-mono" aria-labelledby="profile-theme-heading">
+          <h3 id="profile-theme-heading" className="mb-2 text-xs font-bold uppercase opacity-80">
+            TEMA TAMPILAN
+          </h3>
+          <div className="flex flex-col gap-2">
+            {THEMES.map((item) => {
+              const isSelected = item.id === theme;
+              const label =
+                item.id === 'gore-brutal'
+                  ? 'Radikal Gore'
+                  : item.id === 'solarpaper'
+                    ? 'Solar Paper'
+                    : 'Black Gothic';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectTheme(item.id)}
+                  className={`pixel-card-sm kd-surface-alt flex w-full items-center gap-3 px-3 py-3 text-left transition ${
+                    isSelected
+                      ? 'border-2 border-[color:var(--kd-accent)]'
+                      : 'hover:opacity-90'
+                  }`}
+                >
+                  <span className="flex shrink-0 gap-1" aria-hidden="true">
+                    {item.swatches.slice(0, 3).map((swatch) => (
+                      <span
+                        key={swatch}
+                        className="h-4 w-4 border border-current/40"
+                        style={{ backgroundColor: swatch }}
+                      />
+                    ))}
+                  </span>
+                  <span className="whitespace-nowrap text-sm font-bold">{label}</span>
+                  {isSelected && (
+                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase text-[color:var(--kd-accent)]">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      Aktif
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        )}
+        </section>
 
         <div className="mt-5 flex justify-end gap-2 font-mono">
           <button
@@ -346,6 +385,8 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
             <span>{saving ? 'Menyimpan...' : 'Simpan Avatar'}</span>
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
