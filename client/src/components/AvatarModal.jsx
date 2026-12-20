@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
 import { THEMES } from '../lib/themes';
 import { updateAvatar } from '../lib/api';
+import AvatarCropper from './AvatarCropper';
 
 const PRESET_SPECS = [
   {
@@ -131,45 +132,6 @@ function renderPresetDataUrl(spec) {
   return canvas.toDataURL('image/png');
 }
 
-function cropAndCompressImage(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    img.onload = () => {
-      try {
-        const size = Math.min(img.width, img.height);
-        const sx = Math.floor((img.width - size) / 2);
-        const sy = Math.floor((img.height - size) / 2);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas tidak didukung browser.'));
-          return;
-        }
-
-        ctx.drawImage(img, sx, sy, size, size, 0, 0, 128, 128);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-        resolve(dataUrl);
-      } catch (err) {
-        reject(err);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Gagal membaca file gambar.'));
-    };
-
-    img.src = objectUrl;
-  });
-}
-
 export default function AvatarModal({
   isOpen,
   onClose,
@@ -182,6 +144,7 @@ export default function AvatarModal({
   const [draftAvatar, setDraftAvatar] = useState(currentAvatarUrl || null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [cropSource, setCropSource] = useState(null);
   const fileInputRef = useRef(null);
 
   const presets = useMemo(
@@ -197,41 +160,48 @@ export default function AvatarModal({
     if (isOpen) {
       setDraftAvatar(currentAvatarUrl || null);
       setError('');
+      setCropSource(null);
     }
   }, [isOpen, currentAvatarUrl]);
 
+  useEffect(() => {
+    if (!cropSource) return undefined;
+    return () => URL.revokeObjectURL(cropSource);
+  }, [cropSource]);
+
   if (!isOpen) return null;
 
-  async function handleFileChange(e) {
+  function handleFileChange(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
     setError('');
-    try {
-      const compressed = await cropAndCompressImage(file);
-      if (compressed.length > 40000) {
-        setError('Ukuran gambar setelah kompresi masih terlalu besar.');
-        return;
-      }
-      setDraftAvatar(compressed);
-    } catch (err) {
-      setError(err.message || 'Gagal memproses gambar.');
-    }
+    setCropSource(URL.createObjectURL(file));
   }
 
-  async function handleSave() {
+  async function handleSave(avatarToSave = draftAvatar) {
     setSaving(true);
     setError('');
     try {
-      const res = await updateAvatar(draftAvatar);
+      if (typeof avatarToSave === 'string' && avatarToSave.length > 40000) {
+        throw new Error('Ukuran gambar setelah kompresi masih terlalu besar.');
+      }
+      const res = await updateAvatar(avatarToSave);
       onSaved(res.avatarUrl ?? null);
       onClose();
+      return true;
     } catch (err) {
       setError(err.message || 'Gagal menyimpan avatar.');
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleCropConfirm(croppedAvatar) {
+    setDraftAvatar(croppedAvatar);
+    return handleSave(croppedAvatar);
   }
 
   return (
@@ -244,7 +214,9 @@ export default function AvatarModal({
       <div className="pixel-card kd-surface relative max-h-[90vh] w-full max-w-md overflow-y-auto p-5 sm:p-6">
         <div className="flex items-center justify-between border-b border-current/15 pb-3">
           <div>
-            <h2 className="font-pixel text-xs uppercase sm:text-sm">Profil &amp; Avatar</h2>
+            <h2 className="font-pixel text-xs uppercase sm:text-sm">
+              {cropSource ? 'Potong Foto' : 'Profil & Avatar'}
+            </h2>
             {username && (
               <p className="mt-1 font-mono text-xs font-bold opacity-75">@{username}</p>
             )}
@@ -259,6 +231,26 @@ export default function AvatarModal({
           </button>
         </div>
 
+        {error && (
+          <div
+            role="alert"
+            className="mt-4 border-2 border-black/50 bg-rose-600 px-3 py-2 text-center font-mono text-xs font-bold text-white"
+          >
+            {error}
+          </div>
+        )}
+
+        {cropSource ? (
+          <AvatarCropper
+            src={cropSource}
+            onCancel={() => {
+              setCropSource(null);
+              setError('');
+            }}
+            onConfirm={handleCropConfirm}
+          />
+        ) : (
+          <>
         <div className="mt-5 flex flex-col items-center gap-3">
           <div className="pixel-badge kd-accent-btn flex h-24 w-24 items-center justify-center overflow-hidden">
             {draftAvatar ? (
@@ -375,15 +367,6 @@ export default function AvatarModal({
           </div>
         </section>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 border-2 border-black/50 bg-rose-600 px-3 py-2 text-center font-mono text-xs font-bold text-white"
-          >
-            {error}
-          </div>
-        )}
-
         <div className="mt-5 flex justify-end gap-2 font-mono">
           <button
             type="button"
@@ -402,6 +385,8 @@ export default function AvatarModal({
             <span>{saving ? 'Menyimpan...' : 'Simpan Avatar'}</span>
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );
