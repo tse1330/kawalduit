@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowUpDown, X } from 'lucide-react';
 import { formatRupiah, formatThousandInput, parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
+import { unlockAudio } from '../lib/budgetAlertAudio';
 
 export default function TransferModal({ isOpen, wallets, hideBalance, onClose, onSubmit }) {
   const [walletId, setWalletId] = useState('');
@@ -68,6 +69,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
 
     const isoDate = date.length === 16 ? `${date}:00` : date;
 
+    void unlockAudio();
     setSubmitting(true);
     try {
       await onSubmit({

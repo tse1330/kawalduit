@@ -30,7 +30,11 @@ import {
   setUnauthorizedHandler,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
-import { playBudgetAlertChime } from './lib/budgetAlertAudio';
+import {
+  installAudioUnlockListeners,
+  playBudgetAlertChime,
+  unlockAudio,
+} from './lib/budgetAlertAudio';
 import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAlerts';
 import { formatMonthLabel, getCurrentMonth, shiftMonth } from './lib/format';
 import {
@@ -102,6 +106,8 @@ function Dashboard({
     }, 220);
     return () => clearTimeout(timer);
   }, [filters.search]);
+
+  useEffect(() => installAudioUnlockListeners(), []);
 
   function handleToggleHideBalance() {
     setHideBalance((prev) => {

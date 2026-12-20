@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { DEFAULT_CATEGORIES, TRANSACTION_TABS } from '../lib/constants';
 import { formatThousandInput, parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
+import { unlockAudio } from '../lib/budgetAlertAudio';
 
 export default function TransactionModal({ isOpen, wallets, onClose, onSubmit }) {
   const [type, setType] = useState('EXPENSE');
@@ -80,6 +81,7 @@ export default function TransactionModal({ isOpen, wallets, onClose, onSubmit })
 
     const isoDate = date.length === 16 ? `${date}:00` : date;
 
+    void unlockAudio();
     setSubmitting(true);
     try {
       await onSubmit({
