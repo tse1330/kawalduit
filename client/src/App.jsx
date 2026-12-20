@@ -11,6 +11,7 @@ import TransferModal from './components/TransferModal';
 import WalletModal from './components/WalletModal';
 import BudgetSection from './components/BudgetSection';
 import BudgetModal from './components/BudgetModal';
+import BudgetAlertToast from './components/BudgetAlertToast';
 import PinLockScreen from './components/PinLockScreen';
 import AdminModal from './components/AdminModal';
 import AvatarModal from './components/AvatarModal';
@@ -29,6 +30,8 @@ import {
   setUnauthorizedHandler,
 } from './lib/api';
 import { exportTransactionsCsv } from './lib/csv';
+import { playBudgetAlertChime } from './lib/budgetAlertAudio';
+import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAlerts';
 import { formatMonthLabel, getCurrentMonth, shiftMonth } from './lib/format';
 import {
   applyThemeToDocument,
@@ -75,6 +78,7 @@ function Dashboard({
   const [summary, setSummary] = useState(null);
   const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [budgetAlerts, setBudgetAlerts] = useState([]);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
@@ -156,6 +160,14 @@ function Dashboard({
   }, [loadWalletsAndSummary]);
 
   useEffect(() => {
+    if (loadingDashboard || !summary) return;
+    const newAlerts = getNewlyExceededBudgets(budgets, summary, username);
+    if (newAlerts.length === 0) return;
+    setBudgetAlerts((current) => [...current, ...newAlerts]);
+    void playBudgetAlertChime();
+  }, [budgets, loadingDashboard, summary, username]);
+
+  useEffect(() => {
     loadTransactions();
   }, [loadTransactions]);
 
@@ -182,14 +194,18 @@ function Dashboard({
   }
 
   async function handleSaveBudget(payload) {
-    await saveBudget(payload);
+    const result = await saveBudget(payload);
+    if (result?.budget?.id) resetBudgetAlertState(username, result.budget.id);
     await loadWalletsAndSummary();
   }
 
   async function handleDeleteBudget(id) {
     await deleteBudget(id);
+    resetBudgetAlertState(username, id);
     await loadWalletsAndSummary();
   }
+
+  const dismissBudgetAlerts = useCallback(() => setBudgetAlerts([]), []);
 
   async function handleExportCsv() {
     setExporting(true);
@@ -281,6 +297,8 @@ function Dashboard({
           </main>
         </div>
       </div>
+
+      <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
 
       <TransactionModal
         isOpen={txModalOpen}
