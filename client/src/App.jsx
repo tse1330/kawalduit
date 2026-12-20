@@ -450,7 +450,6 @@ function Dashboard({
       <Header
         onLock={onLock}
         theme={theme}
-        onSelectTheme={onSelectTheme}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
         avatarUrl={avatarUrl}
@@ -564,6 +563,8 @@ function Dashboard({
         username={username}
         currentAvatarUrl={avatarUrl}
         onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+        theme={theme}
+        onSelectTheme={onSelectTheme}
       />
 
       <UsernameModal

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { Check, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { THEMES } from '../lib/themes';
 import { updateAvatar } from '../lib/api';
 
 const PRESET_SPECS = [
@@ -169,7 +170,15 @@ function cropAndCompressImage(file) {
   });
 }
 
-export default function AvatarModal({ isOpen, onClose, username, currentAvatarUrl, onSaved }) {
+export default function AvatarModal({
+  isOpen,
+  onClose,
+  username,
+  currentAvatarUrl,
+  onSaved,
+  theme,
+  onSelectTheme,
+}) {
   const [draftAvatar, setDraftAvatar] = useState(currentAvatarUrl || null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -318,6 +327,53 @@ export default function AvatarModal({ isOpen, onClose, username, currentAvatarUr
             })}
           </div>
         </div>
+
+        <section className="mt-5 font-mono" aria-labelledby="profile-theme-heading">
+          <h3 id="profile-theme-heading" className="mb-2 text-xs font-bold uppercase opacity-80">
+            TEMA TAMPILAN
+          </h3>
+          <div className="flex flex-col gap-2">
+            {THEMES.map((item) => {
+              const isSelected = item.id === theme;
+              const label =
+                item.id === 'gore-brutal'
+                  ? 'Radikal Gore'
+                  : item.id === 'solarpaper'
+                    ? 'Solar Paper'
+                    : 'Black Gothic';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectTheme(item.id)}
+                  className={`pixel-card-sm kd-surface-alt flex w-full items-center gap-3 px-3 py-3 text-left transition ${
+                    isSelected
+                      ? 'border-2 border-[color:var(--kd-accent)]'
+                      : 'hover:opacity-90'
+                  }`}
+                >
+                  <span className="flex shrink-0 gap-1" aria-hidden="true">
+                    {item.swatches.slice(0, 3).map((swatch) => (
+                      <span
+                        key={swatch}
+                        className="h-4 w-4 border border-current/40"
+                        style={{ backgroundColor: swatch }}
+                      />
+                    ))}
+                  </span>
+                  <span className="whitespace-nowrap text-sm font-bold">{label}</span>
+                  {isSelected && (
+                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase text-[color:var(--kd-accent)]">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      Aktif
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         {error && (
           <div

@@ -91,7 +91,7 @@ export default function SyncStatusIndicator({
 
       <div
         id="sync-status-popover"
-        className="kd-sync-popover pixel-card kd-surface absolute left-0 top-full z-50 mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
+        className="kd-sync-popover pixel-card kd-surface absolute right-0 top-full z-[60] mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
       >
         <p aria-live="polite" aria-atomic="true">{statusText}</p>
         {!isOffline && displayCount > 0 && (
