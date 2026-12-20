@@ -46,7 +46,7 @@ function exportCroppedImage(image, imageSize, zoom, offset) {
   } catch {
     webp = '';
   }
-  const preferredType = webp.startsWith('data:image/webp,') ? 'image/webp' : 'image/jpeg';
+  const preferredType = webp.startsWith('data:image/webp;base64,') ? 'image/webp' : 'image/jpeg';
   const qualities = [0.85, 0.75, 0.65, 0.55, 0.45];
   for (const quality of qualities) {
     const dataUrl = canvas.toDataURL(preferredType, quality);
