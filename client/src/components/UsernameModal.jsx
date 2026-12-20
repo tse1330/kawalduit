@@ -67,7 +67,7 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B090A]/80 p-4 backdrop-blur-sm"
+      className="kd-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-[#0B090A]/80 p-4 backdrop-blur-sm"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) handleClose();
