@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Pencil, Shield, Wallet } from 'lucide-react';
+import { Check, ChevronDown, Lock, Shield, UserRound } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
-import { GothicCrestSvg } from './PixelArt';
 import SyncStatusIndicator from './SyncStatusIndicator';
 
 export default function Header({
@@ -22,7 +21,6 @@ export default function Header({
   onSync,
 }) {
   const activeTheme = getThemeMeta(theme);
-  const isBlackGothic = theme === 'black-gothic';
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const themeMenuRef = useRef(null);
@@ -53,41 +51,6 @@ export default function Header({
     <header className="kd-header sticky top-0 z-30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenAvatarModal}
-            title="Ubah avatar"
-            aria-label="Ubah avatar"
-            className={`pixel-badge flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden p-0 transition hover:opacity-85 ${
-              isBlackGothic
-                ? 'kd-gothic-icon-frame kd-surface'
-                : 'kd-accent-btn'
-            }`}
-          >
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={`Avatar @${username || 'user'}`}
-                className="h-full w-full object-cover"
-              />
-            ) : isBlackGothic ? (
-              <GothicCrestSvg className="h-8 w-8" />
-            ) : (
-              <Wallet className="h-5 w-5 stroke-[2.5]" />
-            )}
-          </button>
-          <div>
-            <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
-              KAWALDUIT
-            </h1>
-            <p
-              className={`font-mono text-[11px] font-bold uppercase tracking-wider ${
-                isBlackGothic ? 'block' : 'hidden opacity-75 sm:block'
-              }`}
-            >
-              {isBlackGothic ? 'BLACK GOTHIC' : activeTheme.shortName}
-            </p>
-          </div>
           <SyncStatusIndicator
             isOffline={isOffline}
             isSyncing={isSyncing}
@@ -95,6 +58,53 @@ export default function Header({
             syncingCount={syncingCount}
             onSync={onSync}
           />
+          <div className="flex flex-col leading-tight">
+            <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
+              KAWALDUIT
+            </h1>
+            {username && (
+              <div className="flex items-center gap-1 font-mono text-[11px] opacity-75">
+                <button
+                  type="button"
+                  onClick={onOpenAvatarModal}
+                  title="Ubah avatar"
+                  aria-label="Ubah avatar"
+                  className="inline-flex h-4 w-4 items-center justify-center overflow-hidden rounded-full transition hover:opacity-100"
+                >
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserRound className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={onEditUsername}
+                  title="Ubah username"
+                  aria-label={`Ubah username ${username}`}
+                  className="inline-flex items-center gap-1 transition hover:opacity-100"
+                >
+                  <span>@{username}</span>
+                  <span aria-hidden="true" className="text-[10px]">✎</span>
+                </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={onOpenAdmin}
+                    title="Panel Admin Owner"
+                    aria-label="Buka panel admin"
+                    className="ml-1 inline-flex items-center p-0.5 transition hover:opacity-100"
+                  >
+                    <Shield className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -160,31 +170,6 @@ export default function Header({
               </div>
             )}
           </div>
-
-          {username && (
-            <button
-              type="button"
-              onClick={onEditUsername}
-              className="pixel-badge kd-surface-alt inline-flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs font-bold transition hover:opacity-85"
-              title="Ubah username"
-              aria-label={`Ubah username ${username}`}
-            >
-              @{username}
-              <Pencil className="h-3 w-3 opacity-60" aria-hidden="true" />
-            </button>
-          )}
-
-          {isOwner && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="pixel-btn-sm kd-surface inline-flex items-center gap-1.5 px-2.5 py-2 font-mono text-xs font-bold sm:px-3"
-              title="Panel Admin Owner"
-            >
-              <Shield className="kd-heading-accent h-4 w-4 stroke-[2.5]" />
-              <span className="hidden sm:inline">Admin</span>
-            </button>
-          )}
 
           <button
             type="button"

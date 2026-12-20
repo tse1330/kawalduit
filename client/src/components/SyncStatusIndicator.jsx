@@ -58,7 +58,7 @@ export default function SyncStatusIndicator({
         aria-label={`Status koneksi: ${statusText}`}
         aria-controls="sync-status-popover"
         aria-expanded={isOpen}
-        className="kd-sync-button pixel-btn-sm kd-surface-alt relative flex h-9 w-9 items-center justify-center"
+        className="kd-sync-button pixel-btn-sm kd-surface-alt relative flex h-10 w-10 items-center justify-center"
       >
         <svg
           viewBox="0 0 24 24"
@@ -89,7 +89,7 @@ export default function SyncStatusIndicator({
 
       <div
         id="sync-status-popover"
-        className="kd-sync-popover pixel-card kd-surface absolute right-0 top-full z-50 mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
+        className="kd-sync-popover pixel-card kd-surface absolute left-0 top-full z-50 mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
       >
         <p aria-live="polite" aria-atomic="true">{statusText}</p>
         {!isOffline && pendingCount > 0 && (
