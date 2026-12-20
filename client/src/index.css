@@ -233,9 +233,60 @@ html[data-theme='gore-brutal'] .font-pixel {
   color: var(--kd-text);
 }
 
-.kd-offline-status {
-  border-bottom: 1px solid color-mix(in srgb, var(--kd-border) 45%, transparent);
+.kd-sync-indicator--online {
   color: var(--kd-muted);
+}
+
+.kd-sync-indicator--syncing,
+.kd-sync-indicator--pending {
+  color: var(--kd-accent-text);
+}
+
+.kd-sync-indicator--offline {
+  color: var(--kd-warning, #b45309);
+}
+
+.kd-sync-indicator--online .kd-sync-button {
+  color: var(--kd-muted);
+}
+
+.kd-sync-indicator--syncing .kd-sync-button,
+.kd-sync-indicator--pending .kd-sync-button {
+  color: var(--kd-accent-text);
+}
+
+.kd-sync-indicator--offline .kd-sync-button {
+  color: var(--kd-warning, #b45309);
+}
+
+.kd-sync-count {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.35rem;
+  display: grid;
+  min-width: 1rem;
+  height: 1rem;
+  place-items: center;
+  padding: 0 0.15rem;
+  border: 1px solid currentColor;
+  background: var(--kd-surface);
+  color: inherit;
+  font: 700 9px/1 var(--kd-body-font);
+}
+
+.kd-sync-popover {
+  display: none;
+  color: var(--kd-text);
+}
+
+.kd-sync-indicator[data-open='true'] .kd-sync-popover {
+  display: block;
+}
+
+@media (hover: hover) {
+  .kd-sync-indicator:hover .kd-sync-popover {
+    display: block;
+  }
 }
 
 .kd-pending-sync {

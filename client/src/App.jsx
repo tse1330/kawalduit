@@ -448,29 +448,12 @@ function Dashboard({
         onOpenAdmin={() => setAdminModalOpen(true)}
         onOpenAvatarModal={() => setAvatarModalOpen(true)}
         onEditUsername={() => setUsernameModalOpen(true)}
+        isOffline={isOffline}
+        isSyncing={isSyncing}
+        pendingCount={pendingTransactions.length}
+        syncingCount={syncingCount}
+        onSync={() => void syncOfflineTransactions()}
       />
-
-      <div className="kd-offline-status relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-1.5 font-mono text-xs sm:px-6">
-        <span aria-live="polite">
-          {isSyncing
-            ? `Menyinkronkan ${syncingCount || pendingTransactions.length} transaksi...`
-            : isOffline
-              ? 'Offline • Disimpan lokal'
-              : pendingTransactions.length
-                ? `${pendingTransactions.length} transaksi menunggu sync`
-                : 'Online • Tersinkron'}
-        </span>
-        {pendingTransactions.length > 0 && !isOffline && (
-          <button
-            type="button"
-            onClick={() => void syncOfflineTransactions()}
-            disabled={isSyncing}
-            className="font-bold underline underline-offset-2 disabled:opacity-50"
-          >
-            {isSyncing ? 'Sync...' : 'Sync sekarang'}
-          </button>
-        )}
-      </div>
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
         <div className="rpg-window-frame">

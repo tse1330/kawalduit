@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Lock, Pencil, Shield, Wallet } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
 import { GothicCrestSvg } from './PixelArt';
+import SyncStatusIndicator from './SyncStatusIndicator';
 
 export default function Header({
   onLock,
@@ -14,6 +15,11 @@ export default function Header({
   onOpenAdmin,
   onOpenAvatarModal,
   onEditUsername,
+  isOffline,
+  isSyncing,
+  pendingCount,
+  syncingCount,
+  onSync,
 }) {
   const activeTheme = getThemeMeta(theme);
   const isBlackGothic = theme === 'black-gothic';
@@ -82,6 +88,13 @@ export default function Header({
               {isBlackGothic ? 'BLACK GOTHIC' : activeTheme.shortName}
             </p>
           </div>
+          <SyncStatusIndicator
+            isOffline={isOffline}
+            isSyncing={isSyncing}
+            pendingCount={pendingCount}
+            syncingCount={syncingCount}
+            onSync={onSync}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
