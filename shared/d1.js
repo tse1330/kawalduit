@@ -366,21 +366,31 @@ export function getTransactionSelectSql(whereClause = '') {
 }
 
 /**
- * Returns prepared D1 statements to apply (+1) or revert (-1) a transaction's wallet impact.
+ * Returns D1 statements to apply (+1) or revert (-1) a transaction's wallet impact.
+ * A guard ID makes reversals conditional on the transaction still existing.
  * Negative wallet balances are intentionally permitted.
  */
-export function buildBalanceStatements(db, tx, direction = 1, userId) {
+export function buildBalanceStatements(db, tx, direction = 1, userId, guardTransactionId) {
   const delta = tx.amount * direction;
-  const stmt = db.prepare('UPDATE wallets SET balance = balance + ? WHERE id = ? AND user_id = ?');
+  const guard = guardTransactionId === undefined
+    ? ''
+    : ' AND EXISTS (SELECT 1 FROM transactions WHERE id = ? AND user_id = ?)';
+  const stmt = db.prepare(
+    `UPDATE wallets SET balance = balance + ? WHERE id = ? AND user_id = ?${guard}`
+  );
+  const bind = (amount, walletId) =>
+    guardTransactionId === undefined
+      ? stmt.bind(amount, walletId, userId)
+      : stmt.bind(amount, walletId, userId, guardTransactionId, userId);
 
   if (tx.type === 'INCOME') {
-    return [stmt.bind(delta, tx.wallet_id, userId)];
+    return [bind(delta, tx.wallet_id)];
   }
   if (tx.type === 'EXPENSE') {
-    return [stmt.bind(-delta, tx.wallet_id, userId)];
+    return [bind(-delta, tx.wallet_id)];
   }
   if (tx.type === 'TRANSFER') {
-    return [stmt.bind(-delta, tx.wallet_id, userId), stmt.bind(delta, tx.to_wallet_id, userId)];
+    return [bind(-delta, tx.wallet_id), bind(delta, tx.to_wallet_id)];
   }
   return [];
 }
