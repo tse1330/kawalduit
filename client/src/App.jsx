@@ -353,11 +353,14 @@ function Dashboard({
   const syncOfflineTransactions = useCallback(async () => {
     if (syncingRef.current || !navigator.onLine) return;
     syncingRef.current = true;
-    setIsSyncing(true);
+    let startedSync = false;
     try {
       const queue = await listOfflineTransactions(username);
+      if (queue.length === 0) return;
+      startedSync = true;
       setSyncingCount(queue.length);
-      for (const [index, item] of queue.entries()) {
+      setIsSyncing(true);
+      for (const item of queue) {
         await updateOfflineTransaction(item.client_tx_id, {
           retryStatus: 'syncing',
           attempts: item.attempts + 1,
@@ -369,6 +372,9 @@ function Dashboard({
           });
           await removeOfflineTransaction(item.client_tx_id);
         } catch (error) {
+          const remaining = await listOfflineTransactions(username);
+          setPendingTransactions(remaining);
+          setSyncingCount(remaining.length);
           if (isNetworkError(error)) {
             await updateOfflineTransaction(item.client_tx_id, {
               retryStatus: 'queued',
@@ -383,7 +389,9 @@ function Dashboard({
           });
           break;
         }
-        setSyncingCount(queue.length - index - 1);
+        const remaining = await listOfflineTransactions(username);
+        setPendingTransactions(remaining);
+        setSyncingCount(remaining.length);
       }
       const remaining = await listOfflineTransactions(username);
       setPendingTransactions(remaining);
@@ -392,8 +400,10 @@ function Dashboard({
     } catch (error) {
       console.error('Gagal menyinkronkan transaksi offline.', error);
     } finally {
-      setSyncingCount(0);
-      setIsSyncing(false);
+      if (startedSync) {
+        setSyncingCount(0);
+        setIsSyncing(false);
+      }
       syncingRef.current = false;
     }
   }, [username, refreshAll]);

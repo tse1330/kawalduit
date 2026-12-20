@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Shield, UserRound } from 'lucide-react';
+import { Check, ChevronDown, Lock, Shield, Wallet } from 'lucide-react';
 import { getThemeMeta, THEMES } from '../lib/themes';
+import { GothicCrestSvg } from './PixelArt';
 import SyncStatusIndicator from './SyncStatusIndicator';
 
 export default function Header({
@@ -21,6 +22,7 @@ export default function Header({
   onSync,
 }) {
   const activeTheme = getThemeMeta(theme);
+  const isBlackGothic = theme === 'black-gothic';
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const themeMenuRef = useRef(null);
@@ -51,36 +53,42 @@ export default function Header({
     <header className="kd-header sticky top-0 z-30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <SyncStatusIndicator
-            isOffline={isOffline}
-            isSyncing={isSyncing}
-            pendingCount={pendingCount}
-            syncingCount={syncingCount}
-            onSync={onSync}
-          />
+          <button
+            type="button"
+            onClick={onOpenAvatarModal}
+            title="Ubah avatar"
+            aria-label="Ubah avatar"
+            className={`pixel-badge flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden p-0 transition hover:opacity-85 ${
+              isBlackGothic ? 'kd-gothic-icon-frame kd-surface' : 'kd-accent-btn'
+            }`}
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={`Avatar @${username || 'user'}`}
+                className="h-full w-full object-cover"
+              />
+            ) : isBlackGothic ? (
+              <GothicCrestSvg className="h-8 w-8" />
+            ) : (
+              <Wallet className="h-5 w-5 stroke-[2.5]" />
+            )}
+          </button>
           <div className="flex flex-col leading-tight">
-            <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
-              KAWALDUIT
-            </h1>
+            <div className="flex items-center gap-1">
+              <h1 className="kd-heading-accent font-pixel text-xs tracking-tight sm:text-sm">
+                KAWALDUIT
+              </h1>
+              <SyncStatusIndicator
+                isOffline={isOffline}
+                isSyncing={isSyncing}
+                pendingCount={pendingCount}
+                syncingCount={syncingCount}
+                onSync={onSync}
+              />
+            </div>
             {username && (
               <div className="flex items-center gap-1 font-mono text-[11px] opacity-75">
-                <button
-                  type="button"
-                  onClick={onOpenAvatarModal}
-                  title="Ubah avatar"
-                  aria-label="Ubah avatar"
-                  className="inline-flex h-4 w-4 items-center justify-center overflow-hidden rounded-full transition hover:opacity-100"
-                >
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <UserRound className="h-3 w-3" aria-hidden="true" />
-                  )}
-                </button>
                 <button
                   type="button"
                   onClick={onEditUsername}

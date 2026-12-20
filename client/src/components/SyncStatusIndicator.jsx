@@ -9,18 +9,20 @@ export default function SyncStatusIndicator({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const indicatorRef = useRef(null);
+  const displayCount = Math.max(pendingCount, syncingCount);
+  const showSyncing = isSyncing && syncingCount > 0;
   const statusText = isOffline
     ? pendingCount
-      ? `Offline • ${pendingCount} transaksi menunggu sync`
+      ? `Offline • ${pendingCount} menunggu sync`
       : 'Offline • Disimpan lokal'
-    : isSyncing
-      ? `Menyinkronkan ${syncingCount || pendingCount} transaksi...`
+    : showSyncing
+      ? `Menyinkronkan ${syncingCount} transaksi...`
       : pendingCount
         ? `Online • ${pendingCount} transaksi menunggu sync`
         : 'Online • Tersinkron';
   const signalState = isOffline
     ? 'offline'
-    : isSyncing
+    : showSyncing
       ? 'syncing'
       : pendingCount
         ? 'pending'
@@ -58,11 +60,11 @@ export default function SyncStatusIndicator({
         aria-label={`Status koneksi: ${statusText}`}
         aria-controls="sync-status-popover"
         aria-expanded={isOpen}
-        className="kd-sync-button pixel-btn-sm kd-surface-alt relative flex h-10 w-10 items-center justify-center"
+        className="kd-sync-button relative flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
       >
         <svg
           viewBox="0 0 24 24"
-          className={`h-5 w-5 ${isSyncing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+          className={`h-5 w-5 ${showSyncing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
           fill="currentColor"
           aria-hidden="true"
         >
@@ -80,9 +82,9 @@ export default function SyncStatusIndicator({
             />
           )}
         </svg>
-        {pendingCount > 0 && (
+        {displayCount > 0 && (
           <span className="kd-sync-count" aria-hidden="true">
-            {pendingCount > 99 ? '99+' : pendingCount}
+            {displayCount > 99 ? '99+' : displayCount}
           </span>
         )}
       </button>
@@ -92,16 +94,16 @@ export default function SyncStatusIndicator({
         className="kd-sync-popover pixel-card kd-surface absolute left-0 top-full z-50 mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
       >
         <p aria-live="polite" aria-atomic="true">{statusText}</p>
-        {!isOffline && pendingCount > 0 && (
+        {!isOffline && displayCount > 0 && (
           <button
             type="button"
             onClick={() => {
               onSync();
             }}
-            disabled={isSyncing}
+            disabled={showSyncing}
             className="pixel-btn-sm kd-accent-btn mt-2 px-2.5 py-1.5 font-bold disabled:opacity-60"
           >
-            {isSyncing ? 'Menyinkronkan...' : 'Sync sekarang'}
+            {showSyncing ? 'Menyinkronkan...' : 'Sync Sekarang'}
           </button>
         )}
       </div>
