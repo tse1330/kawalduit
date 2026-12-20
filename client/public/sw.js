@@ -3,7 +3,8 @@ const PRECACHE_URLS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
       await cache.addAll(PRECACHE_URLS);
       const shell = await cache.match('/');
       if (shell) {
@@ -14,7 +15,7 @@ self.addEventListener('install', (event) => {
         if (assets.length) await cache.addAll(assets);
       }
       await self.skipWaiting();
-    })
+    })()
   );
 });
 
@@ -50,6 +51,21 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => (await caches.match(request)) || Response.error())
+    );
+    return;
+  }
+
+  if (request.mode === 'navigate' || url.pathname === '/index.html' || url.pathname === '/') {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (response.ok && response.type === 'basic') {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put('/', response.clone());
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match('/')) || Response.error())
     );
     return;
   }
