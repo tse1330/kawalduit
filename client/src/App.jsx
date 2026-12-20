@@ -183,14 +183,12 @@ function Dashboard({
 
   async function handleSaveBudget(payload) {
     await saveBudget(payload);
-    const budgetsRes = await fetchBudgets();
-    setBudgets(budgetsRes.budgets || []);
+    await loadWalletsAndSummary();
   }
 
-  async function handleDeleteBudget(category) {
-    await deleteBudget(category);
-    const budgetsRes = await fetchBudgets();
-    setBudgets(budgetsRes.budgets || []);
+  async function handleDeleteBudget(id) {
+    await deleteBudget(id);
+    await loadWalletsAndSummary();
   }
 
   async function handleExportCsv() {
@@ -308,12 +306,14 @@ function Dashboard({
       <BudgetModal
         isOpen={budgetModalOpen}
         editingBudget={editingBudget}
+        budgets={budgets}
         existingCategories={budgets.map((b) => b.category)}
         onClose={() => {
           setBudgetModalOpen(false);
           setEditingBudget(null);
         }}
         onSubmit={handleSaveBudget}
+        onDelete={handleDeleteBudget}
       />
 
       <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />

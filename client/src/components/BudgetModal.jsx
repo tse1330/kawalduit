@@ -1,19 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants';
-import { formatThousandInput, parseRupiahInput } from '../lib/format';
+import { formatRupiah, formatThousandInput, parseRupiahInput } from '../lib/format';
 
 export default function BudgetModal({
   isOpen,
   editingBudget,
+  budgets = [],
   existingCategories = [],
   onClose,
   onSubmit,
+  onDelete,
 }) {
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
   const [limitText, setLimitText] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
+  const [deletingBudgetId, setDeletingBudgetId] = useState(null);
 
   const categoryOptions =
     editingBudget && !EXPENSE_CATEGORIES.includes(editingBudget.category)
@@ -23,6 +27,7 @@ export default function BudgetModal({
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setConfirmingDeleteId(null);
     if (editingBudget) {
       setCategory(editingBudget.category);
       setLimitText(formatThousandInput(editingBudget.monthly_limit));
@@ -71,6 +76,20 @@ export default function BudgetModal({
       setError(err.message || 'Gagal menyimpan budget.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDelete(budget) {
+    setError('');
+    setDeletingBudgetId(budget.id);
+    try {
+      await onDelete(budget.id);
+      setConfirmingDeleteId(null);
+      if (editingBudget?.id === budget.id) onClose();
+    } catch (err) {
+      setError(err.message || 'Gagal menghapus target budget.');
+    } finally {
+      setDeletingBudgetId(null);
     }
   }
 
@@ -156,12 +175,66 @@ export default function BudgetModal({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || deletingBudgetId !== null}
             className="pixel-btn kd-accent-btn w-full py-3 font-pixel text-xs uppercase disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : 'Simpan Budget'}
           </button>
         </form>
+
+        <section aria-label="Target budget aktif" className="mt-5 space-y-2 font-mono">
+          <h4 className="text-xs font-bold uppercase opacity-80">Target aktif</h4>
+          {budgets.length === 0 ? (
+            <p className="kd-surface-alt border border-current/20 px-3 py-2 text-xs opacity-75">
+              Belum ada target budget.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {budgets.map((budget) => (
+                <li
+                  key={budget.id}
+                  className="kd-surface-alt flex items-center justify-between gap-2 border border-current/20 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold">{budget.category}</p>
+                    <p className="mt-0.5 opacity-75">{formatRupiah(budget.monthly_limit)}</p>
+                  </div>
+                  {confirmingDeleteId === budget.id ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={deletingBudgetId !== null}
+                        onClick={() => handleDelete(budget)}
+                        className="pixel-btn-sm kd-surface-alt px-2 py-1 font-bold disabled:opacity-50"
+                      >
+                        {deletingBudgetId === budget.id ? 'Menghapus...' : 'Ya, hapus'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deletingBudgetId !== null}
+                        onClick={() => setConfirmingDeleteId(null)}
+                        className="pixel-btn-sm kd-surface-alt px-2 py-1 font-bold disabled:opacity-50"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={deletingBudgetId !== null}
+                      onClick={() => setConfirmingDeleteId(budget.id)}
+                      aria-label={`Hapus target budget ${budget.category}`}
+                      className="pixel-btn-sm kd-surface-alt inline-flex shrink-0 items-center gap-1 px-2 py-1 font-bold disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Hapus target</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

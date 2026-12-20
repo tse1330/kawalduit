@@ -199,8 +199,8 @@ export function saveBudget(payload) {
   });
 }
 
-export function deleteBudget(category) {
-  const params = new URLSearchParams({ category });
+export function deleteBudget(id) {
+  const params = new URLSearchParams({ id: String(id) });
   return request(`/api/budgets?${params.toString()}`, {
     method: 'DELETE',
   });

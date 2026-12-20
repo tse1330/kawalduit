@@ -64,19 +64,24 @@ export async function onRequestPost({ request, env, data }) {
 export async function onRequestDelete({ request, env, data }) {
   const userId = data.user.id;
   const url = new URL(request.url);
-  const category = (url.searchParams.get('category') || '').trim();
+  const rawId = url.searchParams.get('id');
 
-  if (!category) {
-    return jsonResponse({ error: 'Parameter category wajib diisi.' }, 400);
+  if (!rawId || !/^[1-9]\d*$/.test(rawId)) {
+    return jsonResponse({ error: 'Parameter id budget tidak valid.' }, 400);
   }
 
-  const result = await env.DB.prepare('DELETE FROM budgets WHERE user_id = ? AND category = ?')
-    .bind(userId, category)
+  const budgetId = Number(rawId);
+  if (!Number.isSafeInteger(budgetId)) {
+    return jsonResponse({ error: 'Parameter id budget tidak valid.' }, 400);
+  }
+
+  const result = await env.DB.prepare('DELETE FROM budgets WHERE id = ? AND user_id = ?')
+    .bind(budgetId, userId)
     .run();
 
-  if (!result.meta?.changes) {
+  if (result.meta?.changes !== 1) {
     return jsonResponse({ error: 'Budget kategori tidak ditemukan.' }, 404);
   }
 
-  return jsonResponse({ deleted: true, category });
+  return jsonResponse({ deleted: true, id: budgetId });
 }
