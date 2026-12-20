@@ -8,6 +8,16 @@ on:
       - "client/**"
       - "twa-manifest.json"
   workflow_dispatch:
+    inputs:
+      bump:
+        description: "Jenis kenaikan versi SemVer"
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
 
 permissions:
   contents: write
@@ -18,6 +28,111 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and Indonesian changelog
+        id: release
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$RUN_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Invalid GitHub run number" >&2
+            exit 1
+          fi
+          case "$BUMP" in
+            patch|minor|major) ;;
+            *) echo "Invalid SemVer bump: $BUMP" >&2; exit 1 ;;
+          esac
+
+          latest_tag="$(
+            git tag --list |
+              grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
+              sort -V |
+              tail -n 1 || true
+          )"
+          previous_tag="$latest_tag"
+          if [[ -z "$latest_tag" ]]; then
+            version="1.0.0"
+          else
+            IFS=. read -r major minor patch <<< "${latest_tag#v}"
+            case "$BUMP" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              patch) patch=$((patch + 1)) ;;
+            esac
+            version="$major.$minor.$patch"
+          fi
+
+          changelog_file="$RUNNER_TEMP/release-changelog.md"
+          : > "$changelog_file"
+          declare -a features=() fixes=() other=()
+          if [[ -n "$previous_tag" ]]; then
+            messages="$(git log "$previous_tag..HEAD" --no-merges --format=%s)"
+          else
+            messages="$(git log -n 100 --no-merges --format=%s)"
+          fi
+
+          while IFS= read -r message; do
+            [[ -n "$message" ]] || continue
+            [[ "$message" =~ ^(Merge\ pull\ request|Merge\ branch) ]] && continue
+            message="$(printf '%s' "$message" | sed -E 's/^[[:xdigit:]]{7,}[[:space:]]+//')"
+            prefix="$(printf '%s' "$message" | sed -nE 's/^([[:alnum:]-]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')"
+            case "$prefix" in
+              chore|ci|test) continue ;;
+            esac
+
+            clean_message="$(printf '%s' "$message" | sed -E 's/^[[:alnum:]-]+(\([^)]*\))?!?:[[:space:]]*//')"
+            [[ -n "$clean_message" ]] || continue
+            if [[ -z "$previous_tag" ]]; then
+              case "$prefix" in
+                feat|feature|add|fix|bugfix|perf|performance) ;;
+                *) continue ;;
+              esac
+            fi
+            case "$prefix" in
+              feat|feature|add) features+=("$clean_message") ;;
+              fix|bugfix|perf|performance) fixes+=("$clean_message") ;;
+              *)
+                other+=("$clean_message")
+                ;;
+            esac
+          done <<< "$messages"
+
+          {
+            printf '### Fitur Baru\n'
+            if ((${#features[@]})); then
+              printf -- '- %s\n' "${features[@]}"
+            else
+              printf -- '- Tidak ada perubahan.\n'
+            fi
+            printf '\n### Perbaikan\n'
+            if ((${#fixes[@]})); then
+              printf -- '- %s\n' "${fixes[@]}"
+            else
+              printf -- '- Tidak ada perubahan.\n'
+            fi
+            printf '\n### Pembaruan Lainnya\n'
+            if ((${#other[@]})); then
+              printf -- '- %s\n' "${other[@]}"
+            else
+              printf -- '- Tidak ada perubahan.\n'
+            fi
+          } > "$changelog_file"
+
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            echo "title=KawalDuit Android v$version"
+            echo "previous_tag=$previous_tag"
+            echo 'changelog<<CHANGELOG_EOF'
+            cat "$changelog_file"
+            echo 'CHANGELOG_EOF'
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -43,8 +158,9 @@ jobs:
       - name: Set app version
         env:
           RUN_NUMBER: ${{ github.run_number }}
+          APP_VERSION: ${{ steps.release.outputs.version }}
         run: |
-          jq --argjson code "$RUN_NUMBER" --arg name "1.0.$RUN_NUMBER" \
+          jq --argjson code "$RUN_NUMBER" --arg name "$APP_VERSION" \
             '.appVersionCode = $code | .appVersionName = $name' \
             twa-manifest.json > twa-manifest.tmp
           mv twa-manifest.tmp twa-manifest.json
@@ -71,8 +187,8 @@ jobs:
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v${{ github.run_number }}
-          name: KawalDuit Android v${{ github.run_number }}
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: ${{ steps.release.outputs.title }}
           files: app-release-signed.apk
-          generate_release_notes: true
+          body: ${{ steps.release.outputs.changelog }}
           make_latest: true
