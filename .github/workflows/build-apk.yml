@@ -82,11 +82,17 @@ jobs:
             [[ "$message" =~ ^(Merge\ pull\ request|Merge\ branch) ]] && continue
             message="$(printf '%s' "$message" | sed -E 's/^[[:xdigit:]]{7,}[[:space:]]+//')"
             prefix="$(printf '%s' "$message" | sed -nE 's/^([[:alnum:]-]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')"
+            if [[ -z "$prefix" ]] && printf '%s' "$message" | grep -iqE '^fix[[:space:]]+'; then
+              prefix="fix"
+            fi
             case "$prefix" in
               chore|ci|test) continue ;;
             esac
 
             clean_message="$(printf '%s' "$message" | sed -E 's/^[[:alnum:]-]+(\([^)]*\))?!?:[[:space:]]*//')"
+            if [[ "$prefix" == "fix" && "$clean_message" == "$message" ]]; then
+              clean_message="$(printf '%s' "$message" | sed -E 's/^[Ff][Ii][Xx][[:space:]]+//')"
+            fi
             [[ -n "$clean_message" ]] || continue
             if [[ -z "$previous_tag" ]]; then
               case "$prefix" in
