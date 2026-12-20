@@ -59,6 +59,20 @@ export async function onRequestPost({ request, env, data }) {
     return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
   }
 
+  if (
+    typeof body.client_tx_id !== 'string' ||
+    !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(body.client_tx_id)
+  ) {
+    return jsonResponse({ error: 'ID transaksi klien tidak valid.' }, 400);
+  }
+  const clientTxId = body.client_tx_id.toLowerCase();
+  const existing = await env.DB.prepare(
+    getTransactionSelectSql('WHERE t.user_id = ? AND t.client_tx_id = ?')
+  )
+    .bind(userId, clientTxId)
+    .first();
+  if (existing) return jsonResponse({ transaction: existing }, 200);
+
   const validated = await validateAndNormalizeTxPayload(env.DB, body, userId);
   if (validated.error) {
     return jsonResponse({ error: validated.error }, 400);
@@ -66,22 +80,39 @@ export async function onRequestPost({ request, env, data }) {
 
   const tx = validated.data;
   const insertStmt = env.DB.prepare(
-    'INSERT INTO transactions (user_id, type, amount, category, wallet_id, to_wallet_id, note, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(userId, tx.type, tx.amount, tx.category, tx.wallet_id, tx.to_wallet_id, tx.note, tx.date);
+    `INSERT INTO transactions
+      (user_id, type, amount, category, wallet_id, to_wallet_id, note, date, client_tx_id, balance_applied)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+     ON CONFLICT(user_id, client_tx_id) DO NOTHING`
+  ).bind(
+    userId,
+    tx.type,
+    tx.amount,
+    tx.category,
+    tx.wallet_id,
+    tx.to_wallet_id,
+    tx.note,
+    tx.date,
+    clientTxId
+  );
 
   const batchResults = await env.DB.batch([
     insertStmt,
-    ...buildBalanceStatements(env.DB, tx, 1, userId),
+    ...buildBalanceStatements(env.DB, tx, 1, userId, undefined, clientTxId),
+    env.DB.prepare(
+      'UPDATE transactions SET balance_applied = 1 WHERE user_id = ? AND client_tx_id = ? AND balance_applied = 0'
+    ).bind(userId, clientTxId),
   ]);
-
-  const insertedId = batchResults[0].meta.last_row_id;
   const created = await env.DB.prepare(
-    getTransactionSelectSql('WHERE t.id = ? AND t.user_id = ?')
+    getTransactionSelectSql('WHERE t.user_id = ? AND t.client_tx_id = ?')
   )
-    .bind(insertedId, userId)
+    .bind(userId, clientTxId)
     .first();
 
-  return jsonResponse({ transaction: created }, 201);
+  return jsonResponse(
+    { transaction: created },
+    batchResults[0]?.meta?.changes === 1 ? 201 : 200
+  );
 }
 
 function readOnlyResponse() {

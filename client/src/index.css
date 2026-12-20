@@ -233,6 +233,16 @@ html[data-theme='gore-brutal'] .font-pixel {
   color: var(--kd-text);
 }
 
+.kd-offline-status {
+  border-bottom: 1px solid color-mix(in srgb, var(--kd-border) 45%, transparent);
+  color: var(--kd-muted);
+}
+
+.kd-pending-sync {
+  border-color: color-mix(in srgb, var(--kd-muted) 50%, transparent);
+  color: var(--kd-muted);
+}
+
 .kd-heading-accent {
   color: var(--kd-accent-text);
 }

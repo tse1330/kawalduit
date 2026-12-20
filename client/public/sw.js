@@ -1,13 +1,20 @@
-const CACHE_NAME = 'kawalduit-v1';
+const CACHE_NAME = 'kawalduit-v2';
 const PRECACHE_URLS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .catch(() => {})
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(PRECACHE_URLS);
+      const shell = await cache.match('/');
+      if (shell) {
+        const html = await shell.text();
+        const assets = [
+          ...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g),
+        ].map((match) => match[1]);
+        if (assets.length) await cache.addAll(assets);
+      }
+      await self.skipWaiting();
+    })
   );
 });
 
@@ -27,27 +34,43 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.startsWith('/api/')) {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (
+            response.ok &&
+            !response.headers.get('Cache-Control')?.toLowerCase().includes('no-store')
+          ) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
+    );
     return;
   }
 
   event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok && response.type === 'basic') {
-          const cloned = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+    caches.match(request).then(async (cached) => {
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
         }
         return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
+      } catch {
         if (request.mode === 'navigate') {
           const fallback = await caches.match('/');
           if (fallback) return fallback;
         }
         return Response.error();
-      })
+      }
+    })
   );
 });

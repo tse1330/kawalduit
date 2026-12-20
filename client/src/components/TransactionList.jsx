@@ -60,7 +60,14 @@ export default function TransactionList({ transactions, loading }) {
                   </div>
 
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{tx.note || tx.category}</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-bold">{tx.note || tx.category}</p>
+                      {tx.sync_status && (
+                        <span className="kd-pending-sync shrink-0 border px-1.5 py-0.5 text-[10px] font-bold">
+                          Menunggu Sync
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs opacity-80">
                       <span className="kd-surface-alt border border-current/25 px-1.5 py-0.5 text-[11px] font-bold">
                         {tx.category}
