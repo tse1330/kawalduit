@@ -56,7 +56,7 @@ export default function SummaryCards({
 
   const budgetStats = useMemo(() => {
     const expenseMap = new Map();
-    for (const item of summary?.expenseByCategory ?? []) {
+    for (const item of summary?.budgetExpenseByCategory ?? []) {
       expenseMap.set(item.category, item.total ?? 0);
     }
 

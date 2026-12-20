@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env, data }) {
   const startKey = formatDateKey(startDate);
   const endKey = formatDateKey(endDate);
 
-  const [balanceRes, totalsRes, categoriesRes, dailyRes] = await env.DB.batch([
+  const [balanceRes, totalsRes, categoriesRes, budgetCategoriesRes, dailyRes] = await env.DB.batch([
     env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets WHERE user_id = ? AND COALESCE(is_archived, 0) = 0').bind(userId),
     env.DB.prepare(`
       SELECT type, COALESCE(SUM(amount), 0) AS total
@@ -59,6 +59,19 @@ export async function onRequestGet({ request, env, data }) {
       GROUP BY category
       ORDER BY total DESC
     `).bind(userId, month),
+    env.DB.prepare(`
+      SELECT b.category, COALESCE(SUM(t.amount), 0) AS total
+      FROM budgets b
+      LEFT JOIN transactions t
+        ON t.user_id = b.user_id
+        AND t.category = b.category
+        AND t.type = 'EXPENSE'
+        AND LOWER(t.category) != 'transfer'
+        AND substr(t.date, 1, 7) = ?
+        AND t.created_at >= b.updated_at
+      WHERE b.user_id = ?
+      GROUP BY b.category
+    `).bind(month, userId),
     env.DB.prepare(`
       SELECT
         substr(date, 1, 10) AS day,
@@ -86,6 +99,10 @@ export async function onRequestGet({ request, env, data }) {
     category: row.category,
     total: row.total,
     percentage: expense > 0 ? Math.round((row.total / expense) * 1000) / 10 : 0,
+  }));
+  const budgetExpenseByCategory = budgetCategoriesRes.results.map((row) => ({
+    category: row.category,
+    total: row.total,
   }));
 
   const dailyMap = new Map();
@@ -116,6 +133,7 @@ export async function onRequestGet({ request, env, data }) {
     expense,
     netCashflow: income - expense,
     expenseByCategory,
+    budgetExpenseByCategory,
     dailyCashflow: Array.from(dailyMap.values()),
   });
 }

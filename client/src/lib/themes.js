@@ -50,7 +50,7 @@ export const THEMES = [
       barRadius: [0, 0, 0, 0],
       progress: {
         track: '#C3C1BB',
-        over: { fill: '#F43F5E', text: '#FFFFFF' },
+        over: { fill: '#F43F5E', text: '#1C1917' },
         warning: { fill: '#FBBF24', text: '#111827' },
         normal: { fill: '#34D399', text: '#111827' },
       },
