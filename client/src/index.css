@@ -184,6 +184,11 @@ html[data-theme='gore-brutal'] .font-pixel {
   background-color: color-mix(in srgb, var(--kd-bg) 90%, transparent);
 }
 
+.kd-modal-overlay {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+}
+
 .kd-app-shell {
   min-height: 100vh;
   min-height: 100dvh;
@@ -692,6 +697,14 @@ html[data-theme='black-gothic'] .kd-username-save:hover:not(:disabled) {
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
   display: none;
+}
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 @keyframes kd-budget-alert-shake {
