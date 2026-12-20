@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export default function SyncStatusIndicator({
+  theme,
   isOffline,
   isSyncing,
   pendingCount,
@@ -9,14 +10,21 @@ export default function SyncStatusIndicator({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const indicatorRef = useRef(null);
-  const displayCount = Math.max(pendingCount, syncingCount);
-  const showSyncing = isSyncing && syncingCount > 0;
+  const displayCount = pendingCount;
+  const showSyncing = isSyncing && pendingCount > 0;
+  const signalColor = isOffline
+    ? theme === 'gore-brutal'
+      ? '#ffffff'
+      : '#ef4444'
+    : theme === 'solarpaper'
+      ? '#16a34a'
+      : '#22c55e';
   const statusText = isOffline
     ? pendingCount
       ? `Offline • ${pendingCount} menunggu sync`
       : 'Offline • Disimpan lokal'
     : showSyncing
-      ? `Menyinkronkan ${syncingCount} transaksi...`
+      ? `Menyinkronkan ${syncingCount || pendingCount} transaksi...`
       : pendingCount
         ? `Online • ${pendingCount} transaksi menunggu sync`
         : 'Online • Tersinkron';
@@ -66,6 +74,7 @@ export default function SyncStatusIndicator({
           viewBox="0 0 24 24"
           className={`h-5 w-5 ${showSyncing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
           fill="currentColor"
+          style={{ color: signalColor }}
           aria-hidden="true"
         >
           <rect x="2" y="16" width="3.5" height="6" rx=".5" />
@@ -73,9 +82,11 @@ export default function SyncStatusIndicator({
           <rect x="13" y="8" width="3.5" height="14" rx=".5" />
           <rect x="18.5" y="4" width="3.5" height="18" rx=".5" />
           {isOffline && (
-            <path
-              d="M4 20 20 4"
-              fill="none"
+            <line
+              x1="4"
+              y1="20"
+              x2="20"
+              y2="4"
               stroke="currentColor"
               strokeLinecap="round"
               strokeWidth="2.5"

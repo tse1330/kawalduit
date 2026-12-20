@@ -81,6 +81,7 @@ export default function Header({
 
         <div className="flex items-center gap-2">
           <SyncStatusIndicator
+            theme={theme}
             isOffline={isOffline}
             isSyncing={isSyncing}
             pendingCount={pendingCount}
