@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, Volume2, X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants';
 import { formatRupiah, formatThousandInput, parseRupiahInput } from '../lib/format';
-import { playBudgetAlertChime, unlockAudio } from '../lib/budgetAlertAudio';
 
 export default function BudgetModal({
   isOpen,
@@ -17,7 +16,6 @@ export default function BudgetModal({
   const [limitText, setLimitText] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [testingSound, setTestingSound] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [deletingBudgetId, setDeletingBudgetId] = useState(null);
 
@@ -92,16 +90,6 @@ export default function BudgetModal({
       setError(err.message || 'Gagal menghapus target budget.');
     } finally {
       setDeletingBudgetId(null);
-    }
-  }
-
-  async function handleTestSound() {
-    void unlockAudio();
-    setTestingSound(true);
-    try {
-      await playBudgetAlertChime();
-    } finally {
-      setTestingSound(false);
     }
   }
 
@@ -185,24 +173,13 @@ export default function BudgetModal({
             </div>
           )}
 
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={submitting || deletingBudgetId !== null || testingSound}
-              className="pixel-btn kd-accent-btn min-w-0 flex-1 py-3 font-pixel text-xs uppercase disabled:opacity-50"
-            >
-              {submitting ? 'Menyimpan...' : 'Simpan Budget'}
-            </button>
-            <button
-              type="button"
-              onClick={handleTestSound}
-              disabled={testingSound || submitting || deletingBudgetId !== null}
-              className="pixel-btn-sm kd-surface-alt inline-flex shrink-0 items-center gap-1.5 px-3 font-mono text-xs font-bold disabled:opacity-50"
-            >
-              <Volume2 className="h-4 w-4" />
-              {testingSound ? 'Memutar...' : 'Tes Suara'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={submitting || deletingBudgetId !== null}
+            className="pixel-btn kd-accent-btn w-full py-3 font-pixel text-xs uppercase disabled:opacity-50"
+          >
+            {submitting ? 'Menyimpan...' : 'Simpan Budget'}
+          </button>
         </form>
 
         <section aria-label="Target budget aktif" className="mt-5 space-y-2 font-mono">
