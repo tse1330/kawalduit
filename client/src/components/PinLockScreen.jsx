@@ -21,6 +21,7 @@ import {
   verifyCredentials,
 } from '../lib/api';
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation';
+import { fetchLatestAppVersion, getInitialAppVersion } from '../lib/version';
 
 export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
   const [tab, setTab] = useState('login'); // 'login' | 'register' | 'reset'
@@ -35,6 +36,19 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
   const [pendingRecovery, setPendingRecovery] = useState(null); // { username, recoveryCode }
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [appVersion, setAppVersion] = useState(() => getInitialAppVersion());
+
+  useEffect(() => {
+    let active = true;
+    fetchLatestAppVersion().then((latest) => {
+      if (active && latest && latest !== appVersion) {
+        setAppVersion(latest);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -488,7 +502,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
       </div>
 
       <footer className="kd-auth-footer relative z-10 mt-auto flex w-full items-center justify-center gap-3 border-t py-3 font-mono text-xs">
-        <span>KawalDuit v1.0.0</span>
+        <span>KawalDuit v{appVersion}</span>
         <span aria-hidden="true">·</span>
         <a
           href="https://github.com/tse1330/kawalduit/releases/latest"
