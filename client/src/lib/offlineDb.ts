@@ -26,25 +26,36 @@ function openDatabase(): Promise<IDBDatabase> {
   if (databasePromise) return databasePromise;
 
   databasePromise = new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains(CACHE_STORE)) {
-        database.createObjectStore(CACHE_STORE, { keyPath: 'key' });
-      }
-      if (!database.objectStoreNames.contains(OUTBOX_STORE)) {
-        database.createObjectStore(OUTBOX_STORE, { keyPath: 'client_tx_id' });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
+    try {
+      const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(CACHE_STORE)) {
+          database.createObjectStore(CACHE_STORE, { keyPath: 'key' });
+        }
+        if (!database.objectStoreNames.contains(OUTBOX_STORE)) {
+          database.createObjectStore(OUTBOX_STORE, { keyPath: 'client_tx_id' });
+        }
+      };
+      request.onsuccess = () => {
+        request.result.onversionchange = () => {
+          request.result.close();
+          databasePromise = undefined;
+        };
+        resolve(request.result);
+      };
+      request.onerror = () => {
+        databasePromise = undefined;
+        reject(request.error || new Error('Gagal membuka penyimpanan offline.'));
+      };
+      request.onblocked = () => {
+        databasePromise = undefined;
+        reject(new Error('Penyimpanan offline sedang digunakan tab lain.'));
+      };
+    } catch (error) {
       databasePromise = undefined;
-      reject(request.error || new Error('Gagal membuka penyimpanan offline.'));
-    };
-    request.onblocked = () => {
-      databasePromise = undefined;
-      reject(new Error('Penyimpanan offline sedang digunakan tab lain.'));
-    };
+      reject(error instanceof Error ? error : new Error('Gagal membuka penyimpanan offline.'));
+    }
   });
   return databasePromise;
 }
@@ -63,34 +74,51 @@ export function userCacheKey(namespace: string, username: string, detail = ''): 
 }
 
 export async function readOfflineCache<T>(key: string): Promise<T | undefined> {
-  const database = await openDatabase();
-  const transaction = database.transaction(CACHE_STORE, 'readonly');
-  const entry = await requestResult<{ key: string; value: T } | undefined>(
-    transaction.objectStore(CACHE_STORE).get(key)
-  );
-  return entry?.value;
+  try {
+    const database = await openDatabase();
+    const transaction = database.transaction(CACHE_STORE, 'readonly');
+    const entry = await requestResult<{ key: string; value: T } | undefined>(
+      transaction.objectStore(CACHE_STORE).get(key)
+    );
+    return entry?.value;
+  } catch (error) {
+    console.warn('Gagal membaca cache offline.', error);
+    return undefined;
+  }
 }
 
 export async function writeOfflineCache<T>(key: string, value: T): Promise<void> {
-  const database = await openDatabase();
-  const transaction = database.transaction(CACHE_STORE, 'readwrite');
-  transaction.objectStore(CACHE_STORE).put({ key, value, updatedAt: Date.now() });
-  await new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error || new Error('Gagal menyimpan cache offline.'));
-    transaction.onabort = () => reject(transaction.error || new Error('Penyimpanan cache offline dibatalkan.'));
-  });
+  try {
+    const database = await openDatabase();
+    const transaction = database.transaction(CACHE_STORE, 'readwrite');
+    transaction.objectStore(CACHE_STORE).put({ key, value, updatedAt: Date.now() });
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () =>
+        reject(transaction.error || new Error('Gagal menyimpan cache offline.'));
+      transaction.onabort = () =>
+        reject(transaction.error || new Error('Penyimpanan cache offline dibatalkan.'));
+    });
+  } catch (error) {
+    console.warn('Gagal memperbarui cache offline.', error);
+  }
 }
 
 export async function deleteOfflineCache(key: string): Promise<void> {
-  const database = await openDatabase();
-  const transaction = database.transaction(CACHE_STORE, 'readwrite');
-  transaction.objectStore(CACHE_STORE).delete(key);
-  await new Promise<void>((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error || new Error('Gagal menghapus cache offline.'));
-    transaction.onabort = () => reject(transaction.error || new Error('Penghapusan cache offline dibatalkan.'));
-  });
+  try {
+    const database = await openDatabase();
+    const transaction = database.transaction(CACHE_STORE, 'readwrite');
+    transaction.objectStore(CACHE_STORE).delete(key);
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () =>
+        reject(transaction.error || new Error('Gagal menghapus cache offline.'));
+      transaction.onabort = () =>
+        reject(transaction.error || new Error('Penghapusan cache offline dibatalkan.'));
+    });
+  } catch (error) {
+    console.warn('Gagal menghapus cache offline.', error);
+  }
 }
 
 export async function saveOfflineSessionProfile(profile: Record<string, unknown>): Promise<void> {
@@ -160,15 +188,29 @@ export async function enqueueOfflineTransaction(
 }
 
 export async function listOfflineTransactions(username: string): Promise<OfflineTransaction[]> {
-  const database = await openDatabase();
-  const transaction = database.transaction(OUTBOX_STORE, 'readonly');
-  const records = await requestResult<OfflineTransaction[]>(
-    transaction.objectStore(OUTBOX_STORE).getAll()
-  );
-  const normalizedUser = String(username || '').trim().toLowerCase();
-  return records
-    .filter((record) => record.username.toLowerCase() === normalizedUser)
-    .sort((left, right) => left.queuedAt - right.queuedAt);
+  try {
+    const database = await openDatabase();
+    const transaction = database.transaction(OUTBOX_STORE, 'readonly');
+    const records = await requestResult<OfflineTransaction[]>(
+      transaction.objectStore(OUTBOX_STORE).getAll()
+    );
+    const normalizedUser = String(username || '').trim().toLowerCase();
+    return records
+      .filter(
+        (record) =>
+          record &&
+          typeof record.username === 'string' &&
+          record.username.trim().toLowerCase() === normalizedUser &&
+          typeof record.client_tx_id === 'string' &&
+          record.payload &&
+          typeof record.payload === 'object' &&
+          Number.isFinite(record.queuedAt)
+      )
+      .sort((left, right) => left.queuedAt - right.queuedAt);
+  } catch (error) {
+    console.warn('Gagal membaca antrean transaksi offline.', error);
+    return [];
+  }
 }
 
 export async function updateOfflineTransaction(
