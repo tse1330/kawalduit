@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
 import { THEMES } from '../lib/themes';
 import { updateAvatar } from '../lib/api';
-import AvatarCropper from './AvatarCropper';
 import { normalizeAvatarValue } from '../lib/offlineDb.ts';
+
+const AvatarCropper = lazy(() => import('./AvatarCropper'));
 
 const PRESET_SPECS = [
   {
@@ -173,7 +174,13 @@ export default function AvatarModal({
 
   useEffect(() => {
     if (!cropSource) return undefined;
-    return () => URL.revokeObjectURL(cropSource);
+    return () => {
+      try {
+        URL.revokeObjectURL(cropSource);
+      } catch (error) {
+        console.warn('Gagal melepas URL gambar sementara.', error);
+      }
+    };
   }, [cropSource]);
 
   if (!isOpen) return null;
@@ -184,7 +191,11 @@ export default function AvatarModal({
     if (!file) return;
 
     setError('');
-    setCropSource(URL.createObjectURL(file));
+    try {
+      setCropSource(URL.createObjectURL(file));
+    } catch (uploadError) {
+      setError(uploadError.message || 'Gagal membuka gambar yang dipilih.');
+    }
   }
 
   async function saveAvatar(avatar) {
@@ -262,14 +273,22 @@ export default function AvatarModal({
         )}
 
         {cropSource ? (
-          <AvatarCropper
-            src={cropSource}
-            onCancel={() => {
-              setCropSource(null);
-              setError('');
-            }}
-            onConfirm={handleCropConfirm}
-          />
+          <Suspense
+            fallback={
+              <div className="mt-5 flex h-60 items-center justify-center font-mono text-xs opacity-70">
+                Memuat pemotong foto...
+              </div>
+            }
+          >
+            <AvatarCropper
+              src={cropSource}
+              onCancel={() => {
+                setCropSource(null);
+                setError('');
+              }}
+              onConfirm={handleCropConfirm}
+            />
+          </Suspense>
         ) : (
           <>
         <div className="mt-5 flex flex-col items-center gap-3">

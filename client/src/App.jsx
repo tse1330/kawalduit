@@ -1,21 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
-import AnalyticsSection from './components/AnalyticsSection';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
-import TransactionModal from './components/TransactionModal';
-import TransferModal from './components/TransferModal';
-import WalletModal from './components/WalletModal';
-import BudgetSection from './components/BudgetSection';
-import BudgetModal from './components/BudgetModal';
-import BudgetAlertToast from './components/BudgetAlertToast';
 import PinLockScreen from './components/PinLockScreen';
-import AdminModal from './components/AdminModal';
-import AvatarModal from './components/AvatarModal';
-import UsernameModal from './components/UsernameModal';
 import {
   clearAuthSession,
   createTransaction,
@@ -44,19 +33,24 @@ import {
   userCacheKey,
   writeOfflineCache,
 } from './lib/offlineDb.ts';
-import {
-  installAudioUnlockListeners,
-  playBudgetAlertChime,
-  unlockAudio,
-} from './lib/budgetAlertAudio';
+import { installAudioUnlockListeners, playBudgetAlertChime } from './lib/budgetAlertAudio';
 import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAlerts';
-import { formatMonthLabel, getCurrentMonth, shiftMonth } from './lib/format';
+import { getCurrentMonth } from './lib/format';
 import {
   applyThemeToDocument,
   getStoredTheme,
-  getThemeMeta,
   saveTheme,
 } from './lib/themes';
+
+const AnalyticsSection = lazy(() => import('./components/AnalyticsSection'));
+const TransactionModal = lazy(() => import('./components/TransactionModal'));
+const TransferModal = lazy(() => import('./components/TransferModal'));
+const WalletModal = lazy(() => import('./components/WalletModal'));
+const BudgetModal = lazy(() => import('./components/BudgetModal'));
+const BudgetAlertToast = lazy(() => import('./components/BudgetAlertToast'));
+const AdminModal = lazy(() => import('./components/AdminModal'));
+const AvatarModal = lazy(() => import('./components/AvatarModal'));
+const UsernameModal = lazy(() => import('./components/UsernameModal'));
 
 const INITIAL_FILTERS = {
   type: '',
@@ -440,8 +434,6 @@ function Dashboard({
     setFilters((prev) => ({ ...prev, ...patch }));
   }
 
-  const activeTheme = getThemeMeta(theme);
-
   return (
     <div className="kd-app-shell relative">
       {/* Radikal Gore crimson vignette overlay */}
@@ -499,7 +491,13 @@ function Dashboard({
               onDeleteWallet={handleDeleteWallet}
             />
 
-            <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
+            <Suspense
+              fallback={
+                <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
+              }
+            >
+              <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
+            </Suspense>
 
             <section className="space-y-3.5">
               <FilterBar
@@ -519,60 +517,78 @@ function Dashboard({
         </div>
       </div>
 
-      <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
+      <Suspense fallback={null}>
+        {budgetAlerts.length > 0 && (
+          <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
+        )}
 
-      <TransactionModal
-        isOpen={txModalOpen}
-        wallets={wallets}
-        onClose={() => setTxModalOpen(false)}
-        onSubmit={handleCreateTransaction}
-      />
+        {txModalOpen && (
+          <TransactionModal
+            isOpen={txModalOpen}
+            wallets={wallets}
+            onClose={() => setTxModalOpen(false)}
+            onSubmit={handleCreateTransaction}
+          />
+        )}
 
-      <TransferModal
-        isOpen={transferModalOpen}
-        wallets={wallets}
-        hideBalance={hideBalance}
-        onClose={() => setTransferModalOpen(false)}
-        onSubmit={handleCreateTransaction}
-      />
+        {transferModalOpen && (
+          <TransferModal
+            isOpen={transferModalOpen}
+            wallets={wallets}
+            hideBalance={hideBalance}
+            onClose={() => setTransferModalOpen(false)}
+            onSubmit={handleCreateTransaction}
+          />
+        )}
 
-      <WalletModal
-        isOpen={walletModalOpen}
-        onClose={() => setWalletModalOpen(false)}
-        onSubmit={handleCreateWallet}
-      />
+        {walletModalOpen && (
+          <WalletModal
+            isOpen={walletModalOpen}
+            onClose={() => setWalletModalOpen(false)}
+            onSubmit={handleCreateWallet}
+          />
+        )}
 
-      <BudgetModal
-        isOpen={budgetModalOpen}
-        editingBudget={editingBudget}
-        budgets={budgets}
-        existingCategories={budgets.map((b) => b.category)}
-        onClose={() => {
-          setBudgetModalOpen(false);
-          setEditingBudget(null);
-        }}
-        onSubmit={handleSaveBudget}
-        onDelete={handleDeleteBudget}
-      />
+        {budgetModalOpen && (
+          <BudgetModal
+            isOpen={budgetModalOpen}
+            editingBudget={editingBudget}
+            budgets={budgets}
+            existingCategories={budgets.map((b) => b.category)}
+            onClose={() => {
+              setBudgetModalOpen(false);
+              setEditingBudget(null);
+            }}
+            onSubmit={handleSaveBudget}
+            onDelete={handleDeleteBudget}
+          />
+        )}
 
-      <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
+        {adminModalOpen && (
+          <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
+        )}
 
-      <AvatarModal
-        isOpen={avatarModalOpen}
-        onClose={() => setAvatarModalOpen(false)}
-        username={username}
-        currentAvatarUrl={avatarUrl}
-        onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
-        theme={theme}
-        onSelectTheme={onSelectTheme}
-      />
+        {avatarModalOpen && (
+          <AvatarModal
+            isOpen={avatarModalOpen}
+            onClose={() => setAvatarModalOpen(false)}
+            username={username}
+            currentAvatarUrl={avatarUrl}
+            onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+            theme={theme}
+            onSelectTheme={onSelectTheme}
+          />
+        )}
 
-      <UsernameModal
-        isOpen={usernameModalOpen}
-        username={username}
-        onClose={() => setUsernameModalOpen(false)}
-        onSaved={onUsernameUpdated}
-      />
+        {usernameModalOpen && (
+          <UsernameModal
+            isOpen={usernameModalOpen}
+            username={username}
+            onClose={() => setUsernameModalOpen(false)}
+            onSaved={onUsernameUpdated}
+          />
+        )}
+      </Suspense>
 
     </div>
   );
