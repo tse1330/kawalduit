@@ -1,8 +1,47 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+function normalizeVersion(value) {
+  return String(value || '').trim().replace(/^v/i, '');
+}
+
+function resolveAppVersion() {
+  const envVersion = normalizeVersion(process.env.VITE_APP_VERSION);
+  if (envVersion) return envVersion;
+
+  try {
+    const gitTag = normalizeVersion(
+      execSync('git describe --tags --abbrev=0', {
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).toString()
+    );
+    if (gitTag) return gitTag;
+  } catch {
+    // Fall back to package.json when git metadata or tags are unavailable.
+  }
+
+  try {
+    const pkg = JSON.parse(
+      readFileSync(new URL('./package.json', import.meta.url), 'utf8')
+    );
+    const pkgVersion = normalizeVersion(pkg.version);
+    if (pkgVersion) return pkgVersion;
+  } catch {
+    // Ignore read errors and fall back to default.
+  }
+
+  return '1.0.5';
+}
+
+const appVersion = resolveAppVersion();
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   build: {
     rollupOptions: {
       output: {
