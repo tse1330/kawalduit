@@ -50,9 +50,7 @@ function normalizeWorkNote(note) {
       : today();
   const revisiCount =
     Number.isInteger(note.revisiCount) && note.revisiCount >= 0 ? note.revisiCount : 0;
-  const paymentStatus = ['belum', 'dp', 'lunas'].includes(note.paymentStatus)
-    ? note.paymentStatus
-    : 'belum';
+  const paymentStatus = note.paymentStatus === 'lunas' ? 'lunas' : 'belum';
   const completedAt =
     typeof note.completedAt === 'string' && !Number.isNaN(Date.parse(note.completedAt))
       ? new Date(note.completedAt).toISOString()
@@ -248,28 +246,34 @@ export default function WorkTracker() {
                 className="flex flex-wrap items-center gap-1.5"
               >
                 {[
-                  ['belum', 'Belum'],
-                  ['dp', 'DP'],
-                  ['lunas', 'Lunas'],
-                ].map(([paymentStatus, label]) => (
-                  <button
-                    key={paymentStatus}
-                    type="button"
-                    aria-pressed={note.paymentStatus === paymentStatus}
-                    onClick={() => updateNote(note.id, { paymentStatus })}
-                    className={`pixel-btn-sm inline-flex items-center px-2.5 py-1.5 font-mono text-[10px] font-bold ${
-                      note.paymentStatus === paymentStatus
-                        ? paymentStatus === 'lunas'
-                          ? 'kd-accent-btn'
-                          : paymentStatus === 'dp'
-                            ? 'border-amber-400 bg-amber-400/10 text-amber-300'
-                            : 'kd-surface-alt opacity-70'
-                        : 'kd-surface-alt opacity-55 hover:opacity-90'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+                  ['belum', 'Belum', '#ef4444', '#991b1b'],
+                  ['lunas', 'Lunas', '#22c55e', '#166534'],
+                ].map(([paymentStatus, label, fill, border]) => {
+                  const isActive = note.paymentStatus === paymentStatus;
+                  return (
+                    <button
+                      key={paymentStatus}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => updateNote(note.id, { paymentStatus })}
+                      style={
+                        isActive
+                          ? {
+                              backgroundColor: fill,
+                              borderColor: border,
+                              borderWidth: '2px',
+                              color: '#111827',
+                            }
+                          : undefined
+                      }
+                      className={`pixel-btn-sm inline-flex items-center px-2.5 py-1.5 font-mono text-[10px] font-bold ${
+                        isActive ? '' : 'kd-surface-alt opacity-55 hover:opacity-90'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs">{note.doneCount} progres</span>
