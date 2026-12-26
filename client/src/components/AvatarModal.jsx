@@ -407,23 +407,33 @@ export default function AvatarModal({
           </div>
         </section>
 
-        <div className="mt-5 flex justify-end gap-2 font-mono">
-          <button
-            type="button"
-            onClick={onClose}
-            className="pixel-btn-sm kd-surface-alt px-3.5 py-2 text-xs font-bold"
+        <div className="mt-5 flex items-center justify-between gap-2 font-mono">
+          <a
+            href="https://saweria.co/kawalduit"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs opacity-65 underline underline-offset-2 transition hover:opacity-100"
           >
-            Batal
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => void handleSaveAvatar()}
-            className="pixel-btn kd-accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>{saving ? 'Menyimpan...' : 'Simpan Avatar'}</span>
-          </button>
+            Traktir Kopi
+          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="pixel-btn-sm kd-surface-alt px-3.5 py-2 text-xs font-bold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleSaveAvatar()}
+              className="pixel-btn kd-accent-btn inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{saving ? 'Menyimpan...' : 'Simpan Avatar'}</span>
+            </button>
+          </div>
         </div>
           </>
         )}

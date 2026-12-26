@@ -80,6 +80,7 @@ jobs:
           while IFS= read -r message; do
             [[ -n "$message" ]] || continue
             [[ "$message" =~ ^(Merge\ pull\ request|Merge\ branch) ]] && continue
+            [[ "$message" == *"[silent]"* ]] && continue
             message="$(printf '%s' "$message" | sed -E 's/^[[:xdigit:]]{7,}[[:space:]]+//')"
             prefix="$(printf '%s' "$message" | sed -nE 's/^([[:alnum:]-]+)(\([^)]*\))?!?:.*/\1/p' | tr '[:upper:]' '[:lower:]')"
             if [[ -z "$prefix" ]] && printf '%s' "$message" | grep -iqE '^fix[[:space:]]+'; then
@@ -139,6 +140,7 @@ jobs:
             cat "$changelog_file"
             echo 'CHANGELOG_EOF'
           } >> "$GITHUB_OUTPUT"
+          echo "VITE_APP_VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v4

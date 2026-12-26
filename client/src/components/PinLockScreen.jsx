@@ -512,6 +512,15 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
         >
           Download APK
         </a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="https://saweria.co/kawalduit"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 transition hover:opacity-100"
+        >
+          Traktir Kopi
+        </a>
       </footer>
     </div>
   );
