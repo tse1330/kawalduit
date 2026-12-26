@@ -16,6 +16,17 @@ const DEFAULT_WALLETS = [
   { name: 'Dompet Cash', type: 'CASH' },
 ];
 
+async function registrationFailure(env, rateKey, message, status = 400) {
+  const failure = await recordAuthFailure(env.DB, rateKey);
+  if (failure.locked) {
+    return jsonResponse(
+      { error: 'Terlalu banyak percobaan salah (3x). Registrasi dikunci 15 menit.' },
+      429
+    );
+  }
+  return jsonResponse({ error: message }, status);
+}
+
 export async function onRequestPost({ request, env }) {
   await ensureMultiUserSchema(env.DB, env);
 
@@ -33,46 +44,26 @@ export async function onRequestPost({ request, env }) {
 
   const body = await parseJsonBody(request);
   if (!body) {
-    return jsonResponse({ error: 'Body JSON tidak valid.' }, 400);
+    return registrationFailure(env, rateKey, 'Body JSON tidak valid.');
   }
 
-  if (
-    typeof body.username !== 'string' ||
-    typeof body.pin !== 'string' ||
-    (body.inviteCode !== undefined && typeof body.inviteCode !== 'string')
-  ) {
-    return jsonResponse({ error: 'Username, PIN, atau kode undangan tidak valid.' }, 400);
+  if (typeof body.username !== 'string' || typeof body.pin !== 'string') {
+    return registrationFailure(env, rateKey, 'Username atau PIN tidak valid.');
   }
   const username = body.username.trim();
   const pin = body.pin.trim();
-  const inviteCode = body.inviteCode?.trim() || '';
-
-  const regMode =
-    typeof env?.REGISTRATION_MODE === 'string' ? env.REGISTRATION_MODE.toLowerCase() : 'invite';
-  if (regMode !== 'public') {
-    const expectedInviteCode = env?.INVITE_CODE ? String(env.INVITE_CODE) : '';
-    if (!expectedInviteCode || inviteCode !== expectedInviteCode) {
-      const failure = await recordAuthFailure(env.DB, rateKey);
-      if (failure.locked) {
-        return jsonResponse(
-          { error: 'Terlalu banyak percobaan salah (3x). Registrasi dikunci 15 menit.' },
-          429
-        );
-      }
-      return jsonResponse({ error: 'Kode undangan tidak valid.' }, 403);
-    }
-  }
 
   if (!USERNAME_REGEX.test(username)) {
-    return jsonResponse(
-      { error: 'Username harus 3-24 karakter (huruf, angka, titik, atau underscore).' },
-      400
+    return registrationFailure(
+      env,
+      rateKey,
+      'Username harus 3-24 karakter (huruf, angka, titik, atau underscore).'
     );
   }
 
   const pinCheck = validatePinStrength(pin);
   if (!pinCheck.valid) {
-    return jsonResponse({ error: pinCheck.error }, 400);
+    return registrationFailure(env, rateKey, pinCheck.error);
   }
 
   const existing = await env.DB.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)')
@@ -80,7 +71,7 @@ export async function onRequestPost({ request, env }) {
     .first();
 
   if (existing) {
-    return jsonResponse({ error: 'Username sudah terdaftar.' }, 409);
+    return registrationFailure(env, rateKey, 'Username sudah terdaftar.', 409);
   }
 
   const userId = crypto.randomUUID();
