@@ -1,7 +1,9 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { BriefcaseBusiness, Wallet } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
+import WorkTracker from './components/WorkTracker';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import PinLockScreen from './components/PinLockScreen';
@@ -106,6 +108,7 @@ function Dashboard({
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [hideBalance, setHideBalance] = useState(getInitialHideBalance);
+  const [activeView, setActiveView] = useState('money');
 
   const [wallets, setWallets] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -465,54 +468,83 @@ function Dashboard({
               </div>
             )}
 
-            <SummaryCards
-              summary={summary}
-              loading={loadingDashboard}
-              hideBalance={hideBalance}
-              onToggleHideBalance={handleToggleHideBalance}
-              walletsCount={wallets.length}
-              budgets={budgets}
-              theme={theme}
-              onQuickAddTx={() => setTxModalOpen(true)}
-              onQuickTransfer={() => setTransferModalOpen(true)}
-              onOpenBudgetModal={() => {
-                setEditingBudget(null);
-                setBudgetModalOpen(true);
-              }}
-            />
-
-            <WalletStrip
-              wallets={wallets}
-              selectedWalletId={filters.wallet_id}
-              hideBalance={hideBalance}
-              onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
-              onAddWallet={() => setWalletModalOpen(true)}
-              onOpenTransfer={() => setTransferModalOpen(true)}
-              onDeleteWallet={handleDeleteWallet}
-            />
-
-            <Suspense
-              fallback={
-                <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
-              }
+            <nav
+              aria-label="Navigasi utama"
+              className="flex gap-2 border-b border-[var(--kd-border)] pb-3"
             >
-              <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
-            </Suspense>
+              {[
+                { id: 'money', label: 'Duit', Icon: Wallet },
+                { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
+              ].map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={activeView === id}
+                  onClick={() => setActiveView(id)}
+                  className={`pixel-btn-sm inline-flex items-center gap-2 px-4 py-2 font-mono text-xs font-bold ${
+                    activeView === id ? 'kd-accent-btn' : 'kd-surface-alt opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </nav>
 
-            <section className="space-y-3.5">
-              <FilterBar
-                filters={filters}
-                wallets={wallets}
-                month={month}
-                onMonthChange={setMonth}
-                onChange={handleFilterChange}
-                onReset={() => setFilters(INITIAL_FILTERS)}
-              />
-              <TransactionList
-                transactions={transactions}
-                loading={loadingTransactions}
-              />
-            </section>
+            {activeView === 'money' ? (
+              <>
+                <SummaryCards
+                  summary={summary}
+                  loading={loadingDashboard}
+                  hideBalance={hideBalance}
+                  onToggleHideBalance={handleToggleHideBalance}
+                  walletsCount={wallets.length}
+                  budgets={budgets}
+                  theme={theme}
+                  onQuickAddTx={() => setTxModalOpen(true)}
+                  onQuickTransfer={() => setTransferModalOpen(true)}
+                  onOpenBudgetModal={() => {
+                    setEditingBudget(null);
+                    setBudgetModalOpen(true);
+                  }}
+                />
+
+                <WalletStrip
+                  wallets={wallets}
+                  selectedWalletId={filters.wallet_id}
+                  hideBalance={hideBalance}
+                  onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
+                  onAddWallet={() => setWalletModalOpen(true)}
+                  onOpenTransfer={() => setTransferModalOpen(true)}
+                  onDeleteWallet={handleDeleteWallet}
+                />
+
+                <Suspense
+                  fallback={
+                    <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
+                  }
+                >
+                  <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
+                </Suspense>
+
+                <section className="space-y-3.5">
+                  <FilterBar
+                    filters={filters}
+                    wallets={wallets}
+                    month={month}
+                    onMonthChange={setMonth}
+                    onChange={handleFilterChange}
+                    onReset={() => setFilters(INITIAL_FILTERS)}
+                  />
+                  <TransactionList
+                    transactions={transactions}
+                    loading={loadingTransactions}
+                  />
+                </section>
+              </>
+            ) : (
+              <WorkTracker />
+            )}
           </main>
         </div>
       </div>
