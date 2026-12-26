@@ -6,3 +6,8 @@ pages_build_output_dir = "client/dist"
 binding = "DB"
 database_name = "kawalduit-db"
 database_id = "16d42308-641b-4923-a391-40910fbc6f93"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "kawalduit-db"
+database_id = "16d42308-641b-4923-a391-40910fbc6f93"
