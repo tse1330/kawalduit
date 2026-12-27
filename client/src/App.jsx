@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Wallet } from 'lucide-react';
+import { ArrowUp, BriefcaseBusiness, Wallet } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
@@ -437,6 +437,15 @@ function Dashboard({
     setFilters((prev) => ({ ...prev, ...patch }));
   }
 
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 200);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
     <div className="kd-app-shell relative">
       {/* Radikal Gore crimson vignette overlay */}
@@ -539,6 +548,7 @@ function Dashboard({
                   <TransactionList
                     transactions={transactions}
                     loading={loadingTransactions}
+                    resetKey={`${month}|${filters.search}|${filters.type}|${filters.category}|${filters.wallet_id}`}
                   />
                 </section>
               </>
@@ -622,6 +632,17 @@ function Dashboard({
         )}
       </Suspense>
 
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Kembali ke atas"
+          title="Kembali ke atas"
+          className="pixel-btn-sm kd-accent-btn fixed bottom-4 right-4 z-30 flex h-10 w-10 items-center justify-center font-mono text-base font-bold"
+        >
+          <ArrowUp className="h-4 w-4 stroke-[3]" />
+        </button>
+      )}
     </div>
   );
 }

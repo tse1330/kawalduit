@@ -52,13 +52,13 @@ function renderActiveSlice(props) {
     <Sector
       cx={cx}
       cy={cy}
-      innerRadius={innerRadius - 2}
-      outerRadius={outerRadius + 6}
+      innerRadius={Math.max(0, innerRadius - 1)}
+      outerRadius={outerRadius + 4}
       startAngle={startAngle}
       endAngle={endAngle}
       fill={fill}
       stroke={stroke}
-      strokeWidth={3}
+      strokeWidth={2}
     />
   );
 }
@@ -81,30 +81,33 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
   const activeItem = activeIndex !== null ? categories[activeIndex] : null;
 
   return (
-    <section aria-label="Analitik Arus Kas" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      {/* Interactive Donut Chart */}
-      <div className="pixel-card kd-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="kd-heading-accent font-pixel text-xs uppercase">
+    <section aria-label="Analitik Arus Kas" className="grid grid-cols-2 gap-2 sm:gap-4">
+      <div className="pixel-card kd-surface min-w-0 p-2.5 sm:p-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+          <div className="min-w-0">
+            <h2 className="kd-heading-accent font-pixel text-[8px] uppercase leading-tight sm:text-xs">
               Pengeluaran per Kategori
             </h2>
-            <p className="mt-1 font-mono text-xs opacity-70">
+            <p className="mt-0.5 hidden font-mono text-xs opacity-70 sm:block">
               Ketuk / arahkan ke grafik untuk detail %
             </p>
           </div>
-          <span className="pixel-badge bg-rose-500/20 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-rose-400">
-            {formatRupiah(totalExpense)}
+          <span
+            title={formatRupiah(totalExpense)}
+            className="pixel-badge w-fit bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold tabular-nums text-rose-400 sm:px-2.5 sm:py-1 sm:text-xs"
+          >
+            <span className="sm:hidden">{formatCompactRupiah(totalExpense)}</span>
+            <span className="hidden sm:inline">{formatRupiah(totalExpense)}</span>
           </span>
         </div>
 
         {categories.length === 0 ? (
-          <div className="kd-surface-alt mt-4 flex h-56 items-center justify-center border-2 border-dashed border-current/25 text-center font-mono text-xs opacity-70">
+          <div className="kd-surface-alt mt-2 flex h-32 items-center justify-center border-2 border-dashed border-current/25 p-2 text-center font-mono text-[10px] opacity-70 sm:mt-4 sm:h-56 sm:text-xs">
             Belum ada pengeluaran di bulan ini.
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
-            <div className="relative h-56 w-full">
+          <div className="mt-2 grid grid-cols-1 items-center gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-4">
+            <div className="relative h-32 w-full sm:h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -113,11 +116,11 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                     nameKey="category"
                     cx="50%"
                     cy="50%"
-                    innerRadius={52}
-                    outerRadius={80}
-                    paddingAngle={3}
+                    innerRadius="52%"
+                    outerRadius="78%"
+                    paddingAngle={2}
                     stroke={palette.sliceStroke}
-                    strokeWidth={3}
+                    strokeWidth={2}
                     activeIndex={activeIndex ?? undefined}
                     activeShape={renderActiveSlice}
                     onMouseEnter={(_, idx) => setActiveIndex(idx)}
@@ -137,28 +140,28 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                 </PieChart>
               </ResponsiveContainer>
 
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center sm:px-6">
                 {activeItem ? (
                   <>
-                    <span className="kd-heading-accent font-pixel text-sm">
+                    <span className="kd-heading-accent font-pixel text-[10px] sm:text-sm">
                       {activeItem.percentage}%
                     </span>
-                    <span className="mt-1 max-w-[92px] truncate font-mono text-[10px] font-bold opacity-85">
+                    <span className="mt-0.5 max-w-[64px] truncate font-mono text-[8px] font-bold opacity-85 sm:mt-1 sm:max-w-[92px] sm:text-[10px]">
                       {activeItem.category}
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="font-mono text-[10px] font-bold uppercase opacity-65">
+                    <span className="font-mono text-[8px] font-bold uppercase opacity-65 sm:text-[10px]">
                       Kategori
                     </span>
-                    <span className="mt-0.5 font-pixel text-base">{categories.length}</span>
+                    <span className="mt-0.5 font-pixel text-xs sm:text-base">{categories.length}</span>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="max-h-24 space-y-1 overflow-y-auto pr-0.5 sm:max-h-none sm:space-y-2 sm:overflow-visible sm:pr-0">
               {categories.map((item, idx) => {
                 const isActive = activeIndex === idx;
                 const color = categoryColors[idx % categoryColors.length];
@@ -169,26 +172,26 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                     onMouseEnter={() => setActiveIndex(idx)}
                     onMouseLeave={() => setActiveIndex(null)}
                     onClick={() => setActiveIndex((prev) => (prev === idx ? null : idx))}
-                    className={`flex w-full items-center justify-between gap-2 border px-2.5 py-1.5 text-left font-mono text-xs transition ${
+                    className={`flex w-full items-center justify-between gap-1 border px-1.5 py-1 text-left font-mono text-[9px] transition sm:gap-2 sm:px-2.5 sm:py-1.5 sm:text-xs ${
                       isActive
                         ? 'kd-accent-btn border-[color:var(--kd-border)]'
                         : 'kd-surface-alt border-transparent hover:border-[color:var(--kd-border)]'
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                       <span
-                        className="h-3 w-3 shrink-0 border border-black/50"
+                        className="h-2 w-2 shrink-0 border border-black/50 sm:h-3 sm:w-3"
                         style={{ backgroundColor: color }}
                       />
                       <span className="truncate font-bold" style={{ color: palette.axisLabel }}>
                         {item.category}
                       </span>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
-                      <span className="kd-surface border border-current/25 px-1.5 py-0.5 font-pixel text-[8px]">
+                    <div className="flex shrink-0 items-center gap-1 tabular-nums sm:gap-1.5">
+                      <span className="kd-surface border border-current/25 px-1 py-0.5 font-pixel text-[7px] sm:px-1.5 sm:text-[8px]">
                         {item.percentage}%
                       </span>
-                      <span className="text-[11px] font-bold opacity-80">
+                      <span className="hidden text-[11px] font-bold opacity-80 sm:inline">
                         {formatCompactRupiah(item.total)}
                       </span>
                     </div>
@@ -200,22 +203,23 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
         )}
       </div>
 
-      {/* Bar Chart */}
-      <div className="pixel-card kd-surface p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="kd-heading-accent font-pixel text-xs uppercase">Arus Kas Harian</h2>
-            <p className="mt-1 font-mono text-xs opacity-70">
-              Masuk vs keluar {days} hari terakhir
+      <div className="pixel-card kd-surface flex min-w-0 flex-col p-2.5 sm:p-5">
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+          <div className="min-w-0">
+            <h2 className="kd-heading-accent font-pixel text-[8px] uppercase leading-tight sm:text-xs">
+              Arus Kas Harian
+            </h2>
+            <p className="mt-0.5 font-mono text-[9px] opacity-70 sm:text-xs">
+              {days} hari terakhir
             </p>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex shrink-0 gap-1 sm:gap-1.5">
             {[7, 14].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => onDaysChange(d)}
-                className={`pixel-btn-sm px-2.5 py-1 font-pixel text-[9px] ${
+                className={`pixel-btn-sm px-1.5 py-0.5 font-pixel text-[7px] sm:px-2.5 sm:py-1 sm:text-[9px] ${
                   days === d ? 'kd-accent-btn' : 'kd-surface-alt'
                 }`}
               >
@@ -225,23 +229,23 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
           </div>
         </div>
 
-        <div className="mt-4 h-56 w-full">
+        <div className="mt-2 h-40 w-full flex-1 sm:mt-4 sm:h-56">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={daily} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
+            <BarChart data={daily} margin={{ top: 6, right: 2, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fill: palette.axisLabel, fontSize: 11 }}
+                tick={{ fill: palette.axisLabel, fontSize: 9 }}
                 axisLine={{ stroke: palette.grid }}
                 tickLine={false}
-                interval={days === 14 ? 1 : 0}
+                interval={days === 14 ? 2 : 'preserveStartEnd'}
               />
               <YAxis
                 tickFormatter={formatCompactRupiah}
-                tick={{ fill: palette.axisLabel, fontSize: 11 }}
+                tick={{ fill: palette.axisLabel, fontSize: 9 }}
                 axisLine={false}
                 tickLine={false}
-                width={52}
+                width={42}
               />
               <Tooltip
                 content={<CashflowTooltip palette={palette} />}
@@ -254,7 +258,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                 stroke={palette.barStroke}
                 strokeWidth={palette.barStrokeWidth}
                 radius={palette.barRadius}
-                maxBarSize={18}
+                maxBarSize={14}
                 isAnimationActive={false}
               />
               <Bar
@@ -264,7 +268,7 @@ export default function AnalyticsSection({ summary, days, onDaysChange, theme = 
                 stroke={palette.barStroke}
                 strokeWidth={palette.barStrokeWidth}
                 radius={palette.barRadius}
-                maxBarSize={18}
+                maxBarSize={14}
                 isAnimationActive={false}
               />
             </BarChart>
