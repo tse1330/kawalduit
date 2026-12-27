@@ -14,7 +14,6 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
-  fetchAuthConfig,
   isNetworkError,
   registerAccount,
   resetUserPin,
@@ -24,16 +23,15 @@ import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidati
 import { fetchLatestAppVersion, getInitialAppVersion } from '../lib/version';
 
 export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
-  const [tab, setTab] = useState('login'); // 'login' | 'register' | 'reset'
-  const [registrationMode, setRegistrationMode] = useState('invite');
+  const [tab, setTab] = useState('login');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [newRecoveryCode, setNewRecoveryCode] = useState('');
-  const [pendingRecovery, setPendingRecovery] = useState(null); // { username, recoveryCode }
+  const [pendingRecovery, setPendingRecovery] = useState(null);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [appVersion, setAppVersion] = useState(() => getInitialAppVersion());
@@ -50,29 +48,13 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    fetchAuthConfig()
-      .then((res) => {
-        if (active && res?.registrationMode) {
-          setRegistrationMode(res.registrationMode);
-        }
-      })
-      .catch(() => {
-        // Default to 'invite' if config fetch fails
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   function switchTab(nextTab, { nextSuccess = '', nextRecoveryCode = '' } = {}) {
     setTab(nextTab);
     setError('');
     setSuccessMsg(nextSuccess);
     setNewRecoveryCode(nextRecoveryCode);
     setPin('');
-    setInviteCode('');
+    setRecoveryCode('');
     setCopied(false);
   }
 
@@ -90,8 +72,8 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
     if (successMsg) setSuccessMsg('');
   }
 
-  function handleInviteCodeChange(e) {
-    setInviteCode(e.target.value);
+  function handleRecoveryCodeChange(e) {
+    setRecoveryCode(e.target.value);
     if (error) setError('');
     if (successMsg) setSuccessMsg('');
   }
@@ -101,8 +83,8 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
       await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Ignore clipboard errors
+    } catch (error) {
+      console.warn('Gagal menyalin recovery code.', error);
     }
   }
 
@@ -120,11 +102,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
         setError('Username harus 3-24 karakter (huruf, angka, titik, underscore).');
         return;
       }
-      if (tab === 'register' && registrationMode !== 'public' && !inviteCode.trim()) {
-        setError('Kode undangan wajib diisi.');
-        return;
-      }
-      if (tab === 'reset' && !inviteCode.trim()) {
+      if (tab === 'reset' && !recoveryCode.trim()) {
         setError('Recovery Code wajib diisi.');
         return;
       }
@@ -147,7 +125,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
       if (tab === 'reset') {
         const res = await resetUserPin({
           username: cleanUser,
-          recoveryCode: inviteCode.trim(),
+          recoveryCode: recoveryCode.trim(),
           newPin: pin,
         });
         setUsername(cleanUser);
@@ -162,7 +140,6 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
         const res = await registerAccount({
           username: cleanUser,
           pin,
-          inviteCode: registrationMode === 'public' ? '' : inviteCode.trim(),
         });
         setPendingRecovery({
           username: res.username,
@@ -191,8 +168,6 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
   }
 
   const isResetMode = tab === 'reset';
-  const showInviteInput =
-    isResetMode || (tab === 'register' && registrationMode !== 'public');
 
   if (pendingRecovery) {
     return (
@@ -264,7 +239,6 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
       <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
 
       <div className="pixel-card kd-surface relative z-10 my-auto w-full max-w-sm overflow-hidden p-0">
-        {/* Terminal Top Bar */}
         <div className="kd-surface-alt flex items-center gap-2 border-b-2 border-black/40 px-3.5 py-2 font-mono text-[10px] font-bold">
           <div className="flex items-center gap-1" aria-hidden="true">
             <span className="inline-block h-2 w-2 bg-rose-500" />
@@ -298,7 +272,6 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
           </p>
         </div>
 
-        {/* Tab Switcher (hidden in reset mode) */}
         {!isResetMode && (
           <div
             role="tablist"
@@ -371,24 +344,24 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
             </div>
           </div>
 
-          {showInviteInput && (
+          {isResetMode && (
             <div>
               <label
-                htmlFor="app-invite-input"
+                htmlFor="app-recovery-code-input"
                 className="mb-1.5 block text-xs font-bold uppercase opacity-80"
               >
-                {isResetMode ? 'Recovery Code' : 'Kode Undangan'}
+                Recovery Code
               </label>
               <div className="relative flex items-center">
                 <KeyRound className="pointer-events-none absolute left-3 h-4 w-4 opacity-55" />
                 <input
-                  id="app-invite-input"
-                  type={isResetMode ? 'text' : 'password'}
+                  id="app-recovery-code-input"
+                  type="text"
                   autoComplete="off"
-                  value={inviteCode}
-                  onChange={handleInviteCodeChange}
-                  placeholder={isResetMode ? 'XXXX-XXXX-XXXX' : 'Masukkan kode undangan'}
-                  aria-label={isResetMode ? 'Recovery Code' : 'Kode Undangan'}
+                  value={recoveryCode}
+                  onChange={handleRecoveryCodeChange}
+                  placeholder="XXXX-XXXX-XXXX"
+                  aria-label="Recovery Code"
                   className="pixel-input kd-surface-alt w-full py-2.5 pl-9 pr-3 text-sm font-bold transition placeholder:opacity-45 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
                 />
               </div>
@@ -447,7 +420,7 @@ export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
               submitting ||
               !username ||
               !pin ||
-              (showInviteInput && !inviteCode)
+              (isResetMode && !recoveryCode)
             }
             className="pixel-btn kd-accent-btn flex w-full items-center justify-center gap-2 py-3 font-pixel text-xs uppercase disabled:cursor-not-allowed disabled:opacity-50"
           >

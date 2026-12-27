@@ -17,8 +17,8 @@ try {
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('kawalduit_app_pin');
   }
-} catch {
-  // Ignore storage errors
+} catch (error) {
+  console.warn('Gagal menghapus PIN lokal.', error);
 }
 
 export function setUnauthorizedHandler(handler) {
@@ -178,18 +178,13 @@ export async function fetchAuthUser() {
   return data.user;
 }
 
-export function fetchAuthConfig() {
-  return request('/api/auth/config');
-}
-
-export async function registerAccount({ username, pin, inviteCode }) {
+export async function registerAccount({ username, pin }) {
   const normalizedUser = (username || '').trim();
   const data = await request('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify({
       username: normalizedUser,
       pin,
-      inviteCode,
     }),
   });
   const createdUsername = data?.user?.username || normalizedUser;
@@ -208,14 +203,13 @@ export async function registerAccount({ username, pin, inviteCode }) {
   };
 }
 
-export async function resetUserPin({ username, recoveryCode, inviteCode, newPin }) {
+export async function resetUserPin({ username, recoveryCode, newPin }) {
   const normalizedUser = (username || '').trim();
   return request('/api/auth/reset-pin', {
     method: 'POST',
     body: JSON.stringify({
       username: normalizedUser,
       recoveryCode,
-      inviteCode,
       newPin,
     }),
   });
