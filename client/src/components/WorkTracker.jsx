@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 const STORAGE_KEY = 'kd_work_notes';
 const STATUS_ORDER = { revisi: 0, proses: 1, selesai: 2 };
@@ -135,14 +135,12 @@ export default function WorkTracker() {
     saveNotes(
       notes.map((note) =>
         note.id === id
-          ? { ...note, ...change, updatedAt: new Date().toISOString() }
+          ? note.paymentStatus === 'lunas' && change.paymentStatus === 'belum'
+            ? note
+            : { ...note, ...change, updatedAt: new Date().toISOString() }
           : note
       )
     );
-  }
-
-  function deleteNote(id) {
-    saveNotes(notes.filter((note) => note.id !== id));
   }
 
   const sortedNotes = [...notes].sort(
@@ -223,14 +221,6 @@ export default function WorkTracker() {
                       ? 'Selesai'
                       : 'Proses'}
                 </span>
-                <button
-                  type="button"
-                  aria-label={`Hapus ${note.title}`}
-                  onClick={() => deleteNote(note.id)}
-                  className="pixel-btn-sm kd-surface-alt inline-flex h-7 w-7 shrink-0 items-center justify-center"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] opacity-70">
                 <span>Masuk: {formatEntryDate(note.entryDate)}</span>
@@ -243,7 +233,7 @@ export default function WorkTracker() {
               <div
                 role="group"
                 aria-label={`Status pembayaran ${note.title}`}
-                className="flex flex-wrap items-center gap-1.5"
+                className="flex items-center gap-2"
               >
                 {[
                   ['belum', 'Belum', '#ef4444', '#991b1b'],
@@ -254,6 +244,7 @@ export default function WorkTracker() {
                     <button
                       key={paymentStatus}
                       type="button"
+                      disabled={paymentStatus === 'belum' && note.paymentStatus === 'lunas'}
                       aria-pressed={isActive}
                       onClick={() => updateNote(note.id, { paymentStatus })}
                       style={
@@ -266,8 +257,16 @@ export default function WorkTracker() {
                             }
                           : undefined
                       }
-                      className={`pixel-btn-sm inline-flex items-center px-2.5 py-1.5 font-mono text-[10px] font-bold ${
-                        isActive ? '' : 'kd-surface-alt opacity-55 hover:opacity-90'
+                      className={`pixel-btn-sm inline-flex min-h-9 min-w-20 items-center justify-center px-3 py-2 font-mono text-[10px] font-bold ${
+                        isActive
+                          ? ''
+                          : paymentStatus === 'belum'
+                            ? 'kd-surface-alt opacity-55 hover:opacity-90'
+                            : 'kd-surface-alt hover:opacity-90'
+                      } ${
+                        paymentStatus === 'belum' && note.paymentStatus === 'lunas'
+                          ? 'pointer-events-none cursor-not-allowed opacity-35'
+                          : ''
                       }`}
                     >
                       {label}
