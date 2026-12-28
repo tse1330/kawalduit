@@ -56,3 +56,7 @@ export async function onRequestPost({ request, env, data }) {
     deletedUsername: user.username,
   });
 }
+
+export function onRequest() {
+  return jsonResponse({ error: 'Metode HTTP tidak diizinkan.' }, 405);
+}

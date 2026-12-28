@@ -32,15 +32,20 @@ export async function onRequestGet({ request, env, data }) {
     params.push(category.trim());
   }
   if (walletId !== null && walletId !== '') {
-    const parsedWalletId = Number(walletId);
-    if (Number.isInteger(parsedWalletId)) {
-      conditions.push('(t.wallet_id = ? OR t.to_wallet_id = ?)');
-      params.push(parsedWalletId, parsedWalletId);
+    if (!/^[1-9]\d*$/.test(walletId)) {
+      return jsonResponse({ error: 'Parameter wallet_id tidak valid.' }, 400);
     }
+    const parsedWalletId = Number(walletId);
+    if (!Number.isSafeInteger(parsedWalletId)) {
+      return jsonResponse({ error: 'Parameter wallet_id tidak valid.' }, 400);
+    }
+    conditions.push('(t.wallet_id = ? OR t.to_wallet_id = ?)');
+    params.push(parsedWalletId, parsedWalletId);
   }
   if (typeof search === 'string' && search.trim()) {
-    conditions.push('(LOWER(t.note) LIKE LOWER(?) OR LOWER(t.category) LIKE LOWER(?))');
-    const pattern = `%${search.trim()}%`;
+    const cleanSearch = search.trim().slice(0, 120).replace(/[\\%_]/g, '\\$&');
+    conditions.push("(LOWER(t.note) LIKE LOWER(?) ESCAPE '\\' OR LOWER(t.category) LIKE LOWER(?) ESCAPE '\\')");
+    const pattern = `%${cleanSearch}%`;
     params.push(pattern, pattern);
   }
 

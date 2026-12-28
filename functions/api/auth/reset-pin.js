@@ -1,6 +1,7 @@
 import {
   checkRateLimit,
   clearAuthFailures,
+  constantTimeEqualText,
   ensureMultiUserSchema,
   generateRecoveryCode,
   hashPin,
@@ -69,7 +70,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, username, recovery_hash, recovery_code_hash FROM users WHERE username = ?'
+    'SELECT id, username, recovery_hash, recovery_code_hash FROM users WHERE LOWER(username) = LOWER(?)'
   )
     .bind(username)
     .first();
@@ -89,12 +90,14 @@ export async function onRequestPost({ request, env }) {
   }
 
   const appPin = env?.APP_PIN ? String(env.APP_PIN) : '';
+  const storedRecoveryHash = user.recovery_code_hash || user.recovery_hash || null;
   let authorized = false;
+  let usedOwnerPinFallback = false;
 
   if (user.id === 'niko') {
-    authorized = Boolean(appPin && code === appPin);
+    authorized = Boolean(appPin && constantTimeEqualText(code, appPin));
+    usedOwnerPinFallback = authorized;
   } else {
-    const storedRecoveryHash = user.recovery_code_hash || user.recovery_hash;
     const recoveryCheck = storedRecoveryHash
       ? await verifyPinHash(code.toUpperCase(), storedRecoveryHash)
       : { valid: false, needsRehash: false };
@@ -107,8 +110,9 @@ export async function onRequestPost({ request, env }) {
       recordAuthFailure(env.DB, ipRateKey),
     ]);
     if (accountFailure.locked || ipFailure.locked) {
+      const minutes = Math.max(accountFailure.remainingMinutes || 15, ipFailure.remainingMinutes || 15);
       return jsonResponse(
-        { error: 'Terlalu banyak percobaan salah (3x). Reset dikunci 15 menit.' },
+        { error: `Terlalu banyak percobaan salah. Reset dikunci ${minutes} menit.` },
         429
       );
     }
@@ -119,12 +123,23 @@ export async function onRequestPost({ request, env }) {
   const newRecoveryCode = generateRecoveryCode();
   const nextRecoveryHash = await hashPin(newRecoveryCode);
 
-  await env.DB.batch([
-    env.DB.prepare(
-      'UPDATE users SET pin_hash = ?, recovery_hash = ?, recovery_code_hash = ?, recovery_code = ? WHERE id = ?'
-    ).bind(nextPinHash, nextRecoveryHash, nextRecoveryHash, newRecoveryCode, user.id),
-    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
-  ]);
+  const updateStmt = usedOwnerPinFallback
+    ? env.DB.prepare(
+        'UPDATE users SET pin_hash = ?, recovery_hash = ?, recovery_code_hash = ?, recovery_code = ? WHERE id = ?'
+      ).bind(nextPinHash, nextRecoveryHash, nextRecoveryHash, newRecoveryCode, user.id)
+    : env.DB.prepare(
+        "UPDATE users SET pin_hash = ?, recovery_hash = ?, recovery_code_hash = ?, recovery_code = ? WHERE id = ? AND COALESCE(recovery_code_hash, recovery_hash, '') = ?"
+      ).bind(nextPinHash, nextRecoveryHash, nextRecoveryHash, newRecoveryCode, user.id, storedRecoveryHash || '');
+
+  const updateResult = await updateStmt.run();
+  if (updateResult?.meta?.changes !== 1) {
+    return jsonResponse(
+      { error: 'Kode otorisasi sudah digunakan atau berubah. Muat ulang dan coba lagi.' },
+      409
+    );
+  }
+
+  await env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id).run();
 
   await Promise.all([
     clearAuthFailures(env.DB, accountRateKey),

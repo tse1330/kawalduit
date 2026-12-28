@@ -30,6 +30,9 @@ export async function onRequestPost({ request, env, data }) {
   if (!name) {
     return jsonResponse({ error: 'Nama dompet wajib diisi.' }, 400);
   }
+  if (name.length > 60) {
+    return jsonResponse({ error: 'Nama dompet maksimal 60 karakter.' }, 400);
+  }
   if (!ALLOWED_WALLET_TYPES.includes(type)) {
     return jsonResponse({ error: 'Tipe dompet harus BANK, EWALLET, atau CASH.' }, 400);
   }
