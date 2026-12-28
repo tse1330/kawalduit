@@ -962,7 +962,9 @@ export default function App() {
         setAuthSession(user.username, '');
         setActiveUser(user.username);
         setDisplayName(user?.displayName || null);
-        setRecoveryCode(user?.recovery_code || '');
+        if (user?.recovery_code) {
+          setRecoveryCode((prev) => (prev === user.recovery_code ? prev : user.recovery_code));
+        }
         setTheme(getStoredTheme(user.username));
         setIsUnlocked(true);
       } catch (error) {
@@ -977,7 +979,9 @@ export default function App() {
               setAuthSession(cachedUser.username, '');
               setActiveUser(cachedUser.username);
               setDisplayName(cachedUser?.displayName || null);
-              setRecoveryCode(cachedUser?.recovery_code || '');
+              if (cachedUser?.recovery_code) {
+                setRecoveryCode((prev) => (prev === cachedUser.recovery_code ? prev : cachedUser.recovery_code));
+              }
               setTheme(getStoredTheme(cachedUser.username));
               setIsUnlocked(true);
             }
@@ -1093,7 +1097,7 @@ export default function App() {
       displayName={displayName}
       recoveryCode={recoveryCode}
       onRecoveryCodeLoaded={(code) => {
-        if (code) setRecoveryCode(code);
+        if (code) setRecoveryCode((prev) => (prev === code ? prev : code));
       }}
       onAccountUpdated={handleAccountUpdated}
     />

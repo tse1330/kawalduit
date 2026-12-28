@@ -14,6 +14,7 @@ export default function PinSecurityModal({
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [recoveryCode, setRecoveryCode] = useState(initialRecoveryCode || '');
+  const [recoveryUnavailable, setRecoveryUnavailable] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +39,7 @@ export default function PinSecurityModal({
 
   useEffect(() => {
     if (initialRecoveryCode) {
+      setRecoveryUnavailable(false);
       setRecoveryCode((prev) => (prev === initialRecoveryCode ? prev : initialRecoveryCode));
     }
   }, [initialRecoveryCode]);
@@ -62,13 +64,20 @@ export default function PinSecurityModal({
   useEffect(() => {
     if (!isOpen || recoveryCode) return undefined;
     let active = true;
+    setRecoveryUnavailable(false);
     fetchAuthUser()
       .then((user) => {
-        if (!active || !user?.recovery_code) return;
-        setRecoveryCode(user.recovery_code);
-        onLoadedRef.current?.(user.recovery_code);
+        if (!active) return;
+        if (user?.recovery_code) {
+          setRecoveryCode(user.recovery_code);
+          onLoadedRef.current?.(user.recovery_code);
+        } else {
+          setRecoveryUnavailable(true);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setRecoveryUnavailable(true);
+      });
     return () => {
       active = false;
     };
@@ -249,7 +258,9 @@ export default function PinSecurityModal({
                 ? showRecovery
                   ? recoveryCode
                   : '••••-••••'
-                : 'Memuat...'}
+                : recoveryUnavailable
+                  ? 'Tidak tersedia'
+                  : 'Memuat...'}
             </span>
 
             <div className="flex shrink-0 items-center gap-1.5">

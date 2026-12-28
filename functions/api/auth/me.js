@@ -6,11 +6,19 @@ export async function onRequestGet({ env, data }) {
     return jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401);
   }
 
-  const user = await env.DB.prepare(
-    'SELECT id, username, display_name, avatar_url, recovery_code FROM users WHERE id = ?'
-  )
-    .bind(userId)
-    .first();
+  let user;
+  try {
+    user = await env.DB.prepare(
+      'SELECT id, username, display_name, avatar_url, recovery_code FROM users WHERE id = ?'
+    )
+      .bind(userId)
+      .first();
+  } catch (err) {
+    if (!String(err?.message || err).includes('no such column')) throw err;
+    user = await env.DB.prepare('SELECT id, username FROM users WHERE id = ?')
+      .bind(userId)
+      .first();
+  }
 
   if (!user) {
     return jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401);

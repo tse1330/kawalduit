@@ -134,15 +134,28 @@ export async function verifyPinHash(pin, storedHash) {
   };
 }
 
-async function tryAddUserIdColumn(db, tableName) {
+async function ensureColumns(db, tableName, columns) {
+  let existing = new Set();
   try {
-    await db
-      .prepare(`ALTER TABLE ${tableName} ADD COLUMN user_id TEXT NOT NULL DEFAULT 'niko'`)
-      .run();
-    return true;
+    const result = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+    existing = new Set((result?.results || []).map((column) => column.name));
+    if (existing.size === 0) return false;
   } catch {
     return false;
   }
+  let addedAny = false;
+  for (const [name, definition] of Object.entries(columns)) {
+    if (existing.has(name)) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${name} ${definition}`).run();
+      addedAny = true;
+    } catch (err) {
+      if (!String(err?.message || err).includes('duplicate column name')) {
+        console.warn(`ensureColumns skipped ${tableName}.${name}:`, err?.message || err);
+      }
+    }
+  }
+  return addedAny;
 }
 
 async function rebuildBudgetsWithUserUnique(db) {
@@ -180,7 +193,23 @@ export async function ensureMultiUserSchema(db, env) {
           id TEXT PRIMARY KEY,
           username TEXT UNIQUE NOT NULL,
           pin_hash TEXT NOT NULL,
+          display_name TEXT,
+          avatar_url TEXT,
+          recovery_hash TEXT,
+          recovery_code_hash TEXT,
+          recovery_code TEXT,
           created_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          token TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          expires_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
         )
       `)
       .run();
@@ -197,72 +226,6 @@ export async function ensureMultiUserSchema(db, env) {
         )
       `)
       .run();
-
-    await tryAddUserIdColumn(db, 'wallets');
-    await tryAddUserIdColumn(db, 'transactions');
-    const budgetsColumnAdded = await tryAddUserIdColumn(db, 'budgets');
-    if (budgetsColumnAdded) {
-      await rebuildBudgetsWithUserUnique(db);
-    }
-
-    try {
-      await db
-        .prepare('ALTER TABLE transactions ADD COLUMN client_tx_id TEXT')
-        .run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db
-        .prepare('ALTER TABLE transactions ADD COLUMN balance_applied INTEGER NOT NULL DEFAULT 1')
-        .run();
-    } catch {
-      // Column already exists
-    }
-
-    await db
-      .prepare(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_user_client_tx
-        ON transactions(user_id, client_tx_id)
-      `)
-      .run();
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_hash TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN display_name TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE wallets ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0').run();
-    } catch {
-      // Column already exists
-    }
 
     await db
       .prepare(`
@@ -285,10 +248,50 @@ export async function ensureMultiUserSchema(db, env) {
       `)
       .run();
 
+    await ensureColumns(db, 'users', {
+      display_name: 'TEXT',
+      avatar_url: 'TEXT',
+      recovery_hash: 'TEXT',
+      recovery_code_hash: 'TEXT',
+      recovery_code: 'TEXT',
+    });
+
+    await ensureColumns(db, 'sessions', {
+      user_id: 'TEXT',
+      expires_at: 'INTEGER',
+      created_at: 'INTEGER',
+    });
+
+    await ensureColumns(db, 'wallets', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+      is_archived: 'INTEGER NOT NULL DEFAULT 0',
+    });
+
+    await ensureColumns(db, 'transactions', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+      client_tx_id: 'TEXT',
+      balance_applied: 'INTEGER NOT NULL DEFAULT 1',
+    });
+
+    const budgetsColumnAdded = await ensureColumns(db, 'budgets', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+    });
+    if (budgetsColumnAdded) {
+      await rebuildBudgetsWithUserUnique(db);
+    }
+
+    await ensureColumns(db, 'auth_attempts', {
+      failures: 'INTEGER NOT NULL DEFAULT 0',
+      locked_until: 'TEXT',
+      updated_at: "TEXT NOT NULL DEFAULT ''",
+    });
+
     const indexStatements = [
       'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
+      'CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)',
       'CREATE INDEX IF NOT EXISTS idx_wallets_user ON wallets(user_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(user_id, date DESC)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_user_client_tx ON transactions(user_id, client_tx_id)',
       'CREATE INDEX IF NOT EXISTS idx_budgets_user_month ON budgets(user_id, month)',
     ];
     for (const sql of indexStatements) {
@@ -421,13 +424,20 @@ export async function ensureUserRecoveryCode(db, userId, existingCode) {
   }
   const code = generateRecoveryCode();
   const codeHash = await hashPin(code);
-  await db
-    .prepare(
-      'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
-    )
-    .bind(code, codeHash, codeHash, userId)
-    .run();
-  return code;
+  try {
+    await db
+      .prepare(
+        'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
+      )
+      .bind(code, codeHash, codeHash, userId)
+      .run();
+    return code;
+  } catch (err) {
+    if (!String(err?.message || err).includes('no such column')) {
+      throw err;
+    }
+    return '';
+  }
 }
 
 export function generateStrongTempPin() {
@@ -465,20 +475,25 @@ export async function readBoundedJson(request, maxBytes = DEFAULT_MAX_JSON_BYTES
     return { body: null, tooLarge: true };
   }
 
-  const reader = request.body?.getReader();
-  if (!reader) return { body: null, tooLarge: false };
-
-  const chunks = [];
   let size = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      return { body: null, tooLarge: true };
+  const chunks = [];
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return { body: null, tooLarge: false };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return { body: null, tooLarge: true };
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch {
+    return { body: null, tooLarge: false };
   }
 
   if (size === 0) return { body: null, tooLarge: false };

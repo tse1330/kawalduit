@@ -49,12 +49,21 @@ export async function onRequestPost(context) {
     );
   }
 
-  const user = await db
-    .prepare(
-      'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
-    )
-    .bind(cleanUser)
-    .first();
+  let user;
+  try {
+    user = await db
+      .prepare(
+        'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
+      )
+      .bind(cleanUser)
+      .first();
+  } catch (err) {
+    if (!String(err?.message || err).includes('no such column')) throw err;
+    user = await db
+      .prepare('SELECT id, username, pin_hash FROM users WHERE LOWER(username) = ?')
+      .bind(cleanUser)
+      .first();
+  }
 
   const verification = await verifyPinHash(pin, user?.pin_hash);
   if (!user || !verification.valid) {
