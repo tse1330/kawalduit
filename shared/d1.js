@@ -228,6 +228,16 @@ export async function ensureMultiUserSchema(db, env) {
       `)
       .run();
 
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
     const indexStatements = [
       'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
       'CREATE INDEX IF NOT EXISTS idx_wallets_user ON wallets(user_id)',

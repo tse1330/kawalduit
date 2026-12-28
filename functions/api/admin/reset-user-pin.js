@@ -7,6 +7,9 @@ import {
 } from '../../../shared/d1.js';
 
 export async function onRequestPost({ request, env, data }) {
+  if (!data?.user?.id) {
+    return jsonResponse({ error: 'Sesi tidak ditemukan. Silakan masuk ulang.' }, 401);
+  }
   if (!data?.user?.isOwner) {
     return jsonResponse({ error: 'Akses ditolak. Khusus owner.' }, 403);
   }

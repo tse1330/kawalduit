@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, BriefcaseBusiness, Coffee, Wallet } from 'lucide-react';
+import { ArrowUp, BriefcaseBusiness, Coffee, Megaphone, Wallet, X } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
@@ -12,6 +12,7 @@ import {
   createWallet,
   deleteWallet,
   deleteBudget,
+  fetchAnnouncement,
   fetchAuthUser,
   fetchBudgets,
   fetchSummary,
@@ -85,6 +86,7 @@ const INITIAL_FILTERS = {
 };
 
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
+const DISMISSED_ANNOUNCEMENT_KEY = 'kd_dismissed_announcement';
 const AUTO_LOCK_MS = 43_200_000;
 const AUTO_LOCK_SECONDS = AUTO_LOCK_MS / 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
@@ -158,6 +160,14 @@ function Dashboard({
   const [editingBudget, setEditingBudget] = useState(null);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [announcement, setAnnouncement] = useState(null);
+  const [dismissedAnnouncementAt, setDismissedAnnouncementAt] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED_ANNOUNCEMENT_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -167,6 +177,40 @@ function Dashboard({
   }, [filters.search]);
 
   useEffect(() => installAudioUnlockListeners(), []);
+
+  useEffect(() => {
+    let active = true;
+    fetchAnnouncement()
+      .then((res) => {
+        if (active) setAnnouncement(res?.announcement || null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDismissAnnouncement = useCallback(() => {
+    const key = announcement?.updatedAt || announcement?.message || '';
+    setDismissedAnnouncementAt(key);
+    try {
+      localStorage.setItem(DISMISSED_ANNOUNCEMENT_KEY, key);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [announcement]);
+
+  const handleAnnouncementChange = useCallback((nextAnnouncement) => {
+    setAnnouncement(nextAnnouncement || null);
+    if (nextAnnouncement) {
+      setDismissedAnnouncementAt('');
+      try {
+        localStorage.removeItem(DISMISSED_ANNOUNCEMENT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
 
   const handleToggleHideBalance = useCallback(() => {
     setHideBalance((prev) => {
@@ -593,6 +637,27 @@ function Dashboard({
               </div>
             )}
 
+            {announcement?.message &&
+              dismissedAnnouncementAt !== (announcement.updatedAt || announcement.message) && (
+                <div
+                  role="status"
+                  className="pixel-card-sm kd-surface-alt flex items-start justify-between gap-2.5 border-emerald-500/40 px-3.5 py-2.5 font-mono text-xs"
+                >
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                    <p className="break-words font-bold">{announcement.message}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDismissAnnouncement}
+                    aria-label="Tutup pengumuman"
+                    className="shrink-0 rounded p-0.5 opacity-70 transition hover:opacity-100"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
             <div className="flex justify-center">
               <nav aria-label="Navigasi utama" className="aura-segmented">
                 <span
@@ -776,6 +841,7 @@ function Dashboard({
                   key="sheet-admin"
                   isOpen
                   onClose={() => closeSheet('admin')}
+                  onAnnouncementChange={handleAnnouncementChange}
                 />
               ) : null;
             case 'avatar':

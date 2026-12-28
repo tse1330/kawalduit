@@ -226,6 +226,30 @@ export function adminResetUserPin(userId) {
   });
 }
 
+export function adminDeleteUser(userId) {
+  return request('/api/admin/delete-user', {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  });
+}
+
+export function adminSaveAnnouncement(message) {
+  return request('/api/admin/announcement', {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+}
+
+export function adminDeleteAnnouncement() {
+  return request('/api/admin/announcement', {
+    method: 'DELETE',
+  });
+}
+
+export function fetchAnnouncement() {
+  return request('/api/announcement');
+}
+
 export function updateAvatar(avatarUrl) {
   const safeAvatar = typeof avatarUrl === 'string' ? avatarUrl : null;
   return request('/api/user/avatar', {
