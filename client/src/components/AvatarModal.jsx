@@ -362,45 +362,45 @@ export default function AvatarModal({
 
         <section className="mt-5 font-mono" aria-labelledby="profile-theme-heading">
           <h3 id="profile-theme-heading" className="mb-2 text-xs font-bold uppercase opacity-80">
-            TEMA TAMPILAN
+            Tema Tampilan
           </h3>
-          <div className="flex flex-col gap-2">
+          <div
+            role="radiogroup"
+            aria-label="Pilih tema tampilan"
+            className="grid grid-cols-2 gap-2"
+          >
             {THEMES.map((item) => {
               const isSelected = item.id === theme;
-              const label =
-                item.id === 'gore-brutal'
-                  ? 'Radikal Gore'
-                  : item.id === 'solarpaper'
-                    ? 'Solar Paper'
-                    : 'Black Gothic';
               return (
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={isSelected}
+                  role="radio"
+                  aria-checked={isSelected}
                   onClick={() => onSelectTheme(item.id)}
-                  className={`pixel-card-sm kd-surface-alt flex w-full items-center gap-3 px-3 py-3 text-left transition ${
+                  className={`pixel-card-sm kd-surface-alt flex flex-col items-start gap-2 px-3 py-3 text-left transition ${
                     isSelected
-                      ? 'border-2 border-[color:var(--kd-accent)]'
+                      ? 'border-2 border-emerald-400 bg-emerald-500/10'
                       : 'hover:opacity-90'
                   }`}
                 >
-                  <span className="flex shrink-0 gap-1" aria-hidden="true">
-                    {item.swatches.slice(0, 3).map((swatch) => (
-                      <span
-                        key={swatch}
-                        className="h-4 w-4 border border-current/40"
-                        style={{ backgroundColor: swatch }}
-                      />
-                    ))}
-                  </span>
-                  <span className="whitespace-nowrap text-sm font-bold">{label}</span>
-                  {isSelected && (
-                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase text-[color:var(--kd-accent)]">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Aktif
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="flex shrink-0 gap-1" aria-hidden="true">
+                      {item.swatches.slice(0, 3).map((swatch) => (
+                        <span
+                          key={swatch}
+                          className="h-3.5 w-3.5 rounded-full border border-white/25"
+                          style={{ backgroundColor: swatch }}
+                        />
+                      ))}
                     </span>
-                  )}
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+                    )}
+                  </div>
+                  <span className="text-xs font-bold">
+                    {item.id === '8bit' ? 'Retro 8-Bit' : 'Modern Aura'}
+                  </span>
                 </button>
               );
             })}

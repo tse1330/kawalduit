@@ -37,10 +37,12 @@ import {
 } from './lib/offlineDb.ts';
 import { installAudioUnlockListeners, playBudgetAlertChime } from './lib/budgetAlertAudio';
 import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAlerts';
-import { getCurrentMonth } from './lib/format';
+import { getCurrentMonth, shiftMonth } from './lib/format';
 import {
   applyThemeToDocument,
   getStoredTheme,
+  getThemeMeta,
+  getToggledTheme,
   saveTheme,
 } from './lib/themes';
 
@@ -112,6 +114,7 @@ function Dashboard({
 
   const [wallets, setWallets] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [prevSummary, setPrevSummary] = useState(null);
   const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [budgetAlerts, setBudgetAlerts] = useState([]);
@@ -120,6 +123,8 @@ function Dashboard({
   const [syncingCount, setSyncingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const syncingRef = useRef(false);
+  const [themeToast, setThemeToast] = useState('');
+  const toastTimerRef = useRef(null);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
@@ -161,13 +166,16 @@ function Dashboard({
   const loadWalletsAndSummary = useCallback(async () => {
     setLoadingDashboard(true);
     try {
-      const [walletsRes, summaryRes, budgetsRes] = await Promise.all([
+      const prevMonth = shiftMonth(month, -1);
+      const [walletsRes, summaryRes, prevSummaryRes, budgetsRes] = await Promise.all([
         fetchWallets(),
         fetchSummary(month, days),
+        fetchSummary(prevMonth, days).catch(() => null),
         fetchBudgets(),
       ]);
       setWallets(walletsRes.wallets);
       setSummary(summaryRes);
+      setPrevSummary(prevSummaryRes);
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setAvatarUrl(summaryRes?.user?.avatarUrl || null);
       setBudgets(budgetsRes.budgets || []);
@@ -446,14 +454,44 @@ function Dashboard({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    },
+    []
+  );
+
+  function showThemeToast(nextTheme) {
+    const meta = getThemeMeta(nextTheme);
+    setThemeToast(meta.toastLabel || meta.name);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
+  }
+
+  function handleSecretToggleTheme() {
+    const nextTheme = getToggledTheme(theme);
+    onSelectTheme(nextTheme);
+    showThemeToast(nextTheme);
+  }
+
+  function handleSelectThemeWithToast(nextTheme) {
+    onSelectTheme(nextTheme);
+    showThemeToast(nextTheme);
+  }
+
+  const isDeficit = Math.round(Number(summary?.netCashflow) || 0) < 0;
+
   return (
-    <div className="kd-app-shell relative">
-      {/* Radikal Gore crimson vignette overlay */}
-      <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+    <div className="kd-app-shell relative" data-deficit={isDeficit ? 'true' : 'false'}>
+      {/* Ambient top mesh glow (Aura theme only; hidden in 8-bit mode via CSS) */}
+      <div className="aura-mesh-glow" aria-hidden="true" />
 
       <Header
         onLock={onLock}
+        onToggleTheme={handleSecretToggleTheme}
         theme={theme}
+        hideBalance={hideBalance}
+        onToggleHideBalance={handleToggleHideBalance}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
         avatarUrl={avatarUrl}
@@ -468,45 +506,43 @@ function Dashboard({
         onSync={() => void syncOfflineTransactions()}
       />
 
-      <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
+      <div className="relative z-10 mx-auto max-w-6xl lg:my-4 lg:px-4">
         <div className="rpg-window-frame">
-          <main className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+          <main className="space-y-6 px-4 py-4 sm:px-6 sm:py-5">
             {errorMsg && (
-              <div className="pixel-card-sm bg-rose-600 px-4 py-3 font-mono text-xs font-bold text-white">
+              <div className="pixel-card-sm bg-rose-600 px-4 py-3 text-xs font-bold text-white">
                 {errorMsg}
               </div>
             )}
 
-            <nav
-              aria-label="Navigasi utama"
-              className="flex gap-2 border-b border-[var(--kd-border)] pb-3"
-            >
-              {[
-                { id: 'money', label: 'Duit', Icon: Wallet },
-                { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
-              ].map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={activeView === id}
-                  onClick={() => setActiveView(id)}
-                  className={`pixel-btn-sm inline-flex items-center gap-2 px-4 py-2 font-mono text-xs font-bold ${
-                    activeView === id ? 'kd-accent-btn' : 'kd-surface-alt opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </nav>
+            <div className="flex justify-center">
+              <nav aria-label="Navigasi utama" className="aura-segmented">
+                {[
+                  { id: 'money', label: 'Duit', Icon: Wallet },
+                  { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
+                ].map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={activeView === id}
+                    onClick={() => setActiveView(id)}
+                    className="aura-segmented-btn"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
 
             {activeView === 'money' ? (
               <>
                 <SummaryCards
                   summary={summary}
+                  prevSummary={prevSummary}
+                  month={month}
                   loading={loadingDashboard}
                   hideBalance={hideBalance}
-                  onToggleHideBalance={handleToggleHideBalance}
                   walletsCount={wallets.length}
                   budgets={budgets}
                   theme={theme}
@@ -522,9 +558,9 @@ function Dashboard({
                   wallets={wallets}
                   selectedWalletId={filters.wallet_id}
                   hideBalance={hideBalance}
+                  theme={theme}
                   onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
                   onAddWallet={() => setWalletModalOpen(true)}
-                  onOpenTransfer={() => setTransferModalOpen(true)}
                   onDeleteWallet={handleDeleteWallet}
                 />
 
@@ -533,10 +569,16 @@ function Dashboard({
                     <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
                   }
                 >
-                  <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
+                  <AnalyticsSection
+                    summary={summary}
+                    days={days}
+                    onDaysChange={setDays}
+                    hideBalance={hideBalance}
+                    theme={theme}
+                  />
                 </Suspense>
 
-                <section className="space-y-3.5">
+                <section className="space-y-4">
                   <FilterBar
                     filters={filters}
                     wallets={wallets}
@@ -548,6 +590,8 @@ function Dashboard({
                   <TransactionList
                     transactions={transactions}
                     loading={loadingTransactions}
+                    hideBalance={hideBalance}
+                    theme={theme}
                     resetKey={`${month}|${filters.search}|${filters.type}|${filters.category}|${filters.wallet_id}`}
                   />
                 </section>
@@ -559,6 +603,16 @@ function Dashboard({
         </div>
       </div>
 
+      {themeToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="kd-theme-toast fixed left-1/2 top-20 z-[70] -translate-x-1/2 rounded-full px-4 py-2 text-xs font-bold"
+        >
+          {themeToast}
+        </div>
+      )}
+
       <Suspense fallback={null}>
         {budgetAlerts.length > 0 && (
           <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
@@ -568,6 +622,7 @@ function Dashboard({
           <TransactionModal
             isOpen={txModalOpen}
             wallets={wallets}
+            transactions={transactions}
             onClose={() => setTxModalOpen(false)}
             onSubmit={handleCreateTransaction}
           />
@@ -618,7 +673,7 @@ function Dashboard({
             currentAvatarUrl={avatarUrl}
             onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
             theme={theme}
-            onSelectTheme={onSelectTheme}
+            onSelectTheme={handleSelectThemeWithToast}
           />
         )}
 

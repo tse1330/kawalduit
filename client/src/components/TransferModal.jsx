@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowUpDown, X } from 'lucide-react';
-import { formatRupiah, formatThousandInput, parseRupiahInput, toDateTimeLocalValue } from '../lib/format';
+import {
+  MASKED_BALANCE,
+  formatRupiah,
+  formatThousandInput,
+  parseRupiahInput,
+  toDateTimeLocalValue,
+} from '../lib/format';
 import { unlockAudio } from '../lib/budgetAlertAudio';
 
 export default function TransferModal({ isOpen, wallets, hideBalance, onClose, onSubmit }) {
@@ -158,7 +164,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                   >
                     {wallets.map((w) => (
                       <option key={w.id} value={String(w.id)}>
-                        {w.name} ({hideBalance ? 'Rp •••••••' : formatRupiah(w.balance)})
+                        {w.name} ({hideBalance ? MASKED_BALANCE : formatRupiah(w.balance)})
                       </option>
                     ))}
                   </select>
@@ -185,7 +191,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                   >
                     {wallets.map((w) => (
                       <option key={w.id} value={String(w.id)}>
-                        {w.name} ({hideBalance ? 'Rp •••••••' : formatRupiah(w.balance)})
+                        {w.name} ({hideBalance ? MASKED_BALANCE : formatRupiah(w.balance)})
                       </option>
                     ))}
                   </select>

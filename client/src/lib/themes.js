@@ -1,69 +1,44 @@
 export const THEME_STORAGE_KEY = 'kawalduit_theme';
-export const DEFAULT_THEME = 'black-gothic';
+export const DEFAULT_THEME = 'aura';
 
 export const THEMES = [
   {
-    id: 'gore-brutal',
-    name: 'Radikal Gore',
-    shortName: 'Radikal Gore',
-    modeLabel: 'MODE: RADIKAL GORE // BLOOD LEDGER',
-    themeColor: '#0F0305',
+    id: 'aura',
+    name: 'Modern Aura',
+    shortName: 'Aura',
+    modeLabel: 'MODE: DYNAMIC AURA // MINIMALIST',
+    toastLabel: '✨ Dynamic Aura Aktif',
+    themeColor: '#090C0E',
     isDark: true,
-    swatches: ['#0F0305', '#B91C1C', '#DC2626'],
+    swatches: ['#090C0E', '#10B981', '#06B6D2'],
     chartPalette: {
-      categories: ['#EF4444', '#F59E0B', '#10B981', '#06B6D4', '#8B5CF6', '#F43F5E'],
-      sliceStroke: '#1A0609',
-      grid: '#3F1016',
-      axisLabel: '#FECDD3',
-      cursor: '#7F1D1D',
+      categories: ['#64748B', '#F59E0B', '#06B6D4', '#38BDF8', '#A78BFA', '#F43F5E', '#10B981'],
+      sliceStroke: '#090C0E',
+      grid: 'rgba(255, 255, 255, 0.06)',
+      axisLabel: '#94A3B8',
+      cursor: 'rgba(255, 255, 255, 0.08)',
       incomeBar: '#10B981',
-      expenseBar: '#EF4444',
-      barStroke: '#991B1B',
-      barStrokeWidth: 1,
-      barRadius: [3, 3, 0, 0],
+      expenseBar: '#F43F5E',
+      barStroke: 'transparent',
+      barStrokeWidth: 0,
+      barRadius: [4, 4, 0, 0],
       progress: {
-        track: '#26090E',
-        over: { fill: '#EF4444', text: '#FFF1F2' },
-        warning: { fill: '#B91C1C', text: '#FECDD3' },
-        normal: { fill: '#7F1D1D', text: '#FCA5A5' },
+        track: 'rgba(255, 255, 255, 0.08)',
+        over: { fill: '#F43F5E', text: '#FDA4AF' },
+        warning: { fill: '#F59E0B', text: '#FCD34D' },
+        normal: { fill: '#10B981', text: '#6EE7B7' },
       },
     },
   },
   {
-    id: 'solarpaper',
-    name: 'SOLAR PAPER',
-    shortName: 'SOLAR PAPER',
-    modeLabel: 'MODE: E-INK // RETRO RECEIPT',
-    themeColor: '#F4F1EA',
-    isDark: false,
-    swatches: ['#F4F1EA', '#EA580C', '#1C1917'],
-    chartPalette: {
-      categories: ['#FACC15', '#F43F5E', '#06B6D4', '#10B981', '#A855F7', '#FB923C', '#3B82F6'],
-      sliceStroke: '#FFFDF9',
-      grid: '#D6D3CD',
-      axisLabel: '#1C1917',
-      cursor: '#EAE5DC',
-      incomeBar: '#15803D',
-      expenseBar: '#EA580C',
-      barStroke: '#1C1917',
-      barStrokeWidth: 2,
-      barRadius: [0, 0, 0, 0],
-      progress: {
-        track: '#C3C1BB',
-        over: { fill: '#F43F5E', text: '#1C1917' },
-        warning: { fill: '#FBBF24', text: '#111827' },
-        normal: { fill: '#34D399', text: '#111827' },
-      },
-    },
-  },
-  {
-    id: 'black-gothic',
-    name: 'Black Gothic',
-    shortName: 'Black Gothic',
-    modeLabel: 'MODE: BLACK GOTHIC // OBSIDIAN LEDGER',
+    id: '8bit',
+    name: 'Retro 8-Bit',
+    shortName: '8-Bit',
+    modeLabel: 'MODE: RETRO 8-BIT // PIXEL LEDGER',
+    toastLabel: '🕹️ 8-Bit Mode Aktif',
     themeColor: '#0B090A',
     isDark: true,
-    swatches: ['#0B090A', '#4A3D44', '#1E191C'],
+    swatches: ['#0B090A', '#4A3D44', '#5E1B24'],
     chartPalette: {
       categories: ['#FACC15', '#F43F5E', '#06B6D4', '#10B981', '#A855F7', '#FB923C', '#3B82F6'],
       sliceStroke: '#141113',
@@ -88,11 +63,17 @@ export const THEMES = [
 const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));
 
 export function normalizeTheme(rawTheme) {
-  if (rawTheme === 'dark') return DEFAULT_THEME;
+  if (rawTheme === 'black-gothic' || rawTheme === 'gore-brutal' || rawTheme === 'solarpaper') {
+    return '8bit';
+  }
   if (typeof rawTheme === 'string' && VALID_THEME_IDS.has(rawTheme)) {
     return rawTheme;
   }
   return DEFAULT_THEME;
+}
+
+export function isRetroTheme(themeId) {
+  return normalizeTheme(themeId) === '8bit';
 }
 
 export function getThemeMeta(themeId) {
@@ -101,6 +82,10 @@ export function getThemeMeta(themeId) {
     THEMES.find((t) => t.id === normalized) ||
     THEMES.find((t) => t.id === DEFAULT_THEME)
   );
+}
+
+export function getToggledTheme(themeId) {
+  return normalizeTheme(themeId) === '8bit' ? 'aura' : '8bit';
 }
 
 function getUserThemeStorageKey(username) {

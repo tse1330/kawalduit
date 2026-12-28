@@ -22,7 +22,7 @@ import {
 import { USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation';
 import { fetchLatestAppVersion, getInitialAppVersion } from '../lib/version';
 
-export default function PinLockScreen({ onUnlock, theme = 'black-gothic' }) {
+export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
   const [tab, setTab] = useState('login');
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
