@@ -1,18 +1,20 @@
-const CACHE_NAME = 'kawalduit-v2';
-const PRECACHE_URLS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'kawalduit-v3';
+const PRECACHE_URLS = ['/', '/theme-boot.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      await cache.addAll(PRECACHE_URLS);
+      await Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)));
       const shell = await cache.match('/');
       if (shell) {
         const html = await shell.text();
         const assets = [
           ...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g),
         ].map((match) => match[1]);
-        if (assets.length) await cache.addAll(assets);
+        if (assets.length) {
+          await Promise.allSettled(assets.map((url) => cache.add(url)));
+        }
       }
       await self.skipWaiting();
     })()
@@ -66,6 +68,21 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => (await caches.match('/')) || Response.error())
+    );
+    return;
+  }
+
+  if (url.pathname === '/theme-boot.js') {
+    event.respondWith(
+      fetch(request)
+        .then(async (response) => {
+          if (response.ok && response.type === 'basic') {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || Response.error())
     );
     return;
   }
