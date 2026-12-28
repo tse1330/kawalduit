@@ -2,6 +2,7 @@ import {
   checkRateLimit,
   clearAuthFailures,
   ensureUserRecoveryCode,
+  generateSessionToken,
   hashPin,
   jsonResponse,
   parseJsonBody,
@@ -48,12 +49,21 @@ export async function onRequestPost(context) {
     );
   }
 
-  const user = await db
-    .prepare(
-      'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
-    )
-    .bind(cleanUser)
-    .first();
+  let user;
+  try {
+    user = await db
+      .prepare(
+        'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
+      )
+      .bind(cleanUser)
+      .first();
+  } catch (err) {
+    if (!String(err?.message || err).includes('no such column')) throw err;
+    user = await db
+      .prepare('SELECT id, username, pin_hash FROM users WHERE LOWER(username) = ?')
+      .bind(cleanUser)
+      .first();
+  }
 
   const verification = await verifyPinHash(pin, user?.pin_hash);
   if (!user || !verification.valid) {
@@ -62,8 +72,9 @@ export async function onRequestPost(context) {
       recordAuthFailure(db, accountRateKey),
     ]);
     if (ipFailure.locked || accountFailure.locked) {
+      const minutes = Math.max(ipFailure.remainingMinutes || 15, accountFailure.remainingMinutes || 15);
       return jsonResponse(
-        { error: 'Terlalu banyak percobaan salah (3x). Akun dikunci 15 menit.' },
+        { error: `Terlalu banyak percobaan salah. Akun dikunci ${minutes} menit.` },
         429
       );
     }
@@ -88,8 +99,7 @@ export async function onRequestPost(context) {
 
   await Promise.all([clearAuthFailures(db, rateKey), clearAuthFailures(db, accountRateKey)]);
 
-  /* Session token berlaku selama 12 jam. */
-  const token = crypto.randomUUID();
+  const token = generateSessionToken();
   const now = Date.now();
   const expiresAt = now + 43_200_000;
 
@@ -114,7 +124,7 @@ export async function onRequestPost(context) {
   });
   response.headers.set(
     'Set-Cookie',
-    `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200`
+    `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200`
   );
   return response;
 }

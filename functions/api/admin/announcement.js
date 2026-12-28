@@ -64,3 +64,7 @@ export async function onRequestDelete({ env, data }) {
 
   return jsonResponse({ ok: true, announcement: null });
 }
+
+export function onRequest() {
+  return jsonResponse({ error: 'Metode HTTP tidak diizinkan.' }, 405);
+}

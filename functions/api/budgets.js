@@ -28,6 +28,9 @@ export async function onRequestPost({ request, env, data }) {
   if (!category) {
     return jsonResponse({ error: 'Kategori wajib dipilih.' }, 400);
   }
+  if (category.length > 100) {
+    return jsonResponse({ error: 'Kategori maksimal 100 karakter.' }, 400);
+  }
   if (!Number.isSafeInteger(monthlyLimit) || monthlyLimit <= 0) {
     return jsonResponse({ error: 'Batas budget bulanan harus lebih dari Rp 0.' }, 400);
   }

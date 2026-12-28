@@ -74,3 +74,7 @@ export async function onRequestGet({ env, data }) {
     announcement,
   });
 }
+
+export function onRequest() {
+  return jsonResponse({ error: 'Metode HTTP tidak diizinkan.' }, 405);
+}

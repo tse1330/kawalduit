@@ -3,8 +3,11 @@ import { validatePinStrength } from './pinValidation.js';
 export const ALLOWED_WALLET_TYPES = ['BANK', 'EWALLET', 'CASH'];
 export const ALLOWED_TX_TYPES = ['INCOME', 'EXPENSE', 'TRANSFER'];
 
-const MAX_AUTH_FAILURES = 3;
+const MAX_AUTH_FAILURES = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
+const MAX_LOCK_DURATION_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_MAX_JSON_BYTES = 64 * 1024;
+const FORBIDDEN_JSON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PBKDF2_ITERATIONS = 100_000;
 const MAX_PBKDF2_ITERATIONS = 100_000;
@@ -32,6 +35,38 @@ function constantTimeEqualBytes(left, right) {
     difference |= left[i] ^ right[i];
   }
   return difference === 0;
+}
+
+export function constantTimeEqualText(left, right) {
+  const enc = new TextEncoder();
+  const a = enc.encode(String(left ?? ''));
+  const b = enc.encode(String(right ?? ''));
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (a[i] || 0) ^ (b[i] || 0);
+  }
+  return diff === 0;
+}
+
+export function generateSessionToken() {
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export function hasNullByte(value) {
+  return typeof value === 'string' && value.includes('\0');
+}
+
+function hasForbiddenKeys(value, depth = 0) {
+  if (depth > 8 || value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasForbiddenKeys(item, depth + 1));
+  }
+  for (const key of Object.keys(value)) {
+    if (FORBIDDEN_JSON_KEYS.has(key)) return true;
+    if (hasForbiddenKeys(value[key], depth + 1)) return true;
+  }
+  return false;
 }
 
 async function derivePinHash(pin, salt, iterations) {
@@ -99,15 +134,28 @@ export async function verifyPinHash(pin, storedHash) {
   };
 }
 
-async function tryAddUserIdColumn(db, tableName) {
+async function ensureColumns(db, tableName, columns) {
+  let existing = new Set();
   try {
-    await db
-      .prepare(`ALTER TABLE ${tableName} ADD COLUMN user_id TEXT NOT NULL DEFAULT 'niko'`)
-      .run();
-    return true;
+    const result = await db.prepare(`PRAGMA table_info(${tableName})`).all();
+    existing = new Set((result?.results || []).map((column) => column.name));
+    if (existing.size === 0) return false;
   } catch {
     return false;
   }
+  let addedAny = false;
+  for (const [name, definition] of Object.entries(columns)) {
+    if (existing.has(name)) continue;
+    try {
+      await db.prepare(`ALTER TABLE ${tableName} ADD COLUMN ${name} ${definition}`).run();
+      addedAny = true;
+    } catch (err) {
+      if (!String(err?.message || err).includes('duplicate column name')) {
+        console.warn(`ensureColumns skipped ${tableName}.${name}:`, err?.message || err);
+      }
+    }
+  }
+  return addedAny;
 }
 
 async function rebuildBudgetsWithUserUnique(db) {
@@ -145,7 +193,23 @@ export async function ensureMultiUserSchema(db, env) {
           id TEXT PRIMARY KEY,
           username TEXT UNIQUE NOT NULL,
           pin_hash TEXT NOT NULL,
+          display_name TEXT,
+          avatar_url TEXT,
+          recovery_hash TEXT,
+          recovery_code_hash TEXT,
+          recovery_code TEXT,
           created_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          token TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          expires_at INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
         )
       `)
       .run();
@@ -162,72 +226,6 @@ export async function ensureMultiUserSchema(db, env) {
         )
       `)
       .run();
-
-    await tryAddUserIdColumn(db, 'wallets');
-    await tryAddUserIdColumn(db, 'transactions');
-    const budgetsColumnAdded = await tryAddUserIdColumn(db, 'budgets');
-    if (budgetsColumnAdded) {
-      await rebuildBudgetsWithUserUnique(db);
-    }
-
-    try {
-      await db
-        .prepare('ALTER TABLE transactions ADD COLUMN client_tx_id TEXT')
-        .run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db
-        .prepare('ALTER TABLE transactions ADD COLUMN balance_applied INTEGER NOT NULL DEFAULT 1')
-        .run();
-    } catch {
-      // Column already exists
-    }
-
-    await db
-      .prepare(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_user_client_tx
-        ON transactions(user_id, client_tx_id)
-      `)
-      .run();
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_hash TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE users ADD COLUMN display_name TEXT').run();
-    } catch {
-      // Column already exists
-    }
-
-    try {
-      await db.prepare('ALTER TABLE wallets ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0').run();
-    } catch {
-      // Column already exists
-    }
 
     await db
       .prepare(`
@@ -250,10 +248,50 @@ export async function ensureMultiUserSchema(db, env) {
       `)
       .run();
 
+    await ensureColumns(db, 'users', {
+      display_name: 'TEXT',
+      avatar_url: 'TEXT',
+      recovery_hash: 'TEXT',
+      recovery_code_hash: 'TEXT',
+      recovery_code: 'TEXT',
+    });
+
+    await ensureColumns(db, 'sessions', {
+      user_id: 'TEXT',
+      expires_at: 'INTEGER',
+      created_at: 'INTEGER',
+    });
+
+    await ensureColumns(db, 'wallets', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+      is_archived: 'INTEGER NOT NULL DEFAULT 0',
+    });
+
+    await ensureColumns(db, 'transactions', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+      client_tx_id: 'TEXT',
+      balance_applied: 'INTEGER NOT NULL DEFAULT 1',
+    });
+
+    const budgetsColumnAdded = await ensureColumns(db, 'budgets', {
+      user_id: "TEXT NOT NULL DEFAULT 'niko'",
+    });
+    if (budgetsColumnAdded) {
+      await rebuildBudgetsWithUserUnique(db);
+    }
+
+    await ensureColumns(db, 'auth_attempts', {
+      failures: 'INTEGER NOT NULL DEFAULT 0',
+      locked_until: 'TEXT',
+      updated_at: "TEXT NOT NULL DEFAULT ''",
+    });
+
     const indexStatements = [
       'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
+      'CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id)',
       'CREATE INDEX IF NOT EXISTS idx_wallets_user ON wallets(user_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(user_id, date DESC)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_user_client_tx ON transactions(user_id, client_tx_id)',
       'CREATE INDEX IF NOT EXISTS idx_budgets_user_month ON budgets(user_id, month)',
     ];
     for (const sql of indexStatements) {
@@ -312,32 +350,57 @@ export async function checkRateLimit(db, key) {
 }
 
 export async function recordAuthFailure(db, key) {
-  const nowIso = new Date().toISOString();
-  const lockedUntil = new Date(Date.now() + LOCK_DURATION_MS).toISOString();
-  const nextFailures = `CASE
-    WHEN auth_attempts.locked_until IS NOT NULL
-      AND auth_attempts.locked_until <= excluded.updated_at
-    THEN 1
-    ELSE auth_attempts.failures + 1
-  END`;
-  const updatedRow = await db
-    .prepare(`
-      INSERT INTO auth_attempts (key, failures, locked_until, updated_at)
-      VALUES (?, 1, NULL, ?)
-      ON CONFLICT(key) DO UPDATE SET
-        failures = ${nextFailures},
-        locked_until = CASE WHEN (${nextFailures}) >= ? THEN ? ELSE NULL END,
-        updated_at = excluded.updated_at
-      RETURNING failures, locked_until
-    `)
-    .bind(key, nowIso, MAX_AUTH_FAILURES, lockedUntil)
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const existing = await db
+    .prepare('SELECT failures, locked_until FROM auth_attempts WHERE key = ?')
+    .bind(key)
     .first();
 
-  const failureCount = Number(updatedRow?.failures || 1);
-  const locked = failureCount >= MAX_AUTH_FAILURES;
+  const prevFailures = Number(existing?.failures || 0);
+  const prevLockedMs = existing?.locked_until ? Date.parse(existing.locked_until) : NaN;
+  const isAlreadyPastLock = Number.isFinite(prevLockedMs) && prevLockedMs <= nowMs;
+  const nextFailures = prevFailures + 1;
+
+  if (nextFailures >= MAX_AUTH_FAILURES) {
+    const lockStep = Math.max(0, nextFailures - MAX_AUTH_FAILURES);
+    const lockMs = isAlreadyPastLock
+      ? Math.min(MAX_LOCK_DURATION_MS, LOCK_DURATION_MS * 2 ** Math.min(lockStep + 1, 6))
+      : Math.min(MAX_LOCK_DURATION_MS, LOCK_DURATION_MS * 2 ** Math.min(lockStep, 6));
+    const lockedUntil = new Date(nowMs + lockMs).toISOString();
+    await db
+      .prepare(`
+        INSERT INTO auth_attempts (key, failures, locked_until, updated_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET
+          failures = excluded.failures,
+          locked_until = excluded.locked_until,
+          updated_at = excluded.updated_at
+      `)
+      .bind(key, nextFailures, lockedUntil, nowIso)
+      .run();
+    return {
+      locked: true,
+      remaining: 0,
+      remainingMinutes: Math.max(1, Math.ceil(lockMs / 60000)),
+    };
+  }
+
+  await db
+    .prepare(`
+      INSERT INTO auth_attempts (key, failures, locked_until, updated_at)
+      VALUES (?, ?, NULL, ?)
+      ON CONFLICT(key) DO UPDATE SET
+        failures = excluded.failures,
+        locked_until = NULL,
+        updated_at = excluded.updated_at
+    `)
+    .bind(key, nextFailures, nowIso)
+    .run();
   return {
-    locked,
-    remaining: locked ? 0 : Math.max(0, MAX_AUTH_FAILURES - failureCount),
+    locked: false,
+    remaining: Math.max(0, MAX_AUTH_FAILURES - nextFailures),
+    remainingMinutes: 0,
   };
 }
 
@@ -361,13 +424,20 @@ export async function ensureUserRecoveryCode(db, userId, existingCode) {
   }
   const code = generateRecoveryCode();
   const codeHash = await hashPin(code);
-  await db
-    .prepare(
-      'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
-    )
-    .bind(code, codeHash, codeHash, userId)
-    .run();
-  return code;
+  try {
+    await db
+      .prepare(
+        'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
+      )
+      .bind(code, codeHash, codeHash, userId)
+      .run();
+    return code;
+  } catch (err) {
+    if (!String(err?.message || err).includes('no such column')) {
+      throw err;
+    }
+    return '';
+  }
 }
 
 export function generateStrongTempPin() {
@@ -393,19 +463,67 @@ export function jsonResponse(data, status = 200) {
       'Cache-Control': 'no-store',
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Referrer-Policy': 'no-referrer',
+      'Cross-Origin-Opener-Policy': 'same-origin',
     },
   });
 }
 
-export async function parseJsonBody(request) {
-  try {
-    const body = await request.json();
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-    return body;
-  } catch {
-    return null;
+export async function readBoundedJson(request, maxBytes = DEFAULT_MAX_JSON_BYTES) {
+  const contentLength = request.headers.get('content-length');
+  if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > maxBytes) {
+    return { body: null, tooLarge: true };
   }
+
+  let size = 0;
+  const chunks = [];
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return { body: null, tooLarge: false };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return { body: null, tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { body: null, tooLarge: false };
+  }
+
+  if (size === 0) return { body: null, tooLarge: false };
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const text = new TextDecoder().decode(bytes);
+    if (text.includes('\u0000')) return { body: null, tooLarge: false };
+    const body = JSON.parse(text);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return { body: null, tooLarge: false };
+    }
+    if (hasForbiddenKeys(body)) {
+      return { body: null, tooLarge: false };
+    }
+    return { body, tooLarge: false };
+  } catch {
+    return { body: null, tooLarge: false };
+  }
+}
+
+export async function parseJsonBody(request, maxBytes = DEFAULT_MAX_JSON_BYTES) {
+  const { body, tooLarge } = await readBoundedJson(request, maxBytes);
+  if (tooLarge) return null;
+  return body;
 }
 
 export function getTransactionSelectSql(whereClause = '') {
@@ -512,6 +630,9 @@ export async function validateAndNormalizeTxPayload(db, body, userId) {
   }
   if (rawNote.length > MAX_TX_NOTE_LENGTH) {
     return { error: `Catatan transaksi maksimal ${MAX_TX_NOTE_LENGTH} karakter.` };
+  }
+  if (hasNullByte(rawNote) || hasNullByte(category) || hasNullByte(date)) {
+    return { error: 'Karakter tidak valid dalam data transaksi.' };
   }
 
   const walletExists = await db

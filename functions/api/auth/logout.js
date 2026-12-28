@@ -17,7 +17,7 @@ export async function onRequestPost(context) {
   const response = jsonResponse({ ok: true });
   response.headers.set(
     'Set-Cookie',
-    'kawalduit_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0'
+    'kawalduit_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'
   );
   return response;
 }

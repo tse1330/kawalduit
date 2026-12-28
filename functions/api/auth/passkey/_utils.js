@@ -1,4 +1,4 @@
-import { jsonResponse } from '../../../../shared/d1.js';
+import { constantTimeEqualText, generateSessionToken, jsonResponse } from '../../../../shared/d1.js';
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const RP_NAME = 'KawalDuit';
@@ -142,7 +142,11 @@ export async function consumeChallenge(db, { challenge, purpose, userId = null }
     return null;
   }
   if (userId && row.user_id !== userId) return null;
-  await db.prepare('DELETE FROM webauthn_challenges WHERE challenge = ?').bind(challenge).run();
+  const deleted = await db
+    .prepare('DELETE FROM webauthn_challenges WHERE challenge = ? AND purpose = ?')
+    .bind(challenge, purpose)
+    .run();
+  if (deleted?.meta?.changes !== 1) return null;
   return row;
 }
 
@@ -155,7 +159,7 @@ export function passkeyServerError(endpoint, error) {
 }
 
 export async function createSession(db, user) {
-  const token = crypto.randomUUID();
+  const token = generateSessionToken();
   const now = Date.now();
   const expiresAt = now + 43_200_000;
   await db.prepare(
@@ -165,10 +169,17 @@ export async function createSession(db, user) {
 }
 
 export function sessionResponse(data, status = 200, token) {
-  const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  };
   if (token) {
     headers['Set-Cookie'] =
-      `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200`;
+      `kawalduit_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200`;
   }
   return new Response(JSON.stringify(data), { status, headers });
 }
@@ -282,9 +293,9 @@ export function parseRegisteredCredential(attestationObject) {
 export async function verifyRpIdHash(request, authenticatorData) {
   const { rpId } = getRpConfig(request);
   const rpHash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rpId));
-  const expected = new Uint8Array(rpHash);
-  const actual = parseAuthenticatorData(authenticatorData).rpIdHash;
-  if (!actual.every((byte, index) => byte === expected[index])) {
+  const expected = bytesToBase64Url(new Uint8Array(rpHash));
+  const actual = bytesToBase64Url(parseAuthenticatorData(authenticatorData).rpIdHash);
+  if (!constantTimeEqualText(actual, expected)) {
     throw new Error('RP ID authenticator tidak cocok.');
   }
 }

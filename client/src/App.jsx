@@ -131,6 +131,7 @@ function Dashboard({
   username,
   displayName,
   recoveryCode,
+  onRecoveryCodeLoaded,
   onAccountUpdated,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -236,15 +237,15 @@ function Dashboard({
         fetchSummary(prevMonth, days).catch(() => null),
         fetchBudgets(),
       ]);
-      setWallets(walletsRes.wallets);
-      setSummary(summaryRes);
-      setPrevSummary(prevSummaryRes);
+      setWallets(walletsRes?.wallets || []);
+      setSummary(summaryRes || null);
+      setPrevSummary(prevSummaryRes || null);
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setAvatarUrl(summaryRes?.user?.avatarUrl || null);
       if (summaryRes?.user?.displayName !== undefined) {
-        onAccountUpdated(summaryRes.user.username || username, summaryRes.user.displayName || null);
+        onAccountUpdated(summaryRes?.user?.username || username, summaryRes?.user?.displayName || null);
       }
-      setBudgets(budgetsRes.budgets || []);
+      setBudgets(budgetsRes?.budgets || []);
       setIsOffline(isApiOffline());
       setErrorMsg('');
     } catch (err) {
@@ -554,6 +555,7 @@ function Dashboard({
   const handleOpenAvatarModal = useCallback(() => setActiveSheet('avatar'), []);
   const handleEditUsername = useCallback(() => setActiveSheet('username'), []);
   const handleOpenPinSecurity = useCallback(() => setActiveSheet('pin-security'), []);
+  const handleClosePinSecurity = useCallback(() => closeSheet('pin-security'), [closeSheet]);
   const handleOpenAdmin = useCallback(() => {
     if (isOwner) setActiveSheet('admin');
   }, [isOwner]);
@@ -897,7 +899,8 @@ function Dashboard({
                   key="sheet-pin-security"
                   isOpen
                   recoveryCode={recoveryCode}
-                  onClose={() => closeSheet('pin-security')}
+                  onRecoveryCodeLoaded={onRecoveryCodeLoaded}
+                  onClose={handleClosePinSecurity}
                 />
               );
             default:
@@ -955,11 +958,13 @@ export default function App() {
     async function restoreSession() {
       try {
         const user = await fetchAuthUser();
-        if (!active) return;
+        if (!active || !user?.username) return;
         setAuthSession(user.username, '');
         setActiveUser(user.username);
-        setDisplayName(user.displayName || null);
-        setRecoveryCode(user.recovery_code || '');
+        setDisplayName(user?.displayName || null);
+        if (user?.recovery_code) {
+          setRecoveryCode((prev) => (prev === user.recovery_code ? prev : user.recovery_code));
+        }
         setTheme(getStoredTheme(user.username));
         setIsUnlocked(true);
       } catch (error) {
@@ -973,8 +978,10 @@ export default function App() {
             ) {
               setAuthSession(cachedUser.username, '');
               setActiveUser(cachedUser.username);
-              setDisplayName(cachedUser.displayName || null);
-              setRecoveryCode(cachedUser.recovery_code || '');
+              setDisplayName(cachedUser?.displayName || null);
+              if (cachedUser?.recovery_code) {
+                setRecoveryCode((prev) => (prev === cachedUser.recovery_code ? prev : cachedUser.recovery_code));
+              }
               setTheme(getStoredTheme(cachedUser.username));
               setIsUnlocked(true);
             }
@@ -1089,6 +1096,9 @@ export default function App() {
       username={activeUser}
       displayName={displayName}
       recoveryCode={recoveryCode}
+      onRecoveryCodeLoaded={(code) => {
+        if (code) setRecoveryCode((prev) => (prev === code ? prev : code));
+      }}
       onAccountUpdated={handleAccountUpdated}
     />
   );
