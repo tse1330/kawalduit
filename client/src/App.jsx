@@ -154,15 +154,8 @@ function Dashboard({
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const [txModalOpen, setTxModalOpen] = useState(false);
-  const [transferModalOpen, setTransferModalOpen] = useState(false);
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [activeSheet, setActiveSheet] = useState(null);
   const [editingBudget, setEditingBudget] = useState(null);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [usernameModalOpen, setUsernameModalOpen] = useState(false);
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -491,23 +484,32 @@ function Dashboard({
     toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
   }, []);
 
-  const handleQuickAddTx = useCallback(() => setTxModalOpen(true), []);
+  const closeSheet = useCallback((sheetId) => {
+    setActiveSheet((prev) => (sheetId && prev !== sheetId ? prev : null));
+    if (!sheetId || sheetId === 'budget') {
+      setEditingBudget(null);
+    }
+  }, []);
+
+  const handleQuickAddTx = useCallback(() => setActiveSheet('tx'), []);
   const handleQuickTransfer = useCallback(() => {
     if (wallets.length < 2) {
       showToast('Tambahkan minimal 2 dompet untuk transfer');
       return;
     }
-    setTransferModalOpen(true);
+    setActiveSheet('transfer');
   }, [wallets.length, showToast]);
   const handleOpenBudgetModal = useCallback(() => {
     setEditingBudget(null);
-    setBudgetModalOpen(true);
+    setActiveSheet('budget');
   }, []);
-  const handleAddWallet = useCallback(() => setWalletModalOpen(true), []);
-  const handleOpenSettings = useCallback(() => setSettingsModalOpen(true), []);
-  const handleOpenAvatarModal = useCallback(() => setAvatarModalOpen(true), []);
-  const handleEditUsername = useCallback(() => setUsernameModalOpen(true), []);
-  const handleOpenAdmin = useCallback(() => setAdminModalOpen(true), []);
+  const handleAddWallet = useCallback(() => setActiveSheet('wallet'), []);
+  const handleOpenSettings = useCallback(() => setActiveSheet('settings'), []);
+  const handleOpenAvatarModal = useCallback(() => setActiveSheet('avatar'), []);
+  const handleEditUsername = useCallback(() => setActiveSheet('username'), []);
+  const handleOpenAdmin = useCallback(() => {
+    if (isOwner) setActiveSheet('admin');
+  }, [isOwner]);
 
   const existingBudgetCategories = useMemo(
     () => budgets.map((b) => b.category),
@@ -709,92 +711,107 @@ function Dashboard({
           <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
         )}
 
-        {txModalOpen && (
-          <TransactionModal
-            isOpen={txModalOpen}
-            wallets={wallets}
-            transactions={transactions}
-            onClose={() => setTxModalOpen(false)}
-            onSubmit={handleCreateTransaction}
-          />
-        )}
-
-        {transferModalOpen && (
-          <TransferModal
-            isOpen={transferModalOpen}
-            wallets={wallets}
-            hideBalance={hideBalance}
-            onClose={() => setTransferModalOpen(false)}
-            onSubmit={handleCreateTransaction}
-          />
-        )}
-
-        {walletModalOpen && (
-          <WalletModal
-            isOpen={walletModalOpen}
-            onClose={() => setWalletModalOpen(false)}
-            onSubmit={handleCreateWallet}
-          />
-        )}
-
-        {budgetModalOpen && (
-          <BudgetModal
-            isOpen={budgetModalOpen}
-            editingBudget={editingBudget}
-            budgets={budgets}
-            existingCategories={existingBudgetCategories}
-            onClose={() => {
-              setBudgetModalOpen(false);
-              setEditingBudget(null);
-            }}
-            onSubmit={handleSaveBudget}
-            onDelete={handleDeleteBudget}
-          />
-        )}
-
-        {adminModalOpen && isOwner && (
-          <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
-        )}
-
-        {avatarModalOpen && (
-          <AvatarModal
-            isOpen={avatarModalOpen}
-            onClose={() => setAvatarModalOpen(false)}
-            username={username}
-            displayName={displayName}
-            currentAvatarUrl={avatarUrl}
-            onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
-            theme={theme}
-            auraMode={auraMode}
-            onToggleAuraMode={handleToggleAuraMode}
-            onOpenSettings={handleOpenSettings}
-            onPrefetchSettings={prefetchSettingsModal}
-          />
-        )}
-
-        {usernameModalOpen && (
-          <UsernameModal
-            isOpen={usernameModalOpen}
-            username={username}
-            displayName={displayName}
-            onClose={() => setUsernameModalOpen(false)}
-            onSaved={onAccountUpdated}
-          />
-        )}
-
-        {settingsModalOpen && (
-          <SettingsModal
-            isOpen={settingsModalOpen}
-            onClose={() => setSettingsModalOpen(false)}
-            username={username}
-            displayName={displayName}
-            isOwner={isOwner}
-            theme={theme}
-            onSelectTheme={handleSelectThemeWithToast}
-            onEditAccount={handleEditUsername}
-            onOpenAdmin={handleOpenAdmin}
-          />
-        )}
+        {(() => {
+          switch (activeSheet) {
+            case 'tx':
+              return (
+                <TransactionModal
+                  key="sheet-tx"
+                  isOpen
+                  wallets={wallets}
+                  transactions={transactions}
+                  onClose={() => closeSheet('tx')}
+                  onSubmit={handleCreateTransaction}
+                />
+              );
+            case 'transfer':
+              return (
+                <TransferModal
+                  key="sheet-transfer"
+                  isOpen
+                  wallets={wallets}
+                  hideBalance={hideBalance}
+                  onClose={() => closeSheet('transfer')}
+                  onSubmit={handleCreateTransaction}
+                />
+              );
+            case 'wallet':
+              return (
+                <WalletModal
+                  key="sheet-wallet"
+                  isOpen
+                  onClose={() => closeSheet('wallet')}
+                  onSubmit={handleCreateWallet}
+                />
+              );
+            case 'budget':
+              return (
+                <BudgetModal
+                  key="sheet-budget"
+                  isOpen
+                  editingBudget={editingBudget}
+                  budgets={budgets}
+                  existingCategories={existingBudgetCategories}
+                  onClose={() => closeSheet('budget')}
+                  onSubmit={handleSaveBudget}
+                  onDelete={handleDeleteBudget}
+                />
+              );
+            case 'admin':
+              return isOwner ? (
+                <AdminModal
+                  key="sheet-admin"
+                  isOpen
+                  onClose={() => closeSheet('admin')}
+                />
+              ) : null;
+            case 'avatar':
+              return (
+                <AvatarModal
+                  key="sheet-avatar"
+                  isOpen
+                  onClose={() => closeSheet('avatar')}
+                  username={username}
+                  displayName={displayName}
+                  currentAvatarUrl={avatarUrl}
+                  onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+                  theme={theme}
+                  auraMode={auraMode}
+                  onToggleAuraMode={onToggleAuraMode}
+                  onOpenSettings={handleOpenSettings}
+                  onPrefetchSettings={prefetchSettingsModal}
+                />
+              );
+            case 'username':
+              return (
+                <UsernameModal
+                  key="sheet-username"
+                  isOpen
+                  username={username}
+                  displayName={displayName}
+                  onClose={() => closeSheet('username')}
+                  onSaved={onAccountUpdated}
+                />
+              );
+            case 'settings':
+              return (
+                <SettingsModal
+                  key="sheet-settings"
+                  isOpen
+                  onClose={() => closeSheet('settings')}
+                  username={username}
+                  displayName={displayName}
+                  isOwner={isOwner}
+                  theme={theme}
+                  onSelectTheme={handleSelectThemeWithToast}
+                  onEditAccount={handleEditUsername}
+                  onOpenAdmin={handleOpenAdmin}
+                />
+              );
+            default:
+              return null;
+          }
+        })()}
       </Suspense>
 
       {showScrollTop && (

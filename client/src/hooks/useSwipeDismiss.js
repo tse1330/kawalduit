@@ -22,6 +22,9 @@ export default function useSwipeDismiss(onClose, enabled = true) {
   const sheetRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const dismissTimerRef = useRef(null);
+  const rafIdRef = useRef(null);
+  const isClosingRef = useRef(false);
+  const isMountedRef = useRef(true);
   const gestureRef = useRef({
     active: false,
     dragging: false,
@@ -35,8 +38,26 @@ export default function useSwipeDismiss(onClose, enabled = true) {
   });
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  const cancelPending = useCallback(() => {
+    if (dismissTimerRef.current) {
+      window.clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+    if (rafIdRef.current !== null) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
+  }, []);
 
   const applyTransform = useCallback((offsetY, transition = 'none') => {
     const el = sheetRef.current;
@@ -54,6 +75,7 @@ export default function useSwipeDismiss(onClose, enabled = true) {
   const clearInlineStyle = useCallback(() => {
     const el = sheetRef.current;
     if (!el) return;
+    el.style.animation = '';
     el.style.transition = '';
     el.style.transform = '';
     el.style.opacity = '';
@@ -70,24 +92,24 @@ export default function useSwipeDismiss(onClose, enabled = true) {
 
   useEffect(() => {
     if (!enabled) {
-      if (dismissTimerRef.current) {
-        window.clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = null;
-      }
+      isClosingRef.current = false;
+      cancelPending();
       resetGesture();
       clearInlineStyle();
     }
     return () => {
-      if (dismissTimerRef.current) {
-        window.clearTimeout(dismissTimerRef.current);
-        dismissTimerRef.current = null;
-      }
+      isClosingRef.current = false;
+      cancelPending();
+      resetGesture();
+      clearInlineStyle();
     };
-  }, [enabled, resetGesture, clearInlineStyle]);
+  }, [enabled, cancelPending, resetGesture, clearInlineStyle]);
 
   const startTouch = useCallback(
     (e, fromHandle) => {
-      if (!enabled || e.touches.length !== 1 || dismissTimerRef.current) return;
+      if (!enabled || e.touches.length !== 1 || isClosingRef.current || dismissTimerRef.current) {
+        return;
+      }
       if (!fromHandle) {
         if (isHorizontalScrollArea(e.target)) return;
         const el = sheetRef.current;
@@ -154,12 +176,24 @@ export default function useSwipeDismiss(onClose, enabled = true) {
 
       const nextOffset = Math.max(0, Math.min(MAX_DRAG_PX, touch.clientY - g.startY));
       g.offsetY = nextOffset;
-      applyTransform(nextOffset, 'none');
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+      }
+      rafIdRef.current = window.requestAnimationFrame(() => {
+        rafIdRef.current = null;
+        if (!isMountedRef.current || isClosingRef.current) return;
+        applyTransform(g.offsetY, 'none');
+      });
     }
 
     function finishTouch() {
       const g = gestureRef.current;
-      if (!g.active) return;
+      if (!g.active || isClosingRef.current) return;
+
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
 
       const shouldDismiss =
         g.dragging &&
@@ -171,9 +205,10 @@ export default function useSwipeDismiss(onClose, enabled = true) {
       if (!hadOffset) return;
 
       if (shouldDismiss) {
+        isClosingRef.current = true;
         if (prefersReducedMotion()) {
           clearInlineStyle();
-          onCloseRef.current?.();
+          if (isMountedRef.current) onCloseRef.current?.();
           return;
         }
         const exitHeight = Math.max(el.offsetHeight || 420, window.innerHeight * 0.55);
@@ -183,8 +218,9 @@ export default function useSwipeDismiss(onClose, enabled = true) {
         el.style.opacity = '0';
         dismissTimerRef.current = window.setTimeout(() => {
           dismissTimerRef.current = null;
+          isClosingRef.current = false;
           clearInlineStyle();
-          onCloseRef.current?.();
+          if (isMountedRef.current) onCloseRef.current?.();
         }, DISMISS_DURATION_MS);
       } else {
         el.style.animation = 'none';
