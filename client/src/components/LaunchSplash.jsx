@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import clientPkg from '../../package.json';
 
-const SPINNER_DOTS = [0, 1, 2, 3, 4, 5];
+const SPINNER_DOTS = [0, 1, 2, 3, 4];
 const APP_VERSION_LABEL = `v${String(clientPkg?.version || '1.0.5').replace(/^v/i, '')}`;
 
 export default function LaunchSplash({ exiting = false, onExited }) {
@@ -79,7 +79,7 @@ export default function LaunchSplash({ exiting = false, onExited }) {
             <span
               key={index}
               className="kd-win-spinner-dot"
-              style={{ animationDelay: `${index * 0.11}s` }}
+              style={{ animationDelay: `${index * 120}ms` }}
             />
           ))}
         </div>
