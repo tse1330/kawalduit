@@ -133,10 +133,14 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
           newPin: pin,
         });
         setUsername(cleanUser);
-        switchTab('login', {
-          nextSuccess: 'PIN berhasil direset! Simpan kode pemulihan baru Anda:',
-          nextRecoveryCode: res?.newRecoveryCode || '',
+        setPendingRecovery({
+          username: cleanUser,
+          recoveryCode: res?.newRecoveryCode || '',
+          mode: 'reset',
         });
+        setPin('');
+        setRecoveryCode('');
+        setCopied(false);
         return;
       }
 
@@ -148,6 +152,7 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
         setPendingRecovery({
           username: res.username,
           recoveryCode: res.recoveryCode,
+          mode: 'register',
         });
         return;
       }
@@ -187,12 +192,23 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
               <ShieldAlert className="h-6 w-6 stroke-[2.5]" />
             </div>
             <h1 className="kd-heading-accent mt-5 font-pixel text-sm tracking-tight">
-              SIMPAN KODE PEMULIHAN
+              {pendingRecovery.mode === 'reset'
+                ? 'PIN BERHASIL DIRESET'
+                : 'SIMPAN KODE PEMULIHAN'}
             </h1>
             <p className="mt-2 font-mono text-xs font-bold opacity-80">
-              Kode ini hanya ditampilkan sekali untuk akun{' '}
-              <span className="underline">@{pendingRecovery.username}</span>. Gunakan jika suatu
-              saat lupa PIN.
+              {pendingRecovery.mode === 'reset' ? (
+                <>
+                  Simpan kode pemulihan baru untuk akun{' '}
+                  <span className="underline">@{pendingRecovery.username}</span> sebelum melanjutkan.
+                </>
+              ) : (
+                <>
+                  Simpan kode pemulihan ini untuk akun{' '}
+                  <span className="underline">@{pendingRecovery.username}</span>. Gunakan jika suatu
+                  saat lupa PIN.
+                </>
+              )}
             </p>
           </div>
 
@@ -223,11 +239,23 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
 
             <button
               type="button"
-              onClick={() => onUnlock(pendingRecovery.username)}
+              onClick={() => {
+                const { username: confirmedUser, mode } = pendingRecovery;
+                setPendingRecovery(null);
+                setCopied(false);
+                if (mode === 'reset') {
+                  setUsername(confirmedUser);
+                  switchTab('login', {
+                    nextSuccess: 'PIN berhasil direset. Silakan masuk dengan PIN baru Anda.',
+                  });
+                } else {
+                  onUnlock(confirmedUser);
+                }
+              }}
               className="pixel-btn kd-accent-btn flex w-full items-center justify-center gap-2 py-3 font-pixel text-xs uppercase"
             >
               <ShieldCheck className="h-4 w-4 stroke-[2.5]" />
-              <span>Saya Sudah Simpan, Lanjut</span>
+              <span>Sudah Disimpan, Lanjut</span>
             </button>
           </div>
         </div>

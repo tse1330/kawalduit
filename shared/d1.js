@@ -206,6 +206,12 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     try {
+      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
       await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
     } catch {
       // Column already exists
@@ -347,6 +353,21 @@ export function generateRecoveryCode() {
     raw += RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length];
   }
   return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+}
+
+export async function ensureUserRecoveryCode(db, userId, existingCode) {
+  if (typeof existingCode === 'string' && existingCode.trim()) {
+    return existingCode.trim();
+  }
+  const code = generateRecoveryCode();
+  const codeHash = await hashPin(code);
+  await db
+    .prepare(
+      'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
+    )
+    .bind(code, codeHash, codeHash, userId)
+    .run();
+  return code;
 }
 
 export function generateStrongTempPin() {

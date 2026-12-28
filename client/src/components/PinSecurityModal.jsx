@@ -1,20 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, KeyRound, Lock, RefreshCw, X } from 'lucide-react';
-import { changeUserPin, regenerateRecoveryCode } from '../lib/api';
+import { Check, Copy, Eye, EyeOff, KeyRound, Lock, X } from 'lucide-react';
+import { changeUserPin, fetchAuthUser } from '../lib/api';
 import { PIN_REGEX, validatePinStrength } from '../../../shared/pinValidation';
 import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
-export default function PinSecurityModal({ isOpen, onClose }) {
+export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initialRecoveryCode = '' }) {
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [recoveryPin, setRecoveryPin] = useState('');
-  const [newRecoveryCode, setNewRecoveryCode] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState(initialRecoveryCode || '');
+  const [showRecovery, setShowRecovery] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [savingPin, setSavingPin] = useState(false);
-  const [rotating, setRotating] = useState(false);
   const copyTimerRef = useRef(null);
   const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
@@ -27,17 +26,32 @@ export default function PinSecurityModal({ isOpen, onClose }) {
     setCurrentPin('');
     setNewPin('');
     setConfirmPin('');
-    setRecoveryPin('');
-    setNewRecoveryCode('');
+    setShowRecovery(false);
     setCopied(false);
     setError('');
     setNotice('');
+    setRecoveryCode(initialRecoveryCode || '');
+
+    let active = true;
+    if (!initialRecoveryCode) {
+      fetchAuthUser()
+        .then((user) => {
+          if (active && user?.recovery_code) {
+            setRecoveryCode(user.recovery_code);
+          }
+        })
+        .catch(() => {});
+    }
+
     function onKeyDown(e) {
       if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+    return () => {
+      active = false;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, initialRecoveryCode, onClose]);
 
   if (!isOpen) return null;
 
@@ -76,34 +90,10 @@ export default function PinSecurityModal({ isOpen, onClose }) {
     }
   }
 
-  async function handleRotateRecovery(e) {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    setNewRecoveryCode('');
-
-    if (!PIN_REGEX.test(recoveryPin)) {
-      setError('Masukkan PIN saat ini (4-6 digit angka).');
-      return;
-    }
-
-    setRotating(true);
-    try {
-      const res = await regenerateRecoveryCode(recoveryPin);
-      setRecoveryPin('');
-      setNewRecoveryCode(res?.recoveryCode || '');
-      setNotice('Kode pemulihan baru berhasil dibuat. Simpan sekarang.');
-    } catch (err) {
-      setError(err.message || 'Gagal membuat kode pemulihan baru.');
-    } finally {
-      setRotating(false);
-    }
-  }
-
   async function handleCopy() {
-    if (!newRecoveryCode) return;
+    if (!recoveryCode) return;
     try {
-      await navigator.clipboard.writeText(newRecoveryCode);
+      await navigator.clipboard.writeText(recoveryCode);
       setCopied(true);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
@@ -224,54 +214,54 @@ export default function PinSecurityModal({ isOpen, onClose }) {
           </button>
         </form>
 
-        <form
-          onSubmit={handleRotateRecovery}
-          className="mt-6 space-y-3 border-t border-current/15 pt-5 font-mono"
-        >
+        <section className="mt-6 space-y-2.5 border-t border-current/15 pt-5 font-mono">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase opacity-80">
             <KeyRound className="h-4 w-4 shrink-0" />
             <span>Kode Pemulihan</span>
           </div>
 
-          {newRecoveryCode && (
-            <div className="pixel-card-sm kd-surface-alt flex items-center justify-between gap-2 px-3.5 py-3">
-              <span className="select-all text-base font-bold tracking-[0.2em]">
-                {newRecoveryCode}
-              </span>
+          <div className="pixel-card-sm kd-surface-alt flex items-center justify-between gap-2 px-3.5 py-3">
+            <span
+              className={`text-base font-bold tracking-[0.2em] ${showRecovery ? 'select-all' : 'select-none'}`}
+            >
+              {recoveryCode
+                ? showRecovery
+                  ? recoveryCode
+                  : '••••-••••'
+                : 'Memuat...'}
+            </span>
+
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
-                onClick={handleCopy}
-                className="pixel-btn-sm kd-surface inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold"
+                disabled={!recoveryCode}
+                onClick={() => setShowRecovery((prev) => !prev)}
+                aria-label={showRecovery ? 'Sembunyikan kode pemulihan' : 'Tampilkan kode pemulihan'}
+                className="pixel-btn-sm kd-surface inline-flex h-8 w-8 items-center justify-center disabled:opacity-50"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copied ? 'Tersalin' : 'Copy'}</span>
+                {showRecovery ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                disabled={!recoveryCode}
+                onClick={handleCopy}
+                aria-label="Salin kode pemulihan"
+                className="pixel-btn-sm kd-surface inline-flex h-8 items-center gap-1 px-2.5 text-xs font-bold disabled:opacity-50"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copied ? 'Tersalin' : 'Salin'}</span>
               </button>
             </div>
-          )}
+          </div>
 
-          <input
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]{4,6}"
-            minLength={4}
-            maxLength={6}
-            autoComplete="current-password"
-            value={recoveryPin}
-            onChange={(e) => setRecoveryPin(sanitizeDigits(e.target.value))}
-            placeholder="Verifikasi PIN Saat Ini"
-            aria-label="Verifikasi PIN untuk kode pemulihan baru"
-            className="pixel-input kd-surface-alt w-full px-3.5 py-2.5 text-sm font-bold placeholder:font-normal placeholder:opacity-50 focus:outline-none"
-          />
-
-          <button
-            type="submit"
-            disabled={rotating || recoveryPin.length < 4}
-            className="pixel-btn-sm kd-surface-alt flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-bold disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${rotating ? 'animate-spin' : ''}`} />
-            <span>{rotating ? 'Membuat...' : 'Buat Kode Pemulihan Baru'}</span>
-          </button>
-        </form>
+          <p className="text-[11px] leading-relaxed opacity-65">
+            Kode ini diperbarui otomatis hanya saat Anda reset PIN lewat Lupa PIN atau di-reset darurat oleh admin.
+          </p>
+        </section>
       </div>
     </div>
   );

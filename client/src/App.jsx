@@ -130,6 +130,7 @@ function Dashboard({
   idleSecondsLeft,
   username,
   displayName,
+  recoveryCode,
   onAccountUpdated,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -895,6 +896,7 @@ function Dashboard({
                 <PinSecurityModal
                   key="sheet-pin-security"
                   isOpen
+                  recoveryCode={recoveryCode}
                   onClose={() => closeSheet('pin-security')}
                 />
               );
@@ -923,6 +925,7 @@ export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [activeUser, setActiveUser] = useState('');
   const [displayName, setDisplayName] = useState(null);
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [restoringSession, setRestoringSession] = useState(true);
   const [theme, setTheme] = useState(getStoredTheme);
   const [auraMode, setAuraMode] = useState(getStoredAuraMode);
@@ -941,6 +944,7 @@ export default function App() {
     setUnauthorizedHandler(() => {
       setActiveUser('');
       setDisplayName(null);
+      setRecoveryCode('');
       setIsUnlocked(false);
     });
     return () => setUnauthorizedHandler(null);
@@ -955,6 +959,7 @@ export default function App() {
         setAuthSession(user.username, '');
         setActiveUser(user.username);
         setDisplayName(user.displayName || null);
+        setRecoveryCode(user.recovery_code || '');
         setTheme(getStoredTheme(user.username));
         setIsUnlocked(true);
       } catch (error) {
@@ -969,6 +974,7 @@ export default function App() {
               setAuthSession(cachedUser.username, '');
               setActiveUser(cachedUser.username);
               setDisplayName(cachedUser.displayName || null);
+              setRecoveryCode(cachedUser.recovery_code || '');
               setTheme(getStoredTheme(cachedUser.username));
               setIsUnlocked(true);
             }
@@ -990,6 +996,7 @@ export default function App() {
     clearAuthSession();
     setActiveUser('');
     setDisplayName(null);
+    setRecoveryCode('');
     setIsUnlocked(false);
   }, []);
 
@@ -1081,6 +1088,7 @@ export default function App() {
       idleSecondsLeft={idleSecondsLeft}
       username={activeUser}
       displayName={displayName}
+      recoveryCode={recoveryCode}
       onAccountUpdated={handleAccountUpdated}
     />
   );

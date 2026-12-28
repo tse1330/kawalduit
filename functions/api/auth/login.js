@@ -1,6 +1,7 @@
 import {
   checkRateLimit,
   clearAuthFailures,
+  ensureUserRecoveryCode,
   hashPin,
   jsonResponse,
   parseJsonBody,
@@ -48,7 +49,9 @@ export async function onRequestPost(context) {
   }
 
   const user = await db
-    .prepare('SELECT id, username, display_name, pin_hash, avatar_url FROM users WHERE LOWER(username) = ?')
+    .prepare(
+      'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
+    )
     .bind(cleanUser)
     .first();
 
@@ -95,6 +98,8 @@ export async function onRequestPost(context) {
     .bind(token, user.id, expiresAt, now)
     .run();
 
+  const activeRecoveryCode = await ensureUserRecoveryCode(db, user.id, user.recovery_code);
+
   const response = jsonResponse({
     token,
     user: {
@@ -103,6 +108,7 @@ export async function onRequestPost(context) {
       displayName: user.display_name || null,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
+      recovery_code: activeRecoveryCode,
       sessionExpiresAt: expiresAt,
     },
   });

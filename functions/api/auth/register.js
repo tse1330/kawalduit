@@ -85,8 +85,8 @@ export async function onRequestPost({ request, env }) {
 
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO users (id, username, pin_hash, recovery_hash, recovery_code_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).bind(userId, username, pinHash, recoveryHash, recoveryHash, createdAt),
+      'INSERT INTO users (id, username, pin_hash, recovery_hash, recovery_code_hash, recovery_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(userId, username, pinHash, recoveryHash, recoveryHash, recoveryCode, createdAt),
     ...DEFAULT_WALLETS.map((w) =>
       env.DB.prepare(
         'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, 0)'
@@ -102,7 +102,12 @@ export async function onRequestPost({ request, env }) {
   const response = jsonResponse(
     {
       token,
-      user: { id: userId, username, sessionExpiresAt: expiresAt },
+      user: {
+        id: userId,
+        username,
+        recovery_code: recoveryCode,
+        sessionExpiresAt: expiresAt,
+      },
       recoveryCode,
     },
     201
