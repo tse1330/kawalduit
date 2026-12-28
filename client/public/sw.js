@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kawalduit-v5';
+const CACHE_NAME = 'kawalduit-v6';
 const PRECACHE_URLS = [
   '/',
   '/theme-boot.js',

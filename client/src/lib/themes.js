@@ -19,8 +19,8 @@ export const THEMES = [
     shortName: 'Aura',
     modeLabel: 'MODE: DYNAMIC AURA // MINIMALIST',
     toastLabel: 'Dynamic Aura Aktif',
-    themeColor: '#090C0E',
-    lightThemeColor: '#F3F7F6',
+    themeColor: '#0B111A',
+    lightThemeColor: '#F3F9F7',
     isDark: true,
     swatches: ['#090C0E', '#10B981', '#06B6D2'],
     chartPalette: {
