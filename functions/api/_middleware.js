@@ -15,6 +15,7 @@ const PUBLIC_API_PATHS = new Set([
   '/api/auth/login',
   '/api/auth/logout',
   '/api/auth/register',
+  '/api/auth/recover',
   '/api/auth/reset-pin',
   '/api/auth/config',
   '/api/auth/passkey/login-options',

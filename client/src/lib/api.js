@@ -205,13 +205,27 @@ export async function registerAccount({ username, pin }) {
 
 export async function resetUserPin({ username, recoveryCode, newPin }) {
   const normalizedUser = (username || '').trim();
-  return request('/api/auth/reset-pin', {
+  return request('/api/auth/recover', {
     method: 'POST',
     body: JSON.stringify({
       username: normalizedUser,
       recoveryCode,
       newPin,
     }),
+  });
+}
+
+export function changeUserPin({ currentPin, newPin }) {
+  return request('/api/auth/pin', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'change', currentPin, newPin }),
+  });
+}
+
+export function regenerateRecoveryCode(currentPin) {
+  return request('/api/auth/pin', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'rotate_recovery', currentPin }),
   });
 }
 

@@ -200,6 +200,12 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     try {
+      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
       await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
     } catch {
       // Column already exists
@@ -334,13 +340,13 @@ export async function clearAuthFailures(db, key) {
 }
 
 export function generateRecoveryCode() {
-  const bytes = new Uint8Array(12);
+  const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   let raw = '';
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 8; i++) {
     raw += RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length];
   }
-  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
 }
 
 export function generateStrongTempPin() {

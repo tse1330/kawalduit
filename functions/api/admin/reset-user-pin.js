@@ -40,8 +40,9 @@ export async function onRequestPost({ request, env, data }) {
   ]);
 
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pin_hash = ?, recovery_hash = ? WHERE id = ?')
-      .bind(pinHash, recoveryHash, user.id),
+    env.DB.prepare(
+      'UPDATE users SET pin_hash = ?, recovery_hash = ?, recovery_code_hash = ? WHERE id = ?'
+    ).bind(pinHash, recoveryHash, recoveryHash, user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
   ]);
 

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Check, ChevronRight, Shield, UserRoundPen, X } from 'lucide-react';
+import { Check, ChevronRight, Lock, Shield, UserRoundPen, X } from 'lucide-react';
 import { THEMES } from '../lib/themes';
 import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
@@ -12,6 +12,7 @@ export default function SettingsModal({
   theme,
   onSelectTheme,
   onEditAccount,
+  onOpenPinSecurity,
   onOpenAdmin,
 }) {
   const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
@@ -135,6 +136,24 @@ export default function SettingsModal({
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold">Ubah Akun</p>
                 <p className="truncate text-[11px] opacity-65">Nama tampilan & username</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenPinSecurity?.();
+            }}
+            className="pixel-card-sm kd-surface-alt flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:opacity-90"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Lock className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold">PIN & Keamanan</p>
+                <p className="truncate text-[11px] opacity-65">Ubah PIN & kode pemulihan</p>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />

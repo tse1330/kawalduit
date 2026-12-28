@@ -85,8 +85,8 @@ export async function onRequestPost({ request, env }) {
 
   await env.DB.batch([
     env.DB.prepare(
-      'INSERT INTO users (id, username, pin_hash, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).bind(userId, username, pinHash, recoveryHash, createdAt),
+      'INSERT INTO users (id, username, pin_hash, recovery_hash, recovery_code_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(userId, username, pinHash, recoveryHash, recoveryHash, createdAt),
     ...DEFAULT_WALLETS.map((w) =>
       env.DB.prepare(
         'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, 0)'

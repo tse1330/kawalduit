@@ -7,6 +7,7 @@ import {
   recordAuthFailure,
   verifyPinHash,
 } from '../../../shared/d1.js';
+import { PIN_REGEX } from '../../../shared/pinValidation.js';
 
 export async function onRequestPost(context) {
   const db = context.env.DB;
@@ -18,10 +19,13 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);
   }
   const username = body.username.trim();
-  const pin = body.pin;
+  const pin = body.pin.trim();
 
   if (!username || !pin) {
     return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);
+  }
+  if (!PIN_REGEX.test(pin)) {
+    return jsonResponse({ error: 'PIN harus berupa 4-6 digit angka.' }, 400);
   }
 
   const cleanUser = username.toLowerCase();

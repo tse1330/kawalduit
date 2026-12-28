@@ -65,6 +65,7 @@ const AdminModal = lazy(() => import('./components/AdminModal'));
 const AvatarModal = lazy(loadAvatarModal);
 const UsernameModal = lazy(() => import('./components/UsernameModal'));
 const SettingsModal = lazy(loadSettingsModal);
+const PinSecurityModal = lazy(() => import('./components/PinSecurityModal'));
 
 const prefetchTxModal = () => void loadTransactionModal();
 const prefetchTransferModal = () => void loadTransferModal();
@@ -551,6 +552,7 @@ function Dashboard({
   const handleOpenSettings = useCallback(() => setActiveSheet('settings'), []);
   const handleOpenAvatarModal = useCallback(() => setActiveSheet('avatar'), []);
   const handleEditUsername = useCallback(() => setActiveSheet('username'), []);
+  const handleOpenPinSecurity = useCallback(() => setActiveSheet('pin-security'), []);
   const handleOpenAdmin = useCallback(() => {
     if (isOwner) setActiveSheet('admin');
   }, [isOwner]);
@@ -884,7 +886,16 @@ function Dashboard({
                   theme={theme}
                   onSelectTheme={handleSelectThemeWithToast}
                   onEditAccount={handleEditUsername}
+                  onOpenPinSecurity={handleOpenPinSecurity}
                   onOpenAdmin={handleOpenAdmin}
+                />
+              );
+            case 'pin-security':
+              return (
+                <PinSecurityModal
+                  key="sheet-pin-security"
+                  isOpen
+                  onClose={() => closeSheet('pin-security')}
                 />
               );
             default:
