@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   ArrowDownRight,
   ArrowLeftRight,
   ArrowUpRight,
+  Eye,
+  EyeOff,
   Plus,
   SlidersHorizontal,
   TrendingDown,
@@ -44,12 +46,13 @@ function calcMonthDelta(current, previous) {
   return diffPct;
 }
 
-export default function SummaryCards({
+function SummaryCards({
   summary,
   prevSummary,
   month,
   loading,
   hideBalance,
+  onToggleHideBalance,
   walletsCount = 0,
   budgets = [],
   theme = 'aura',
@@ -129,7 +132,21 @@ export default function SummaryCards({
     return (
       <section aria-label="Ringkasan Keuangan" className="space-y-6">
         {/* Hero Balance floating directly over the Ambient Aura */}
-        <div className="flex flex-col items-center px-2 pt-3 text-center sm:pt-5">
+        <div className="relative flex flex-col items-center px-2 pt-3 text-center sm:pt-5">
+          <button
+            type="button"
+            onClick={onToggleHideBalance}
+            aria-label={hideBalance ? 'Tampilkan nominal saldo' : 'Sembunyikan nominal saldo'}
+            title={hideBalance ? 'Tampilkan Saldo' : 'Sensor Saldo'}
+            className="absolute right-0 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 transition hover:bg-white/[0.12] sm:top-4"
+          >
+            {hideBalance ? (
+              <EyeOff className="h-4 w-4 stroke-[2]" />
+            ) : (
+              <Eye className="h-4 w-4 stroke-[2]" />
+            )}
+          </button>
+
           <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
             Total Saldo
           </span>
@@ -314,9 +331,24 @@ export default function SummaryCards({
               <GothicPixelSkullSvg className="h-3.5 w-3.5" />
               <span className="font-pixel text-[9px] uppercase tracking-wider">Total Saldo</span>
             </div>
-            <span className="pixel-badge px-2 py-0.5 font-mono text-[10px] font-bold">
-              {walletsCount} DOMPET
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="pixel-badge px-2 py-0.5 font-mono text-[10px] font-bold">
+                {walletsCount} DOMPET
+              </span>
+              <button
+                type="button"
+                onClick={onToggleHideBalance}
+                aria-label={hideBalance ? 'Tampilkan nominal saldo' : 'Sembunyikan nominal saldo'}
+                title={hideBalance ? 'Tampilkan Saldo' : 'Sensor Saldo'}
+                className="pixel-btn-sm kd-surface-alt inline-flex h-8 w-8 items-center justify-center"
+              >
+                {hideBalance ? (
+                  <EyeOff className="h-3.5 w-3.5 stroke-[2]" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5 stroke-[2]" />
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 flex items-center justify-between gap-4">
@@ -428,3 +460,5 @@ export default function SummaryCards({
     </section>
   );
 }
+
+export default memo(SummaryCards);

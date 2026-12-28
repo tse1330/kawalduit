@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import { EXPENSE_CATEGORIES } from '../lib/constants';
 import { formatRupiah, formatThousandInput, parseRupiahInput } from '../lib/format';
+import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
 export default function BudgetModal({
   isOpen,
@@ -18,6 +19,7 @@ export default function BudgetModal({
   const [submitting, setSubmitting] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [deletingBudgetId, setDeletingBudgetId] = useState(null);
+  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
 
   const categoryOptions =
     editingBudget && !EXPENSE_CATEGORIES.includes(editingBudget.category)
@@ -98,15 +100,21 @@ export default function BudgetModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="kd-modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={editingBudget ? 'Edit Budget Kategori' : 'Atur Budget Kategori'}
-        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:animate-none sm:p-6"
+        style={sheetStyle}
+        className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 bg-current opacity-25 sm:hidden" />
+        <div
+          className="kd-sheet-handle -mx-5 -mt-5 px-5 pb-3 pt-4 sm:hidden"
+          {...handleProps}
+        >
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-25" />
+        </div>
 
         <div className="flex items-center justify-between gap-2">
           <h3 className="kd-heading-accent font-pixel text-xs uppercase">

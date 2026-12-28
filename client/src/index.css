@@ -7,6 +7,8 @@
     min-height: 100%;
     background-color: var(--kd-bg);
     color: var(--kd-text);
+    overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -14,7 +16,8 @@
     background-color: var(--kd-bg);
     color: var(--kd-text);
     font-family: var(--kd-body-font);
-    background-attachment: fixed;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -22,24 +25,53 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Shared layout & safe-area primitives */
 .kd-header {
   padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .kd-modal-overlay {
   padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overscroll-behavior: contain;
+}
+
+.kd-modal-overlay-sheet {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-bottom: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 640px) {
+  .kd-modal-overlay-sheet {
+    padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px))
+      max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+.pixel-sheet {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
 }
 
 .kd-app-shell {
   min-height: 100vh;
+  min-height: -webkit-fill-available;
   min-height: 100dvh;
   padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .kd-lock-screen {
   min-height: 100vh;
+  min-height: -webkit-fill-available;
   min-height: 100dvh;
   padding-top: calc(2rem + env(safe-area-inset-top, 0px));
   padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
@@ -57,13 +89,197 @@
 }
 
 .kd-safe-area-action {
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
 }
 
 @media (min-width: 640px) {
   .kd-safe-area-action {
-    bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    right: calc(1.5rem + env(safe-area-inset-right, 0px));
   }
+}
+
+/* GPU-only popup, modal, drawer & tab transitions */
+@keyframes kd-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kd-sheet-in {
+  from {
+    opacity: 0.85;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kd-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes kd-tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kd-popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.kd-backdrop-in {
+  animation: kd-backdrop-in 170ms ease-out both;
+}
+
+.kd-sheet-in {
+  animation: kd-sheet-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.kd-modal-in {
+  animation: kd-modal-in 185ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.kd-popover-in {
+  animation: kd-popover-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (min-width: 640px) {
+  .kd-sheet-in {
+    animation-name: kd-modal-in;
+    animation-duration: 185ms;
+  }
+}
+
+.kd-tab-panel {
+  animation: kd-tab-panel-in 165ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Segmented sliding indicator */
+.aura-segmented {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.aura-segmented-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.aura-segmented-btn {
+  position: relative;
+  z-index: 1;
+}
+
+/* Aura mode toggle icon animation */
+.kd-theme-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  will-change: transform, opacity;
+}
+
+.kd-theme-toggle-icon[data-mode='light'] {
+  transform: rotate(0deg) scale(1);
+}
+
+.kd-theme-toggle-icon[data-mode='dark'] {
+  transform: rotate(-18deg) scale(1);
+}
+
+.kd-theme-toggle-btn:active .kd-theme-toggle-icon {
+  transform: rotate(45deg) scale(0.84);
+}
+
+/* Horizontal preset scroll-snap with edge fade */
+.kd-preset-scroll {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  padding: 0.125rem 0.75rem 0.25rem;
+  margin-left: -0.75rem;
+  margin-right: -0.75rem;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 16px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 12px,
+    #000 calc(100% - 16px),
+    transparent 100%
+  );
+}
+
+.kd-preset-chip {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* Wallet strip smooth horizontal scroll */
+.kd-wallet-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+}
+
+.kd-wallet-card-snap {
+  scroll-snap-align: start;
+}
+
+/* Swipe handle visual */
+.kd-sheet-handle {
+  touch-action: none;
+  cursor: grab;
 }
 
 /* Sync indicator */
@@ -116,7 +332,6 @@
   color: var(--kd-muted);
 }
 
-/* Subtle horizontal scrollbar for wallet strip and preset chips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -169,7 +384,17 @@ input[type='password']::-ms-clear {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kd-backdrop-in,
+  .kd-sheet-in,
+  .kd-modal-in,
+  .kd-popover-in,
+  .kd-tab-panel,
   .kd-budget-alert {
-    animation: none;
+    animation: none !important;
+  }
+
+  .aura-segmented-indicator,
+  .kd-theme-toggle-icon {
+    transition: none !important;
   }
 }

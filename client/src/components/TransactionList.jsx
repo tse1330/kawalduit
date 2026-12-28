@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -63,7 +63,7 @@ function getCategoryVisual(category, type) {
   return { Icon: Tag, bg: 'bg-slate-500/20', color: 'text-slate-300' };
 }
 
-export default function TransactionList({
+function TransactionList({
   transactions,
   loading,
   hideBalance = false,
@@ -262,3 +262,5 @@ export default function TransactionList({
     </div>
   );
 }
+
+export default memo(TransactionList);

@@ -1,14 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, RefreshCw, Shield, Users, X } from 'lucide-react';
 import { adminResetUserPin, fetchAdminOverview } from '../lib/api';
+import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
 export default function AdminModal({ isOpen, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [overview, setOverview] = useState(null);
   const [resettingId, setResettingId] = useState('');
-  const [resetResult, setResetResult] = useState(null); // { username, tempPin, newRecoveryCode }
+  const [resetResult, setResetResult] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+  const copyTimerRef = useRef(null);
+  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -53,7 +69,8 @@ export default function AdminModal({ isOpen, onClose }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(label);
-      setTimeout(() => setCopiedField(''), 1800);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedField(''), 1800);
     } catch {
       // Ignore clipboard errors
     }
@@ -61,12 +78,25 @@ export default function AdminModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="kd-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Panel Admin Owner"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
+      role="presentation"
     >
-      <div className="pixel-card kd-surface relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Panel Admin Owner"
+        style={sheetStyle}
+        className="pixel-sheet kd-sheet-in relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
+      >
+        <div
+          className="kd-sheet-handle -mx-5 -mt-5 px-5 pb-3 pt-4 sm:hidden"
+          {...handleProps}
+        >
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-20" />
+        </div>
         <div className="flex items-center justify-between border-b border-current/15 pb-3">
           <div className="flex items-center gap-2">
             <Shield className="kd-heading-accent h-5 w-5 stroke-[2.5]" />

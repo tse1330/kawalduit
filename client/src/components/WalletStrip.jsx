@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { Banknote, CreditCard, Plus, Smartphone, Trash2, X } from 'lucide-react';
 import { MASKED_BALANCE, formatRupiah } from '../lib/format';
 import { isRetroTheme } from '../lib/themes';
@@ -28,7 +28,7 @@ const TYPE_META = {
   },
 };
 
-export default function WalletStrip({
+function WalletStrip({
   wallets,
   selectedWalletId,
   hideBalance,
@@ -97,7 +97,7 @@ export default function WalletStrip({
       </div>
 
       {/* Horizontal modern debit cards + dashed Add card */}
-      <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:overflow-visible sm:pb-0">
+      <div className="no-scrollbar kd-wallet-scroll flex gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:overflow-visible sm:pb-0">
         {wallets.map((wallet) => {
           const meta = TYPE_META[wallet.type] || TYPE_META.CASH;
           const Art = meta.Art;
@@ -117,7 +117,7 @@ export default function WalletStrip({
                     onSelectWallet(isSelected ? '' : String(wallet.id));
                   }
                 }}
-                className={`relative flex min-h-[124px] min-w-[215px] cursor-pointer flex-col justify-between rounded-[20px] p-4 text-left backdrop-blur-md transition sm:min-w-0 ${meta.auraClass} ${
+                className={`kd-wallet-card-snap relative flex min-h-[124px] min-w-[215px] cursor-pointer flex-col justify-between rounded-[20px] p-4 text-left transition sm:min-w-0 ${meta.auraClass} ${
                   isSelected
                     ? 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#090C0E]'
                     : 'hover:border-white/20'
@@ -225,8 +225,13 @@ export default function WalletStrip({
       </div>
 
       {walletToDelete && (
-        <div className="kd-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="pixel-card kd-surface w-full max-w-md p-5 sm:p-6">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deleting) setWalletToDelete(null);
+          }}
+          className="kd-modal-overlay kd-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div className="pixel-card kd-surface kd-modal-in w-full max-w-md p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h3 className="kd-heading-accent text-sm font-bold">Hapus Dompet?</h3>
               <button
@@ -269,3 +274,5 @@ export default function WalletStrip({
     </section>
   );
 }
+
+export default memo(WalletStrip);

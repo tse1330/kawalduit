@@ -206,6 +206,12 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     try {
+      await db.prepare('ALTER TABLE users ADD COLUMN display_name TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
       await db.prepare('ALTER TABLE wallets ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0').run();
     } catch {
       // Column already exists

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { memo, useState } from 'react';
 import { ChevronLeft, ChevronRight, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { DEFAULT_CATEGORIES } from '../lib/constants';
 import { formatMonthLabel, shiftMonth } from '../lib/format';
 
-export default function FilterBar({
+function FilterBar({
   filters,
   wallets,
   month,
@@ -152,3 +152,5 @@ export default function FilterBar({
     </div>
   );
 }
+
+export default memo(FilterBar);

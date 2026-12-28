@@ -44,7 +44,7 @@ export async function onRequestPost(context) {
   }
 
   const user = await db
-    .prepare('SELECT id, username, pin_hash, avatar_url FROM users WHERE LOWER(username) = ?')
+    .prepare('SELECT id, username, display_name, pin_hash, avatar_url FROM users WHERE LOWER(username) = ?')
     .bind(cleanUser)
     .first();
 
@@ -96,6 +96,7 @@ export async function onRequestPost(context) {
     user: {
       id: user.id,
       username: user.username,
+      displayName: user.display_name || null,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
       sessionExpiresAt: expiresAt,

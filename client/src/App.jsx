@@ -1,9 +1,8 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, BriefcaseBusiness, Wallet } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
-import WorkTracker from './components/WorkTracker';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import PinLockScreen from './components/PinLockScreen';
@@ -25,7 +24,6 @@ import {
   setAuthSession,
   setUnauthorizedHandler,
 } from './lib/api';
-import { exportTransactionsCsv } from './lib/csv';
 import {
   enqueueOfflineTransaction,
   listOfflineTransactions,
@@ -40,13 +38,16 @@ import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAler
 import { getCurrentMonth, shiftMonth } from './lib/format';
 import {
   applyThemeToDocument,
+  getStoredAuraMode,
   getStoredTheme,
   getThemeMeta,
   getToggledTheme,
+  saveAuraMode,
   saveTheme,
 } from './lib/themes';
 
 const AnalyticsSection = lazy(() => import('./components/AnalyticsSection'));
+const WorkTracker = lazy(() => import('./components/WorkTracker'));
 const TransactionModal = lazy(() => import('./components/TransactionModal'));
 const TransferModal = lazy(() => import('./components/TransferModal'));
 const WalletModal = lazy(() => import('./components/WalletModal'));
@@ -55,6 +56,12 @@ const BudgetAlertToast = lazy(() => import('./components/BudgetAlertToast'));
 const AdminModal = lazy(() => import('./components/AdminModal'));
 const AvatarModal = lazy(() => import('./components/AvatarModal'));
 const UsernameModal = lazy(() => import('./components/UsernameModal'));
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
+
+const NAV_TABS = [
+  { id: 'money', label: 'Duit', Icon: Wallet },
+  { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
+];
 
 const INITIAL_FILTERS = {
   type: '',
@@ -101,9 +108,12 @@ function Dashboard({
   onLock,
   theme,
   onSelectTheme,
+  auraMode,
+  onToggleAuraMode,
   idleSecondsLeft,
   username,
-  onUsernameUpdated,
+  displayName,
+  onAccountUpdated,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
@@ -128,7 +138,6 @@ function Dashboard({
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
-  const [exporting, setExporting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -139,6 +148,7 @@ function Dashboard({
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [usernameModalOpen, setUsernameModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -151,7 +161,7 @@ function Dashboard({
 
   useEffect(() => installAudioUnlockListeners(), []);
 
-  function handleToggleHideBalance() {
+  const handleToggleHideBalance = useCallback(() => {
     setHideBalance((prev) => {
       const next = !prev;
       try {
@@ -161,7 +171,7 @@ function Dashboard({
       }
       return next;
     });
-  }
+  }, []);
 
   const loadWalletsAndSummary = useCallback(async () => {
     setLoadingDashboard(true);
@@ -178,6 +188,9 @@ function Dashboard({
       setPrevSummary(prevSummaryRes);
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setAvatarUrl(summaryRes?.user?.avatarUrl || null);
+      if (summaryRes?.user?.displayName !== undefined) {
+        onAccountUpdated(summaryRes.user.username || username, summaryRes.user.displayName || null);
+      }
       setBudgets(budgetsRes.budgets || []);
       setIsOffline(isApiOffline());
       setErrorMsg('');
@@ -187,7 +200,7 @@ function Dashboard({
     } finally {
       setLoadingDashboard(false);
     }
-  }, [month, days]);
+  }, [month, days, onAccountUpdated, username]);
 
   const loadTransactions = useCallback(async () => {
     setLoadingTransactions(true);
@@ -333,14 +346,6 @@ function Dashboard({
     await refreshAll();
   }
 
-  async function handleDeleteWallet(walletId) {
-    await deleteWallet(walletId);
-    if (String(filters.wallet_id) === String(walletId)) {
-      handleFilterChange({ wallet_id: '' });
-    }
-    await refreshAll();
-  }
-
   async function handleSaveBudget(payload) {
     const result = await saveBudget(payload);
     if (result?.budget?.id) resetBudgetAlertState(username, result.budget.id);
@@ -429,21 +434,48 @@ function Dashboard({
     };
   }, [syncOfflineTransactions, refreshAll]);
 
-  async function handleExportCsv() {
-    setExporting(true);
-    try {
-      const res = await fetchTransactions({ month });
-      exportTransactionsCsv(res.transactions, month);
-    } catch (err) {
-      setErrorMsg(err.message || 'Gagal mengunduh CSV.');
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  function handleFilterChange(patch) {
+  const handleFilterChange = useCallback((patch) => {
     setFilters((prev) => ({ ...prev, ...patch }));
-  }
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setFilters(INITIAL_FILTERS);
+  }, []);
+
+  const handleDeleteWallet = useCallback(async (walletId) => {
+    await deleteWallet(walletId);
+    setFilters((prev) =>
+      String(prev.wallet_id) === String(walletId) ? { ...prev, wallet_id: '' } : prev
+    );
+    await refreshAll();
+  }, [refreshAll]);
+
+  const handleSelectWallet = useCallback(
+    (walletId) => handleFilterChange({ wallet_id: walletId }),
+    [handleFilterChange]
+  );
+
+  const handleQuickAddTx = useCallback(() => setTxModalOpen(true), []);
+  const handleQuickTransfer = useCallback(() => setTransferModalOpen(true), []);
+  const handleOpenBudgetModal = useCallback(() => {
+    setEditingBudget(null);
+    setBudgetModalOpen(true);
+  }, []);
+  const handleAddWallet = useCallback(() => setWalletModalOpen(true), []);
+  const handleOpenSettings = useCallback(() => setSettingsModalOpen(true), []);
+  const handleOpenAvatarModal = useCallback(() => setAvatarModalOpen(true), []);
+  const handleEditUsername = useCallback(() => setUsernameModalOpen(true), []);
+  const handleOpenAdmin = useCallback(() => setAdminModalOpen(true), []);
+
+  const existingBudgetCategories = useMemo(
+    () => budgets.map((b) => b.category),
+    [budgets]
+  );
+
+  const txResetKey = useMemo(
+    () => `${month}|${filters.search}|${filters.type}|${filters.category}|${filters.wallet_id}`,
+    [month, filters.search, filters.type, filters.category, filters.wallet_id]
+  );
 
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -461,49 +493,53 @@ function Dashboard({
     []
   );
 
-  function showThemeToast(nextTheme) {
+  const showThemeToast = useCallback((nextTheme) => {
     const meta = getThemeMeta(nextTheme);
     setThemeToast(meta.toastLabel || meta.name);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
-  }
+  }, []);
 
-  function handleSecretToggleTheme() {
+  const handleSecretToggleTheme = useCallback(() => {
     const nextTheme = getToggledTheme(theme);
     onSelectTheme(nextTheme);
     showThemeToast(nextTheme);
-  }
+  }, [theme, onSelectTheme, showThemeToast]);
 
-  function handleSelectThemeWithToast(nextTheme) {
-    onSelectTheme(nextTheme);
-    showThemeToast(nextTheme);
-  }
+  const handleSelectThemeWithToast = useCallback(
+    (nextTheme) => {
+      onSelectTheme(nextTheme);
+      showThemeToast(nextTheme);
+    },
+    [onSelectTheme, showThemeToast]
+  );
+
+  const handleSyncClick = useCallback(() => void syncOfflineTransactions(), [syncOfflineTransactions]);
 
   const isDeficit = Math.round(Number(summary?.netCashflow) || 0) < 0;
 
   return (
     <div className="kd-app-shell relative" data-deficit={isDeficit ? 'true' : 'false'}>
-      {/* Ambient top mesh glow (Aura theme only; hidden in 8-bit mode via CSS) */}
       <div className="aura-mesh-glow" aria-hidden="true" />
 
       <Header
         onLock={onLock}
         onToggleTheme={handleSecretToggleTheme}
         theme={theme}
-        hideBalance={hideBalance}
-        onToggleHideBalance={handleToggleHideBalance}
+        auraMode={auraMode}
+        onToggleAuraMode={onToggleAuraMode}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
+        displayName={displayName}
         avatarUrl={avatarUrl}
-        isOwner={isOwner}
-        onOpenAdmin={() => setAdminModalOpen(true)}
-        onOpenAvatarModal={() => setAvatarModalOpen(true)}
-        onEditUsername={() => setUsernameModalOpen(true)}
+        onOpenSettings={handleOpenSettings}
+        onOpenAvatarModal={handleOpenAvatarModal}
+        onEditUsername={handleEditUsername}
         isOffline={isOffline}
         isSyncing={isSyncing}
         pendingCount={pendingTransactions.length}
         syncingCount={syncingCount}
-        onSync={() => void syncOfflineTransactions()}
+        onSync={handleSyncClick}
       />
 
       <div className="relative z-10 mx-auto max-w-6xl lg:my-4 lg:px-4">
@@ -517,10 +553,15 @@ function Dashboard({
 
             <div className="flex justify-center">
               <nav aria-label="Navigasi utama" className="aura-segmented">
-                {[
-                  { id: 'money', label: 'Duit', Icon: Wallet },
-                  { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
-                ].map(({ id, label, Icon }) => (
+                <span
+                  aria-hidden="true"
+                  className="aura-segmented-indicator"
+                  style={{
+                    transform:
+                      activeView === 'work' ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)',
+                  }}
+                />
+                {NAV_TABS.map(({ id, label, Icon }) => (
                   <button
                     key={id}
                     type="button"
@@ -535,70 +576,76 @@ function Dashboard({
               </nav>
             </div>
 
-            {activeView === 'money' ? (
-              <>
-                <SummaryCards
-                  summary={summary}
-                  prevSummary={prevSummary}
-                  month={month}
-                  loading={loadingDashboard}
-                  hideBalance={hideBalance}
-                  walletsCount={wallets.length}
-                  budgets={budgets}
-                  theme={theme}
-                  onQuickAddTx={() => setTxModalOpen(true)}
-                  onQuickTransfer={() => setTransferModalOpen(true)}
-                  onOpenBudgetModal={() => {
-                    setEditingBudget(null);
-                    setBudgetModalOpen(true);
-                  }}
-                />
+            <div key={activeView} className="kd-tab-panel space-y-6">
+              {activeView === 'money' ? (
+                <>
+                  <SummaryCards
+                    summary={summary}
+                    prevSummary={prevSummary}
+                    month={month}
+                    loading={loadingDashboard}
+                    hideBalance={hideBalance}
+                    onToggleHideBalance={handleToggleHideBalance}
+                    walletsCount={wallets.length}
+                    budgets={budgets}
+                    theme={theme}
+                    onQuickAddTx={handleQuickAddTx}
+                    onQuickTransfer={handleQuickTransfer}
+                    onOpenBudgetModal={handleOpenBudgetModal}
+                  />
 
-                <WalletStrip
-                  wallets={wallets}
-                  selectedWalletId={filters.wallet_id}
-                  hideBalance={hideBalance}
-                  theme={theme}
-                  onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
-                  onAddWallet={() => setWalletModalOpen(true)}
-                  onDeleteWallet={handleDeleteWallet}
-                />
+                  <WalletStrip
+                    wallets={wallets}
+                    selectedWalletId={filters.wallet_id}
+                    hideBalance={hideBalance}
+                    theme={theme}
+                    onSelectWallet={handleSelectWallet}
+                    onAddWallet={handleAddWallet}
+                    onDeleteWallet={handleDeleteWallet}
+                  />
 
+                  <Suspense
+                    fallback={
+                      <div className="pixel-card kd-surface h-56 animate-pulse motion-reduce:animate-none" aria-label="Memuat analitik" />
+                    }
+                  >
+                    <AnalyticsSection
+                      summary={summary}
+                      days={days}
+                      onDaysChange={setDays}
+                      hideBalance={hideBalance}
+                      theme={theme}
+                    />
+                  </Suspense>
+
+                  <section className="space-y-4">
+                    <FilterBar
+                      filters={filters}
+                      wallets={wallets}
+                      month={month}
+                      onMonthChange={setMonth}
+                      onChange={handleFilterChange}
+                      onReset={handleResetFilters}
+                    />
+                    <TransactionList
+                      transactions={transactions}
+                      loading={loadingTransactions}
+                      hideBalance={hideBalance}
+                      theme={theme}
+                      resetKey={txResetKey}
+                    />
+                  </section>
+                </>
+              ) : (
                 <Suspense
                   fallback={
-                    <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
+                    <div className="pixel-card kd-surface h-56 animate-pulse motion-reduce:animate-none" aria-label="Memuat catatan kerja" />
                   }
                 >
-                  <AnalyticsSection
-                    summary={summary}
-                    days={days}
-                    onDaysChange={setDays}
-                    hideBalance={hideBalance}
-                    theme={theme}
-                  />
+                  <WorkTracker />
                 </Suspense>
-
-                <section className="space-y-4">
-                  <FilterBar
-                    filters={filters}
-                    wallets={wallets}
-                    month={month}
-                    onMonthChange={setMonth}
-                    onChange={handleFilterChange}
-                    onReset={() => setFilters(INITIAL_FILTERS)}
-                  />
-                  <TransactionList
-                    transactions={transactions}
-                    loading={loadingTransactions}
-                    hideBalance={hideBalance}
-                    theme={theme}
-                    resetKey={`${month}|${filters.search}|${filters.type}|${filters.category}|${filters.wallet_id}`}
-                  />
-                </section>
-              </>
-            ) : (
-              <WorkTracker />
-            )}
+              )}
+            </div>
           </main>
         </div>
       </div>
@@ -607,7 +654,7 @@ function Dashboard({
         <div
           role="status"
           aria-live="polite"
-          className="kd-theme-toast fixed left-1/2 top-20 z-[70] -translate-x-1/2 rounded-full px-4 py-2 text-xs font-bold"
+          className="kd-theme-toast kd-popover-in fixed left-1/2 top-20 z-[70] -translate-x-1/2 rounded-full px-4 py-2 text-xs font-bold"
         >
           {themeToast}
         </div>
@@ -651,7 +698,7 @@ function Dashboard({
             isOpen={budgetModalOpen}
             editingBudget={editingBudget}
             budgets={budgets}
-            existingCategories={budgets.map((b) => b.category)}
+            existingCategories={existingBudgetCategories}
             onClose={() => {
               setBudgetModalOpen(false);
               setEditingBudget(null);
@@ -661,7 +708,7 @@ function Dashboard({
           />
         )}
 
-        {adminModalOpen && (
+        {adminModalOpen && isOwner && (
           <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
         )}
 
@@ -670,10 +717,9 @@ function Dashboard({
             isOpen={avatarModalOpen}
             onClose={() => setAvatarModalOpen(false)}
             username={username}
+            displayName={displayName}
             currentAvatarUrl={avatarUrl}
             onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
-            theme={theme}
-            onSelectTheme={handleSelectThemeWithToast}
           />
         )}
 
@@ -681,8 +727,23 @@ function Dashboard({
           <UsernameModal
             isOpen={usernameModalOpen}
             username={username}
+            displayName={displayName}
             onClose={() => setUsernameModalOpen(false)}
-            onSaved={onUsernameUpdated}
+            onSaved={onAccountUpdated}
+          />
+        )}
+
+        {settingsModalOpen && (
+          <SettingsModal
+            isOpen={settingsModalOpen}
+            onClose={() => setSettingsModalOpen(false)}
+            username={username}
+            displayName={displayName}
+            isOwner={isOwner}
+            theme={theme}
+            onSelectTheme={handleSelectThemeWithToast}
+            onEditAccount={handleEditUsername}
+            onOpenAdmin={handleOpenAdmin}
           />
         )}
       </Suspense>
@@ -693,7 +754,7 @@ function Dashboard({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Kembali ke atas"
           title="Kembali ke atas"
-          className="pixel-btn-sm kd-accent-btn fixed bottom-4 right-4 z-30 flex h-10 w-10 items-center justify-center font-mono text-base font-bold"
+          className="pixel-btn-sm kd-accent-btn kd-safe-area-action fixed z-30 flex h-10 w-10 items-center justify-center font-mono text-base font-bold"
         >
           <ArrowUp className="h-4 w-4 stroke-[3]" />
         </button>
@@ -705,22 +766,25 @@ function Dashboard({
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [activeUser, setActiveUser] = useState('');
+  const [displayName, setDisplayName] = useState(null);
   const [restoringSession, setRestoringSession] = useState(true);
   const [theme, setTheme] = useState(getStoredTheme);
+  const [auraMode, setAuraMode] = useState(getStoredAuraMode);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
 
   useEffect(() => {
     const activeTheme = saveTheme(theme, activeUser);
-    applyThemeToDocument(activeTheme);
+    applyThemeToDocument(activeTheme, auraMode);
     if (activeTheme !== theme) {
       setTheme(activeTheme);
     }
-  }, [activeUser, theme]);
+  }, [activeUser, theme, auraMode]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setActiveUser('');
+      setDisplayName(null);
       setIsUnlocked(false);
     });
     return () => setUnauthorizedHandler(null);
@@ -734,6 +798,7 @@ export default function App() {
         if (!active) return;
         setAuthSession(user.username, '');
         setActiveUser(user.username);
+        setDisplayName(user.displayName || null);
         setTheme(getStoredTheme(user.username));
         setIsUnlocked(true);
       } catch (error) {
@@ -747,6 +812,7 @@ export default function App() {
             ) {
               setAuthSession(cachedUser.username, '');
               setActiveUser(cachedUser.username);
+              setDisplayName(cachedUser.displayName || null);
               setTheme(getStoredTheme(cachedUser.username));
               setIsUnlocked(true);
             }
@@ -767,6 +833,7 @@ export default function App() {
   const handleLock = useCallback(() => {
     clearAuthSession();
     setActiveUser('');
+    setDisplayName(null);
     setIsUnlocked(false);
   }, []);
 
@@ -806,9 +873,25 @@ export default function App() {
     };
   }, [isUnlocked, handleLock]);
 
-  function handleSelectTheme(nextTheme) {
-    setTheme(saveTheme(nextTheme, activeUser));
-  }
+  const handleSelectTheme = useCallback(
+    (nextTheme) => {
+      setTheme(saveTheme(nextTheme, activeUser));
+    },
+    [activeUser]
+  );
+
+  const handleToggleAuraMode = useCallback(() => {
+    setAuraMode((prev) => saveAuraMode(prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const handleAccountUpdated = useCallback((nextUsername, nextDisplayName) => {
+    if (typeof nextUsername === 'string' && nextUsername) {
+      setActiveUser(nextUsername);
+    }
+    if (nextDisplayName !== undefined) {
+      setDisplayName(nextDisplayName || null);
+    }
+  }, []);
 
   if (!isUnlocked) {
     if (restoringSession) {
@@ -824,6 +907,7 @@ export default function App() {
         onUnlock={(unlockedUsername) => {
           const username = unlockedUsername || '';
           setActiveUser(username);
+          setDisplayName(null);
           setTheme(getStoredTheme(username));
           setIsUnlocked(true);
         }}
@@ -836,9 +920,12 @@ export default function App() {
       onLock={handleLock}
       theme={theme}
       onSelectTheme={handleSelectTheme}
+      auraMode={auraMode}
+      onToggleAuraMode={handleToggleAuraMode}
       idleSecondsLeft={idleSecondsLeft}
       username={activeUser}
-      onUsernameUpdated={setActiveUser}
+      displayName={displayName}
+      onAccountUpdated={handleAccountUpdated}
     />
   );
 }

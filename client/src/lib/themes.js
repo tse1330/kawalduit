@@ -1,5 +1,16 @@
+import auraCssUrl from '../css/aura.css?url';
+import retroCssUrl from '../css/retro-8bit.css?url';
+
 export const THEME_STORAGE_KEY = 'kawalduit_theme';
+export const AURA_MODE_STORAGE_KEY = 'kawalduit_aura_mode';
 export const DEFAULT_THEME = 'aura';
+export const DEFAULT_AURA_MODE = 'dark';
+
+const THEME_STYLESHEET_ID = 'kd-theme-stylesheet';
+const THEME_CSS_URLS = {
+  aura: auraCssUrl,
+  '8bit': retroCssUrl,
+};
 
 export const THEMES = [
   {
@@ -7,8 +18,9 @@ export const THEMES = [
     name: 'Modern Aura',
     shortName: 'Aura',
     modeLabel: 'MODE: DYNAMIC AURA // MINIMALIST',
-    toastLabel: '✨ Dynamic Aura Aktif',
+    toastLabel: 'Dynamic Aura Aktif',
     themeColor: '#090C0E',
+    lightThemeColor: '#F3F7F6',
     isDark: true,
     swatches: ['#090C0E', '#10B981', '#06B6D2'],
     chartPalette: {
@@ -35,7 +47,7 @@ export const THEMES = [
     name: 'Retro 8-Bit',
     shortName: '8-Bit',
     modeLabel: 'MODE: RETRO 8-BIT // PIXEL LEDGER',
-    toastLabel: '🕹️ 8-Bit Mode Aktif',
+    toastLabel: '8-Bit Mode Aktif',
     themeColor: '#0B090A',
     isDark: true,
     swatches: ['#0B090A', '#4A3D44', '#5E1B24'],
@@ -70,6 +82,10 @@ export function normalizeTheme(rawTheme) {
     return rawTheme;
   }
   return DEFAULT_THEME;
+}
+
+export function normalizeAuraMode(rawMode) {
+  return rawMode === 'light' ? 'light' : DEFAULT_AURA_MODE;
 }
 
 export function isRetroTheme(themeId) {
@@ -127,13 +143,79 @@ export function saveTheme(themeId, username) {
   return normalized;
 }
 
-export function applyThemeToDocument(themeId) {
+export function getStoredAuraMode() {
+  try {
+    return normalizeAuraMode(localStorage.getItem(AURA_MODE_STORAGE_KEY));
+  } catch {
+    return DEFAULT_AURA_MODE;
+  }
+}
+
+export function saveAuraMode(mode) {
+  const normalized = normalizeAuraMode(mode);
+  try {
+    localStorage.setItem(AURA_MODE_STORAGE_KEY, normalized);
+  } catch {
+    // Ignore storage errors
+  }
+  return normalized;
+}
+
+export function ensureThemeStylesheet(themeId) {
+  if (typeof document === 'undefined') return;
+  const normalized = normalizeTheme(themeId);
+  const nextHref = THEME_CSS_URLS[normalized] || THEME_CSS_URLS[DEFAULT_THEME];
+  const current = document.getElementById(THEME_STYLESHEET_ID);
+
+  if (current && current.getAttribute('data-theme-css') === normalized) {
+    return;
+  }
+
+  if (!current) {
+    const link = document.createElement('link');
+    link.id = THEME_STYLESHEET_ID;
+    link.rel = 'stylesheet';
+    link.href = nextHref;
+    link.setAttribute('data-theme-css', normalized);
+    document.head.appendChild(link);
+    return;
+  }
+
+  const nextLink = document.createElement('link');
+  nextLink.rel = 'stylesheet';
+  nextLink.href = nextHref;
+  nextLink.setAttribute('data-theme-css', normalized);
+  const finalize = () => {
+    current.remove();
+    nextLink.id = THEME_STYLESHEET_ID;
+  };
+  nextLink.addEventListener('load', finalize, { once: true });
+  nextLink.addEventListener('error', finalize, { once: true });
+  current.after(nextLink);
+}
+
+export function applyThemeToDocument(themeId, auraMode) {
   const meta = getThemeMeta(themeId);
+  const resolvedAuraMode = normalizeAuraMode(auraMode ?? getStoredAuraMode());
+  const isAuraLight = meta.id === 'aura' && resolvedAuraMode === 'light';
+
+  ensureThemeStylesheet(meta.id);
   document.documentElement.setAttribute('data-theme', meta.id);
-  document.documentElement.classList.toggle('dark', meta.isDark);
+
+  if (meta.id === 'aura') {
+    document.documentElement.setAttribute('data-aura-mode', resolvedAuraMode);
+    document.documentElement.classList.toggle('dark', !isAuraLight);
+  } else {
+    document.documentElement.removeAttribute('data-aura-mode');
+    document.documentElement.classList.add('dark');
+  }
+
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', meta.themeColor);
+    themeColorMeta.setAttribute(
+      'content',
+      isAuraLight ? meta.lightThemeColor : meta.themeColor
+    );
   }
   return meta.id;
 }

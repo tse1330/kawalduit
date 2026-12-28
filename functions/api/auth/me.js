@@ -7,7 +7,7 @@ export async function onRequestGet({ env, data }) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, username, avatar_url FROM users WHERE id = ?'
+    'SELECT id, username, display_name, avatar_url FROM users WHERE id = ?'
   )
     .bind(userId)
     .first();
@@ -20,6 +20,7 @@ export async function onRequestGet({ env, data }) {
     user: {
       id: user.id,
       username: user.username,
+      displayName: user.display_name || null,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
       sessionExpiresAt: data.user.sessionExpiresAt,

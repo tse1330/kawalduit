@@ -8,6 +8,7 @@ import {
   toDateTimeLocalValue,
 } from '../lib/format';
 import { unlockAudio } from '../lib/budgetAlertAudio';
+import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
 // Keyword rules for Smart Auto-Kategori when typing note/title
 const CATEGORY_RULES = [
@@ -101,6 +102,7 @@ function buildQuickPresets(transactions = [], wallets = []) {
   }
 
   return Array.from(counts.values())
+    .filter((preset) => preset.count > 2)
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 }
@@ -122,13 +124,21 @@ export default function TransactionModal({
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Once user manually picks a category, Smart Auto-Kategori stops overriding it
   const manualCategoryRef = useRef(false);
+  const autoCategoryTimerRef = useRef(null);
+  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
 
   const quickPresets = useMemo(
     () => buildQuickPresets(transactions, wallets),
     [transactions, wallets]
   );
+
+  useEffect(() => () => {
+    if (autoCategoryTimerRef.current) {
+      window.clearTimeout(autoCategoryTimerRef.current);
+      autoCategoryTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -173,21 +183,29 @@ export default function TransactionModal({
 
   function handleNoteChange(nextNote) {
     setNote(nextNote);
+    if (autoCategoryTimerRef.current) {
+      window.clearTimeout(autoCategoryTimerRef.current);
+      autoCategoryTimerRef.current = null;
+    }
     if (manualCategoryRef.current) return;
 
-    const match = detectCategoryFromNote(nextNote);
-    if (!match) return;
+    autoCategoryTimerRef.current = window.setTimeout(() => {
+      autoCategoryTimerRef.current = null;
+      if (manualCategoryRef.current) return;
+      const match = detectCategoryFromNote(nextNote);
+      if (!match) return;
 
-    if (match.type === 'TRANSFER') {
-      if (wallets.length >= 2 && type !== 'TRANSFER') {
-        handleTabChange('TRANSFER');
+      if (match.type === 'TRANSFER') {
+        if (wallets.length >= 2 && type !== 'TRANSFER') {
+          handleTabChange('TRANSFER');
+        }
+        return;
       }
-      return;
-    }
 
-    if (match.category && type !== 'TRANSFER') {
-      setCategory(match.category);
-    }
+      if (match.category && type !== 'TRANSFER') {
+        setCategory(match.category);
+      }
+    }, 140);
   }
 
   function handleSelectCategory(cat) {
@@ -256,15 +274,21 @@ export default function TransactionModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="kd-modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Catat Transaksi"
-        className="pixel-sheet animate-sheet-up max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:animate-none sm:p-6"
+        style={sheetStyle}
+        className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
       >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-current opacity-20 sm:hidden" />
+        <div
+          className="kd-sheet-handle -mx-5 -mt-5 px-5 pb-3 pt-4 sm:hidden"
+          {...handleProps}
+        >
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-20" />
+        </div>
 
         <div className="flex items-center justify-between gap-2">
           <h3 className="kd-heading-accent font-pixel text-xs font-bold uppercase sm:text-sm">
@@ -287,13 +311,13 @@ export default function TransactionModal({
               <Sparkles className="h-3 w-3 text-emerald-400" />
               <span>Sering Dipakai</span>
             </div>
-            <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar kd-preset-scroll">
               {quickPresets.map((preset) => (
                 <button
                   key={preset.key}
                   type="button"
                   onClick={() => handleApplyPreset(preset)}
-                  className="shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15"
+                  className="kd-preset-chip rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/15"
                 >
                   <span>{preset.note}</span>
                   <span className="ml-1.5 text-emerald-400 tabular-nums">

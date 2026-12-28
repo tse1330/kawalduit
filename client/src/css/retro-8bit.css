@@ -233,27 +233,47 @@ html[data-theme='8bit'] .font-mono.opacity-85 {
   color: #A89CA1;
 }
 
+html[data-theme='8bit'] .kd-theme-toast {
+  background: #141113;
+  border: 2px solid #4A3D44;
+  border-radius: 0;
+  color: #EFEAEB;
+  font-family: 'Press Start 2P', monospace;
+  box-shadow: 4px 4px 0 #000;
+}
+
+html[data-theme='8bit'] .aura-mesh-glow {
+  display: none;
+}
+
 html[data-theme='8bit'] .aura-segmented {
-  display: flex;
-  gap: 8px;
-  border-bottom: 1px solid #4A3D44;
-  padding-bottom: 12px;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  gap: 0;
+  border: 1px solid #4A3D44;
+  background: #141113;
+}
+
+html[data-theme='8bit'] .aura-segmented-indicator {
+  border: 1px solid #4A3D44;
+  background: #5E1B24;
+  border-radius: 0;
 }
 
 html[data-theme='8bit'] .aura-segmented-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
-  border: 1px solid #4A3D44;
-  background: #1A1518;
+  padding: 8px 18px;
   color: #A89CA1;
   font-family: 'Space Mono', monospace;
   font-size: 12px;
   font-weight: 700;
+  transition: color 140ms ease;
 }
 
 html[data-theme='8bit'] .aura-segmented-btn[aria-pressed='true'] {
-  background: #5E1B24;
   color: #EFEAEB;
 }

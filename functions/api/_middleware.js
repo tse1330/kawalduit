@@ -67,7 +67,7 @@ export async function onRequest(context) {
       }
 
       const session = await context.env.DB.prepare(
-        `SELECT s.token, s.expires_at, s.created_at, u.id, u.username, u.avatar_url
+        `SELECT s.token, s.expires_at, s.created_at, u.id, u.username, u.display_name, u.avatar_url
          FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token = ?`
@@ -95,6 +95,7 @@ export async function onRequest(context) {
       context.data.user = {
         id: session.id,
         username: session.username,
+        displayName: session.display_name || null,
         isOwner: session.id === 'niko',
         avatarUrl: session.avatar_url || null,
         sessionExpiresAt: expiresAt,

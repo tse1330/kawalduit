@@ -242,16 +242,26 @@ export function updateAvatar(avatarUrl) {
   });
 }
 
-export async function updateUsername(newUsername, currentPin) {
+export async function updateUsername(newUsername, currentPin, displayName) {
+  const payload = { newUsername, currentPin };
+  if (displayName !== undefined) {
+    payload.displayName = displayName;
+  }
   const data = await request('/api/auth/username', {
     method: 'POST',
-    body: JSON.stringify({ newUsername, currentPin }),
+    body: JSON.stringify(payload),
   });
   if (data?.ok !== true || typeof data.username !== 'string') {
-    throw new Error('Respons perubahan username tidak valid.');
+    throw new Error('Respons perubahan akun tidak valid.');
   }
   activeUser = data.username;
-  return data;
+  return {
+    ok: true,
+    username: data.username,
+    displayName: typeof data.displayName === 'string' && data.displayName.trim()
+      ? data.displayName.trim()
+      : null,
+  };
 }
 
 export function fetchWallets() {

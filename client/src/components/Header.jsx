@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { Eye, EyeOff, Lock, Shield, Wallet } from 'lucide-react';
+import React, { memo, useEffect, useRef } from 'react';
+import { Lock, Moon, Settings, Sun, Wallet } from 'lucide-react';
 import { GothicCrestSvg } from './PixelArt';
 import SyncStatusIndicator from './SyncStatusIndicator';
 import { isRetroTheme } from '../lib/themes';
@@ -7,17 +7,17 @@ import { isRetroTheme } from '../lib/themes';
 const TRIPLE_TAP_WINDOW_MS = 600;
 const LONG_PRESS_MS = 1000;
 
-export default function Header({
+function Header({
   onLock,
   onToggleTheme,
   theme,
-  hideBalance,
-  onToggleHideBalance,
+  auraMode = 'dark',
+  onToggleAuraMode,
   idleSecondsLeft,
   username,
+  displayName,
   avatarUrl,
-  isOwner,
-  onOpenAdmin,
+  onOpenSettings,
   onOpenAvatarModal,
   onEditUsername,
   isOffline,
@@ -27,9 +27,12 @@ export default function Header({
   onSync,
 }) {
   const isRetro = isRetroTheme(theme);
+  const isAuraLight = !isRetro && auraMode === 'light';
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
 
-  // Secret gesture refs: triple-tap or 1s long-press on KAWALDUIT toggles aura <-> 8bit
+  const fullIdentity = (displayName || '').trim() || username || '';
+  const firstIdentity = fullIdentity ? fullIdentity.split(/\s+/)[0] : '';
+
   const tapTimesRef = useRef([]);
   const longPressTimerRef = useRef(null);
   const longPressTriggeredRef = useRef(false);
@@ -40,6 +43,8 @@ export default function Header({
       longPressTimerRef.current = null;
     }
   }
+
+  useEffect(() => () => cancelLongPress(), []);
 
   function handleBrandPointerDown() {
     longPressTriggeredRef.current = false;
@@ -70,14 +75,13 @@ export default function Header({
 
   return (
     <header className="kd-header sticky top-0 z-30">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 sm:px-6">
-        {/* Left: Avatar + @username */}
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenAvatarModal}
-            title="Profil & Pengaturan"
-            aria-label="Buka profil dan pengaturan tema"
+            title="Profil & Avatar"
+            aria-label="Buka profil dan avatar"
             className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden p-0 transition hover:opacity-85 ${
               isRetro
                 ? 'pixel-badge kd-gothic-icon-frame kd-surface h-10 w-10'
@@ -87,7 +91,7 @@ export default function Header({
             {avatarUrl ? (
               <img
                 src={avatarUrl}
-                alt={`Avatar @${username || 'user'}`}
+                alt={`Avatar ${fullIdentity || 'user'}`}
                 className="h-full w-full object-cover"
               />
             ) : isRetro ? (
@@ -97,35 +101,22 @@ export default function Header({
             )}
           </button>
 
-          {username && (
-            <div className="flex min-w-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={onEditUsername}
-                title="Ubah username"
-                aria-label={`Ubah username ${username}`}
-                className={`truncate text-xs font-semibold transition hover:opacity-100 ${
-                  isRetro ? 'font-mono opacity-80' : 'text-slate-300'
-                }`}
-              >
-                @{username}
-              </button>
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={onOpenAdmin}
-                  title="Panel Admin Owner"
-                  aria-label="Buka panel admin"
-                  className="inline-flex shrink-0 items-center p-0.5 text-emerald-400 opacity-85 transition hover:opacity-100"
-                >
-                  <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
-            </div>
+          {fullIdentity && (
+            <button
+              type="button"
+              onClick={onEditUsername}
+              title={`Ubah akun (${fullIdentity})`}
+              aria-label={`Ubah akun ${fullIdentity}`}
+              className={`min-w-0 max-w-[92px] truncate text-left text-xs font-semibold transition hover:opacity-100 sm:max-w-[200px] ${
+                isRetro ? 'font-mono opacity-85' : 'text-slate-200'
+              }`}
+            >
+              <span className="sm:hidden">{firstIdentity}</span>
+              <span className="hidden sm:inline">{fullIdentity}</span>
+            </button>
           )}
         </div>
 
-        {/* Center: KAWALDUIT logo with secret triple-tap / long-press theme toggle */}
         <button
           type="button"
           onPointerDown={handleBrandPointerDown}
@@ -135,17 +126,16 @@ export default function Header({
           onContextMenu={(e) => e.preventDefault()}
           aria-label="KAWALDUIT"
           title="KAWALDUIT"
-          className={`kd-heading-accent select-none touch-manipulation whitespace-nowrap bg-transparent px-1 py-1 focus:outline-none ${
+          className={`kd-heading-accent shrink-0 select-none touch-manipulation whitespace-nowrap bg-transparent px-1 py-1 focus:outline-none ${
             isRetro
               ? 'font-pixel text-[11px] tracking-tight sm:text-sm'
-              : 'text-sm font-extrabold tracking-[0.18em] text-slate-50 sm:text-[15px]'
+              : 'text-sm font-extrabold tracking-[0.16em] text-slate-50 sm:text-[15px] sm:tracking-[0.18em]'
           }`}
         >
           KAWALDUIT
         </button>
 
-        {/* Right: Sync + Censor Eye Toggle + Lock */}
-        <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
           <SyncStatusIndicator
             theme={theme}
             isOffline={isOffline}
@@ -155,22 +145,36 @@ export default function Header({
             onSync={onSync}
           />
 
+          {!isRetro && (
+            <button
+              type="button"
+              onClick={onToggleAuraMode}
+              aria-label={isAuraLight ? 'Aktifkan mode gelap Aura' : 'Aktifkan mode terang Aura'}
+              title={isAuraLight ? 'Mode Gelap' : 'Mode Terang'}
+              className="kd-theme-toggle-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 transition hover:bg-white/[0.12]"
+            >
+              <span className="kd-theme-toggle-icon" data-mode={auraMode}>
+                {isAuraLight ? (
+                  <Sun className="h-4 w-4 stroke-[2]" />
+                ) : (
+                  <Moon className="h-4 w-4 stroke-[2]" />
+                )}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={onToggleHideBalance}
-            aria-label={hideBalance ? 'Tampilkan nominal saldo' : 'Sembunyikan nominal saldo'}
-            title={hideBalance ? 'Tampilkan Saldo' : 'Sensor Saldo'}
-            className={`inline-flex h-9 w-9 items-center justify-center transition ${
+            onClick={onOpenSettings}
+            aria-label="Pengaturan"
+            title="Pengaturan"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center transition ${
               isRetro
                 ? 'pixel-btn-sm kd-surface-alt'
                 : 'rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
             }`}
           >
-            {hideBalance ? (
-              <EyeOff className="h-4 w-4 stroke-[2]" />
-            ) : (
-              <Eye className="h-4 w-4 stroke-[2]" />
-            )}
+            <Settings className="h-4 w-4 stroke-[2]" />
           </button>
 
           <button
@@ -182,7 +186,7 @@ export default function Header({
                 : 'Kunci'
             }
             aria-label={showAutoLockWarning ? `Kunci (${idleSecondsLeft}s)` : 'Kunci'}
-            className={`kd-lock-btn inline-flex h-9 items-center justify-center gap-1 px-2.5 text-xs font-semibold transition ${
+            className={`kd-lock-btn inline-flex h-9 shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-semibold transition ${
               isRetro ? 'pixel-btn-sm' : 'rounded-full border'
             } ${showAutoLockWarning ? 'animate-pulse bg-rose-600 text-white' : ''}`}
           >
@@ -194,3 +198,5 @@ export default function Header({
     </header>
   );
 }
+
+export default memo(Header);

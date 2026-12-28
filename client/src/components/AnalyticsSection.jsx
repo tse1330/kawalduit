@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -79,7 +79,7 @@ function renderActiveSlice(props) {
   );
 }
 
-export default function AnalyticsSection({
+function AnalyticsSection({
   summary,
   days,
   onDaysChange,
@@ -435,3 +435,5 @@ export default function AnalyticsSection({
     </section>
   );
 }
+
+export default memo(AnalyticsSection);
