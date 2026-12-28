@@ -286,10 +286,16 @@ export default function AvatarModal({
               </div>
 
               {(displayName || username) && (
-                <p className="mt-3 text-center font-mono text-xs font-bold opacity-85">
-                  {displayName || `@${username}`}
-                  {displayName && username ? ` · @${username}` : ''}
-                </p>
+                <div className="mt-3 text-center font-mono">
+                  <p className="text-xs font-bold leading-tight">
+                    {displayName || username}
+                  </p>
+                  {username && (
+                    <p className="mt-0.5 text-[11px] leading-tight opacity-60">
+                      @{username}
+                    </p>
+                  )}
+                </div>
               )}
 
               <p className="mt-1.5 text-center font-mono text-[11px] opacity-60">
