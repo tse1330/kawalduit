@@ -6,6 +6,7 @@ import WalletStrip from './components/WalletStrip';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import PinLockScreen from './components/PinLockScreen';
+import LaunchSplash from './components/LaunchSplash';
 import {
   clearAuthSession,
   createTransaction,
@@ -133,6 +134,7 @@ function Dashboard({
   recoveryCode,
   onRecoveryCodeLoaded,
   onAccountUpdated,
+  onInitialReady,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
@@ -158,6 +160,7 @@ function Dashboard({
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const initialReadyNotifiedRef = useRef(false);
 
   const [activeSheet, setActiveSheet] = useState(null);
   const [editingBudget, setEditingBudget] = useState(null);
@@ -253,8 +256,12 @@ function Dashboard({
       setErrorMsg(err.message || 'Gagal memuat ringkasan keuangan.');
     } finally {
       setLoadingDashboard(false);
+      if (!initialReadyNotifiedRef.current) {
+        initialReadyNotifiedRef.current = true;
+        onInitialReady?.();
+      }
     }
-  }, [month, days, onAccountUpdated, username]);
+  }, [month, days, onAccountUpdated, onInitialReady, username]);
 
   const loadTransactions = useCallback(async () => {
     setLoadingTransactions(true);
@@ -930,6 +937,10 @@ export default function App() {
   const [displayName, setDisplayName] = useState(null);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [restoringSession, setRestoringSession] = useState(true);
+  const [dashboardReady, setDashboardReady] = useState(false);
+  const [splashMinDone, setSplashMinDone] = useState(false);
+  const [splashForceDone, setSplashForceDone] = useState(false);
+  const [splashMounted, setSplashMounted] = useState(true);
   const [theme, setTheme] = useState(getStoredTheme);
   const [auraMode, setAuraMode] = useState(getStoredAuraMode);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
@@ -1063,43 +1074,64 @@ export default function App() {
     }
   }, []);
 
-  if (!isUnlocked) {
-    if (restoringSession) {
-      return (
-        <div className="kd-lock-screen flex min-h-dvh items-center justify-center font-mono text-sm">
-          Memeriksa sesi...
-        </div>
-      );
-    }
-    return (
-      <PinLockScreen
-        theme={theme}
-        onUnlock={(unlockedUsername) => {
-          const username = unlockedUsername || '';
-          setActiveUser(username);
-          setDisplayName(null);
-          setTheme(getStoredTheme(username));
-          setIsUnlocked(true);
-        }}
-      />
-    );
-  }
+  useEffect(() => {
+    const minTimer = window.setTimeout(() => setSplashMinDone(true), 3800);
+    const maxTimer = window.setTimeout(() => setSplashForceDone(true), 5500);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
+
+  const handleDashboardReady = useCallback(() => {
+    setDashboardReady(true);
+  }, []);
+
+  const handleSplashExited = useCallback(() => {
+    setSplashMounted(false);
+  }, []);
+
+  const appReady = !restoringSession && (!isUnlocked || dashboardReady);
+  const splashExiting = (splashMinDone && appReady) || splashForceDone;
 
   return (
-    <Dashboard
-      onLock={handleLock}
-      theme={theme}
-      onSelectTheme={handleSelectTheme}
-      auraMode={auraMode}
-      onToggleAuraMode={handleToggleAuraMode}
-      idleSecondsLeft={idleSecondsLeft}
-      username={activeUser}
-      displayName={displayName}
-      recoveryCode={recoveryCode}
-      onRecoveryCodeLoaded={(code) => {
-        if (code) setRecoveryCode((prev) => (prev === code ? prev : code));
-      }}
-      onAccountUpdated={handleAccountUpdated}
-    />
+    <>
+      {!isUnlocked ? (
+        restoringSession ? (
+          <div className="min-h-dvh bg-[#0B111A]" aria-hidden="true" />
+        ) : (
+          <PinLockScreen
+            theme={theme}
+            onUnlock={(unlockedUsername) => {
+              const username = unlockedUsername || '';
+              setActiveUser(username);
+              setDisplayName(null);
+              setTheme(getStoredTheme(username));
+              setIsUnlocked(true);
+            }}
+          />
+        )
+      ) : (
+        <Dashboard
+          onLock={handleLock}
+          theme={theme}
+          onSelectTheme={handleSelectTheme}
+          auraMode={auraMode}
+          onToggleAuraMode={handleToggleAuraMode}
+          idleSecondsLeft={idleSecondsLeft}
+          username={activeUser}
+          displayName={displayName}
+          recoveryCode={recoveryCode}
+          onRecoveryCodeLoaded={(code) => {
+            if (code) setRecoveryCode((prev) => (prev === code ? prev : code));
+          }}
+          onAccountUpdated={handleAccountUpdated}
+          onInitialReady={handleDashboardReady}
+        />
+      )}
+      {splashMounted && (
+        <LaunchSplash exiting={splashExiting} onExited={handleSplashExited} />
+      )}
+    </>
   );
 }
