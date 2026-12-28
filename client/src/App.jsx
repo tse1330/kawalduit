@@ -131,6 +131,7 @@ function Dashboard({
   username,
   displayName,
   recoveryCode,
+  onRecoveryCodeLoaded,
   onAccountUpdated,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
@@ -554,6 +555,7 @@ function Dashboard({
   const handleOpenAvatarModal = useCallback(() => setActiveSheet('avatar'), []);
   const handleEditUsername = useCallback(() => setActiveSheet('username'), []);
   const handleOpenPinSecurity = useCallback(() => setActiveSheet('pin-security'), []);
+  const handleClosePinSecurity = useCallback(() => closeSheet('pin-security'), [closeSheet]);
   const handleOpenAdmin = useCallback(() => {
     if (isOwner) setActiveSheet('admin');
   }, [isOwner]);
@@ -897,7 +899,8 @@ function Dashboard({
                   key="sheet-pin-security"
                   isOpen
                   recoveryCode={recoveryCode}
-                  onClose={() => closeSheet('pin-security')}
+                  onRecoveryCodeLoaded={onRecoveryCodeLoaded}
+                  onClose={handleClosePinSecurity}
                 />
               );
             default:
@@ -1089,6 +1092,9 @@ export default function App() {
       username={activeUser}
       displayName={displayName}
       recoveryCode={recoveryCode}
+      onRecoveryCodeLoaded={(code) => {
+        if (code) setRecoveryCode(code);
+      }}
       onAccountUpdated={handleAccountUpdated}
     />
   );

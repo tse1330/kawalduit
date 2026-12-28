@@ -4,7 +4,12 @@ import { changeUserPin, fetchAuthUser } from '../lib/api';
 import { PIN_REGEX, validatePinStrength } from '../../../shared/pinValidation';
 import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
-export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initialRecoveryCode = '' }) {
+export default function PinSecurityModal({
+  isOpen,
+  onClose,
+  recoveryCode: initialRecoveryCode = '',
+  onRecoveryCodeLoaded,
+}) {
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -15,11 +20,27 @@ export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initia
   const [notice, setNotice] = useState('');
   const [savingPin, setSavingPin] = useState(false);
   const copyTimerRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const onLoadedRef = useRef(onRecoveryCodeLoaded);
   const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    onLoadedRef.current = onRecoveryCodeLoaded;
+  }, [onRecoveryCodeLoaded]);
 
   useEffect(() => () => {
     if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (initialRecoveryCode) {
+      setRecoveryCode((prev) => (prev === initialRecoveryCode ? prev : initialRecoveryCode));
+    }
+  }, [initialRecoveryCode]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -30,28 +51,28 @@ export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initia
     setCopied(false);
     setError('');
     setNotice('');
-    setRecoveryCode(initialRecoveryCode || '');
-
-    let active = true;
-    if (!initialRecoveryCode) {
-      fetchAuthUser()
-        .then((user) => {
-          if (active && user?.recovery_code) {
-            setRecoveryCode(user.recovery_code);
-          }
-        })
-        .catch(() => {});
-    }
 
     function onKeyDown(e) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current?.();
     }
     window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || recoveryCode) return undefined;
+    let active = true;
+    fetchAuthUser()
+      .then((user) => {
+        if (!active || !user?.recovery_code) return;
+        setRecoveryCode(user.recovery_code);
+        onLoadedRef.current?.(user.recovery_code);
+      })
+      .catch(() => {});
     return () => {
       active = false;
-      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen, initialRecoveryCode, onClose]);
+  }, [isOpen, recoveryCode]);
 
   if (!isOpen) return null;
 
@@ -105,7 +126,7 @@ export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initia
   return (
     <div
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) onCloseRef.current?.();
       }}
       className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center"
       role="presentation"
@@ -134,7 +155,7 @@ export default function PinSecurityModal({ isOpen, onClose, recoveryCode: initia
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current?.()}
             aria-label="Tutup PIN dan keamanan"
             className="pixel-btn-sm kd-surface-alt p-1.5"
           >
