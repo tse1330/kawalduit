@@ -5,8 +5,14 @@ import clientPkg from '../../package.json';
 const SPINNER_DOTS = [0, 1, 2, 3, 4];
 const APP_VERSION_LABEL = `v${String(clientPkg?.version || '1.0.5').replace(/^v/i, '')}`;
 
-export default function LaunchSplash({ exiting = false, onExited }) {
+export default function LaunchSplash({ exiting = false, onExited, isLight }) {
   const [hidden, setHidden] = useState(false);
+  const resolvedIsLight =
+    typeof isLight === 'boolean'
+      ? isLight
+      : typeof document !== 'undefined' &&
+        document.documentElement.getAttribute('data-theme') === 'aura' &&
+        document.documentElement.getAttribute('data-aura-mode') === 'light';
 
   useEffect(() => {
     if (!exiting) return undefined;
@@ -24,7 +30,7 @@ export default function LaunchSplash({ exiting = false, onExited }) {
       role="status"
       aria-live="polite"
       aria-label="Memuat KawalDuit"
-      className={`kd-launch-splash${exiting ? ' kd-launch-splash--exit' : ''}`}
+      className={`kd-launch-splash${resolvedIsLight ? ' kd-launch-splash--light' : ''}${exiting ? ' kd-launch-splash--exit' : ''}`}
     >
       <div className="kd-launch-splash-hero">
         <div className="kd-launch-logo-wrap">

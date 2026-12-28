@@ -633,6 +633,36 @@ input[type='password']::-ms-clear {
   font-variant-numeric: tabular-nums;
 }
 
+.kd-launch-splash--light {
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F3F9F7 58%, #E6F2EE 100%);
+}
+
+.kd-launch-splash--light .kd-launch-logo {
+  animation: none;
+  filter: drop-shadow(0 8px 20px rgba(16, 185, 129, 0.22));
+}
+
+.kd-launch-splash--light .kd-launch-title {
+  color: #0F172A;
+}
+
+.kd-launch-splash--light .kd-launch-tagline {
+  color: #059669;
+}
+
+.kd-launch-splash--light .kd-win-spinner-dot::before {
+  background-color: #10B981;
+  filter: none;
+}
+
+.kd-launch-splash--light .kd-launch-security {
+  color: #475569;
+}
+
+.kd-launch-splash--light .kd-launch-version {
+  color: #64748B;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kd-backdrop-in,
   .kd-sheet-in,

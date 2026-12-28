@@ -1146,12 +1146,17 @@ export default function App() {
 
   const appReady = !restoringSession && (!isUnlocked || dashboardReady);
   const splashExiting = (splashMinDone && appReady) || splashForceDone;
+  const isLightMode = theme === 'aura' && auraMode === 'light';
 
   return (
     <>
       {!isUnlocked ? (
         restoringSession ? (
-          <div className="min-h-dvh bg-[#0B111A]" aria-hidden="true" />
+          <div
+            className="min-h-dvh"
+            style={{ backgroundColor: isLightMode ? '#F3F9F7' : '#0B111A' }}
+            aria-hidden="true"
+          />
         ) : (
           <PinLockScreen
             theme={theme}
@@ -1183,7 +1188,11 @@ export default function App() {
         />
       )}
       {splashMounted && (
-        <LaunchSplash exiting={splashExiting} onExited={handleSplashExited} />
+        <LaunchSplash
+          exiting={splashExiting}
+          onExited={handleSplashExited}
+          isLight={isLightMode}
+        />
       )}
     </>
   );
