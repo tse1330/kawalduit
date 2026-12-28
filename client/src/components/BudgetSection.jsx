@@ -29,7 +29,7 @@ export default function BudgetSection({
   budgets,
   expenseByCategory = [],
   loading,
-  theme = 'black-gothic',
+  theme = 'aura',
   onAddBudget,
   onEditBudget,
   onDeleteBudget,
