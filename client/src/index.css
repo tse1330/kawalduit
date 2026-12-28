@@ -184,6 +184,53 @@
   animation: kd-tab-panel-in 165ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Transaction type segmented switch (KELUAR | MASUK | TRANSFER) */
+.kd-tx-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 4px;
+  touch-action: manipulation;
+}
+
+.kd-tx-tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 10px;
+  pointer-events: none;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 160ms ease;
+  will-change: transform;
+}
+
+.kd-tx-tab-indicator[data-type='EXPENSE'] {
+  background: linear-gradient(90deg, #fb7185, #f87171);
+}
+
+.kd-tx-tab-indicator[data-type='INCOME'] {
+  background: linear-gradient(90deg, #6ee7b7, #a3e635);
+}
+
+.kd-tx-tab-indicator[data-type='TRANSFER'] {
+  background: linear-gradient(90deg, #67e8f9, #38bdf8);
+}
+
+.kd-tx-tab-btn {
+  position: relative;
+  z-index: 1;
+  transition: color 150ms ease, opacity 150ms ease;
+}
+
+.kd-tx-tab-panel {
+  animation: kd-tab-panel-in 155ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 /* Segmented sliding indicator */
 .aura-segmented {
   position: relative;
@@ -389,11 +436,13 @@ input[type='password']::-ms-clear {
   .kd-modal-in,
   .kd-popover-in,
   .kd-tab-panel,
+  .kd-tx-tab-panel,
   .kd-budget-alert {
     animation: none !important;
   }
 
   .aura-segmented-indicator,
+  .kd-tx-tab-indicator,
   .kd-theme-toggle-icon {
     transition: none !important;
   }

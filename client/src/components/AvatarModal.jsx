@@ -1,7 +1,8 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Pencil, RotateCcw, Save, Upload, Wallet, X } from 'lucide-react';
+import { ChevronRight, Moon, Pencil, RotateCcw, Save, Settings, Sun, Upload, Wallet, X } from 'lucide-react';
 import { updateAvatar } from '../lib/api';
 import { normalizeAvatarValue } from '../lib/offlineDb.ts';
+import { isRetroTheme } from '../lib/themes';
 import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
 const AvatarCropper = lazy(() => import('./AvatarCropper'));
@@ -13,7 +14,14 @@ export default function AvatarModal({
   displayName,
   currentAvatarUrl,
   onSaved,
+  theme = 'aura',
+  auraMode = 'dark',
+  onToggleAuraMode,
+  onOpenSettings,
+  onPrefetchSettings,
 }) {
+  const isRetro = isRetroTheme(theme);
+  const isAuraLight = !isRetro && auraMode === 'light';
   const [draftAvatar, setDraftAvatarState] = useState(() =>
     normalizeAvatarValue(currentAvatarUrl)
   );
@@ -23,7 +31,7 @@ export default function AvatarModal({
   const [menuOpen, setMenuOpen] = useState(false);
   const fileInputRef = useRef(null);
   const menuRef = useRef(null);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen && !cropSource);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen && !cropSource);
 
   function setDraftAvatar(value) {
     setDraftAvatarState(normalizeAvatarValue(value));
@@ -132,10 +140,11 @@ export default function AvatarModal({
       role="presentation"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Profil dan Avatar"
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in relative max-h-[90vh] w-full max-w-sm overflow-y-auto p-5 sm:p-6"
       >
         {!cropSource && (
@@ -266,7 +275,44 @@ export default function AvatarModal({
               </p>
             </div>
 
-            <div className="mt-7 flex items-center justify-end gap-2 font-mono">
+            <div className="mt-5 flex items-center gap-2 font-mono">
+              {!isRetro && (
+                <button
+                  type="button"
+                  onClick={onToggleAuraMode}
+                  aria-label={isAuraLight ? 'Aktifkan mode gelap Aura' : 'Aktifkan mode terang Aura'}
+                  title={isAuraLight ? 'Mode Gelap' : 'Mode Terang'}
+                  className="kd-theme-toggle-btn pixel-card-sm kd-surface-alt inline-flex h-11 w-11 shrink-0 items-center justify-center transition hover:opacity-90"
+                >
+                  <span className="kd-theme-toggle-icon" data-mode={auraMode}>
+                    {isAuraLight ? (
+                      <Sun className="h-4 w-4 stroke-[2]" />
+                    ) : (
+                      <Moon className="h-4 w-4 stroke-[2]" />
+                    )}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onPointerDown={onPrefetchSettings}
+                onTouchStart={onPrefetchSettings}
+                onClick={() => {
+                  onClose();
+                  onOpenSettings?.();
+                }}
+                className="pixel-card-sm kd-surface-alt flex h-11 min-w-0 flex-1 items-center justify-between gap-2 px-3.5 text-left transition hover:opacity-90"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <Settings className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+                  <span className="truncate text-xs font-bold">Pengaturan</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2 font-mono">
               <button
                 type="button"
                 onClick={onClose}

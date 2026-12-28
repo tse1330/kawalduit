@@ -38,7 +38,7 @@ export default function UsernameModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   if (!isOpen) return null;
 
@@ -93,7 +93,8 @@ export default function UsernameModal({
       }}
     >
       <section
-        style={sheetStyle}
+        ref={sheetRef}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in kd-username-modal relative w-full max-w-sm p-5 sm:p-6"
         role="dialog"
         aria-modal="true"

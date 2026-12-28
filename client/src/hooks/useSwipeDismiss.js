@@ -1,75 +1,221 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
-const DISMISS_THRESHOLD_PX = 88;
-const MAX_DRAG_PX = 260;
+const DISMISS_DISTANCE_PX = 96;
+const DISMISS_VELOCITY_PX_MS = 0.55;
+const DIRECTION_LOCK_PX = 6;
+const MAX_DRAG_PX = 420;
+const DISMISS_DURATION_MS = 180;
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+function isHorizontalScrollArea(target) {
+  return Boolean(target?.closest?.('.kd-preset-scroll, .kd-wallet-scroll, input[type="range"]'));
+}
 
 export default function useSwipeDismiss(onClose, enabled = true) {
-  const startYRef = useRef(null);
-  const currentYRef = useRef(0);
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
+  const sheetRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const dismissTimerRef = useRef(null);
+  const gestureRef = useRef({
+    active: false,
+    dragging: false,
+    fromHandle: false,
+    startX: 0,
+    startY: 0,
+    lastY: 0,
+    lastTime: 0,
+    velocityY: 0,
+    offsetY: 0,
+  });
 
-  const reset = useCallback(() => {
-    startYRef.current = null;
-    currentYRef.current = 0;
-    setDragY(0);
-    setDragging(false);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const applyTransform = useCallback((offsetY, transition = 'none') => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transition = transition;
+    if (offsetY <= 0 && transition === 'none') {
+      el.style.transform = '';
+      el.style.opacity = '';
+      return;
+    }
+    el.style.transform = `translate3d(0, ${offsetY}px, 0)`;
+    el.style.opacity = String(Math.max(0.4, 1 - offsetY / 380));
+  }, []);
+
+  const clearInlineStyle = useCallback(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transition = '';
+    el.style.transform = '';
+    el.style.opacity = '';
+  }, []);
+
+  const resetGesture = useCallback(() => {
+    const g = gestureRef.current;
+    g.active = false;
+    g.dragging = false;
+    g.fromHandle = false;
+    g.offsetY = 0;
+    g.velocityY = 0;
   }, []);
 
   useEffect(() => {
-    if (!enabled) reset();
-  }, [enabled, reset]);
-
-  const onTouchStart = useCallback(
-    (e) => {
-      if (!enabled || e.touches.length !== 1) return;
-      startYRef.current = e.touches[0].clientY;
-      currentYRef.current = 0;
-      setDragging(true);
-    },
-    [enabled]
-  );
-
-  const onTouchMove = useCallback(
-    (e) => {
-      if (!enabled || startYRef.current === null || e.touches.length !== 1) return;
-      const delta = e.touches[0].clientY - startYRef.current;
-      if (delta <= 0) {
-        currentYRef.current = 0;
-        setDragY(0);
-        return;
+    if (!enabled) {
+      if (dismissTimerRef.current) {
+        window.clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
       }
-      const clamped = Math.min(MAX_DRAG_PX, delta);
-      currentYRef.current = clamped;
-      setDragY(clamped);
+      resetGesture();
+      clearInlineStyle();
+    }
+    return () => {
+      if (dismissTimerRef.current) {
+        window.clearTimeout(dismissTimerRef.current);
+        dismissTimerRef.current = null;
+      }
+    };
+  }, [enabled, resetGesture, clearInlineStyle]);
+
+  const startTouch = useCallback(
+    (e, fromHandle) => {
+      if (!enabled || e.touches.length !== 1 || dismissTimerRef.current) return;
+      if (!fromHandle) {
+        if (isHorizontalScrollArea(e.target)) return;
+        const el = sheetRef.current;
+        if (el && el.scrollTop > 0) return;
+      }
+      const touch = e.touches[0];
+      const now = performance.now();
+      gestureRef.current = {
+        active: true,
+        dragging: fromHandle,
+        fromHandle,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        lastY: touch.clientY,
+        lastTime: now,
+        velocityY: 0,
+        offsetY: 0,
+      };
     },
     [enabled]
   );
 
-  const onTouchEnd = useCallback(() => {
-    if (!enabled || startYRef.current === null) return;
-    const distance = currentYRef.current;
-    reset();
-    if (distance >= DISMISS_THRESHOLD_PX) {
-      onClose?.();
-    }
-  }, [enabled, onClose, reset]);
+  useEffect(() => {
+    if (!enabled) return undefined;
 
-  const sheetStyle =
-    dragY > 0
-      ? {
-          transform: `translate3d(0, ${dragY}px, 0)`,
-          opacity: Math.max(0.55, 1 - dragY / 320),
-          transition: dragging ? 'none' : 'transform 180ms ease-out, opacity 180ms ease-out',
+    const el = sheetRef.current;
+    if (!el) return undefined;
+
+    function onTouchMove(e) {
+      const g = gestureRef.current;
+      if (!g.active || e.touches.length !== 1) return;
+
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - g.startX;
+      const deltaY = touch.clientY - g.startY;
+
+      if (!g.dragging) {
+        if (Math.abs(deltaX) > DIRECTION_LOCK_PX && Math.abs(deltaX) > Math.abs(deltaY)) {
+          g.active = false;
+          return;
         }
-      : undefined;
+        if (deltaY > DIRECTION_LOCK_PX && (g.fromHandle || el.scrollTop <= 0)) {
+          g.dragging = true;
+          g.startY = touch.clientY;
+          g.lastY = touch.clientY;
+          g.lastTime = performance.now();
+          el.style.animation = 'none';
+        } else if (deltaY < -DIRECTION_LOCK_PX) {
+          g.active = false;
+          return;
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+
+      const now = performance.now();
+      const dt = Math.max(1, now - g.lastTime);
+      const instantVelocity = (touch.clientY - g.lastY) / dt;
+      g.velocityY = g.velocityY * 0.45 + instantVelocity * 0.55;
+      g.lastY = touch.clientY;
+      g.lastTime = now;
+
+      const nextOffset = Math.max(0, Math.min(MAX_DRAG_PX, touch.clientY - g.startY));
+      g.offsetY = nextOffset;
+      applyTransform(nextOffset, 'none');
+    }
+
+    function finishTouch() {
+      const g = gestureRef.current;
+      if (!g.active) return;
+
+      const shouldDismiss =
+        g.dragging &&
+        (g.offsetY >= DISMISS_DISTANCE_PX ||
+          (g.offsetY > 28 && g.velocityY >= DISMISS_VELOCITY_PX_MS));
+      const hadOffset = g.dragging && g.offsetY > 0;
+      resetGesture();
+
+      if (!hadOffset) return;
+
+      if (shouldDismiss) {
+        if (prefersReducedMotion()) {
+          clearInlineStyle();
+          onCloseRef.current?.();
+          return;
+        }
+        const exitHeight = Math.max(el.offsetHeight || 420, window.innerHeight * 0.55);
+        el.style.animation = 'none';
+        el.style.transition = `transform ${DISMISS_DURATION_MS}ms cubic-bezier(0.32, 0, 0.67, 0), opacity ${DISMISS_DURATION_MS}ms ease-out`;
+        el.style.transform = `translate3d(0, ${exitHeight}px, 0)`;
+        el.style.opacity = '0';
+        dismissTimerRef.current = window.setTimeout(() => {
+          dismissTimerRef.current = null;
+          clearInlineStyle();
+          onCloseRef.current?.();
+        }, DISMISS_DURATION_MS);
+      } else {
+        el.style.animation = 'none';
+        el.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease-out';
+        el.style.transform = 'translate3d(0, 0, 0)';
+        el.style.opacity = '1';
+        dismissTimerRef.current = window.setTimeout(() => {
+          dismissTimerRef.current = null;
+          clearInlineStyle();
+        }, 200);
+      }
+    }
+
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', finishTouch, { passive: true });
+    el.addEventListener('touchcancel', finishTouch, { passive: true });
+
+    return () => {
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', finishTouch);
+      el.removeEventListener('touchcancel', finishTouch);
+    };
+  }, [enabled, applyTransform, clearInlineStyle, resetGesture]);
 
   const handleProps = {
-    onTouchStart,
-    onTouchMove,
-    onTouchEnd,
-    onTouchCancel: reset,
+    onTouchStart: useCallback((e) => startTouch(e, true), [startTouch]),
   };
 
-  return { sheetStyle, handleProps };
+  const sheetProps = {
+    onTouchStart: useCallback((e) => startTouch(e, false), [startTouch]),
+  };
+
+  return { sheetRef, handleProps, sheetProps };
 }

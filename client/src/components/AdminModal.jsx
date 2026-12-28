@@ -11,7 +11,7 @@ export default function AdminModal({ isOpen, onClose }) {
   const [resetResult, setResetResult] = useState(null);
   const [copiedField, setCopiedField] = useState('');
   const copyTimerRef = useRef(null);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   useEffect(() => () => {
     if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
@@ -85,10 +85,11 @@ export default function AdminModal({ isOpen, onClose }) {
       role="presentation"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Panel Admin Owner"
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
       >
         <div

@@ -10,7 +10,7 @@ export default function WalletModal({ isOpen, onClose, onSubmit }) {
   const [balanceText, setBalanceText] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,10 +62,11 @@ export default function WalletModal({ isOpen, onClose, onSubmit }) {
       className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Tambah Dompet Baru"
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:p-6"
       >
         <div

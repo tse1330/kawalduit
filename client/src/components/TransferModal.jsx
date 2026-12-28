@@ -18,7 +18,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,10 +105,11 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
       className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Transfer Antar Dompet"
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
       >
         <div
@@ -118,7 +119,7 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
           <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-25" />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="kd-sheet-handle flex items-center justify-between gap-2" {...handleProps}>
           <div className="flex items-center gap-2.5">
             <div className="pixel-badge kd-transfer-btn flex h-8 w-8 items-center justify-center">
               <ArrowLeftRight className="h-4 w-4 stroke-[2.5]" />
@@ -151,7 +152,6 @@ export default function TransferModal({ isOpen, wallets, hideBalance, onClose, o
                   <input
                     type="text"
                     inputMode="numeric"
-                    autoFocus
                     value={amountText}
                     onChange={(e) => setAmountText(formatThousandInput(e.target.value))}
                     placeholder="0"

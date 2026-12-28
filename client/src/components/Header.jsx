@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useRef } from 'react';
-import { Lock, Moon, Settings, Sun, Wallet } from 'lucide-react';
+import { Lock, Wallet } from 'lucide-react';
 import { GothicCrestSvg } from './PixelArt';
 import SyncStatusIndicator from './SyncStatusIndicator';
 import { isRetroTheme } from '../lib/themes';
@@ -11,14 +11,12 @@ function Header({
   onLock,
   onToggleTheme,
   theme,
-  auraMode = 'dark',
-  onToggleAuraMode,
   idleSecondsLeft,
   username,
   displayName,
   avatarUrl,
-  onOpenSettings,
   onOpenAvatarModal,
+  onPrefetchAvatarModal,
   onEditUsername,
   isOffline,
   isSyncing,
@@ -27,7 +25,6 @@ function Header({
   onSync,
 }) {
   const isRetro = isRetroTheme(theme);
-  const isAuraLight = !isRetro && auraMode === 'light';
   const showAutoLockWarning = typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 10;
 
   const fullIdentity = (displayName || '').trim() || username || '';
@@ -80,8 +77,10 @@ function Header({
           <button
             type="button"
             onClick={onOpenAvatarModal}
-            title="Profil & Avatar"
-            aria-label="Buka profil dan avatar"
+            onPointerDown={onPrefetchAvatarModal}
+            onTouchStart={onPrefetchAvatarModal}
+            title="Profil, Avatar & Pengaturan"
+            aria-label="Buka profil, avatar, dan pengaturan"
             className={`flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden p-0 transition hover:opacity-85 ${
               isRetro
                 ? 'pixel-badge kd-gothic-icon-frame kd-surface h-10 w-10'
@@ -135,7 +134,7 @@ function Header({
           KAWALDUIT
         </button>
 
-        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
           <SyncStatusIndicator
             theme={theme}
             isOffline={isOffline}
@@ -144,38 +143,6 @@ function Header({
             syncingCount={syncingCount}
             onSync={onSync}
           />
-
-          {!isRetro && (
-            <button
-              type="button"
-              onClick={onToggleAuraMode}
-              aria-label={isAuraLight ? 'Aktifkan mode gelap Aura' : 'Aktifkan mode terang Aura'}
-              title={isAuraLight ? 'Mode Gelap' : 'Mode Terang'}
-              className="kd-theme-toggle-btn inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-slate-200 transition hover:bg-white/[0.12]"
-            >
-              <span className="kd-theme-toggle-icon" data-mode={auraMode}>
-                {isAuraLight ? (
-                  <Sun className="h-4 w-4 stroke-[2]" />
-                ) : (
-                  <Moon className="h-4 w-4 stroke-[2]" />
-                )}
-              </span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Pengaturan"
-            title="Pengaturan"
-            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center transition ${
-              isRetro
-                ? 'pixel-btn-sm kd-surface-alt'
-                : 'rounded-full border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/[0.12]'
-            }`}
-          >
-            <Settings className="h-4 w-4 stroke-[2]" />
-          </button>
 
           <button
             type="button"

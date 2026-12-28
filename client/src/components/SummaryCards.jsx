@@ -59,6 +59,9 @@ function SummaryCards({
   onQuickAddTx,
   onQuickTransfer,
   onOpenBudgetModal,
+  onPrefetchTx,
+  onPrefetchTransfer,
+  onPrefetchBudget,
 }) {
   const totalBalance = Math.round(Number(summary?.totalBalance) || 0);
   const income = Math.round(Number(summary?.income) || 0);
@@ -158,10 +161,11 @@ function SummaryCards({
             {hideBalance ? ' • Sensor aktif' : ''}
           </p>
 
-          {/* Dual Pill Action Buttons */}
           <div className="mt-5 flex w-full max-w-xs items-center justify-center gap-3 sm:max-w-sm">
             <button
               type="button"
+              onPointerDown={onPrefetchTx}
+              onTouchStart={onPrefetchTx}
               onClick={onQuickAddTx}
               className="pixel-btn kd-accent-btn inline-flex flex-1 items-center justify-center gap-1.5 px-5 py-3 text-sm font-bold"
             >
@@ -171,6 +175,8 @@ function SummaryCards({
 
             <button
               type="button"
+              onPointerDown={onPrefetchTransfer}
+              onTouchStart={onPrefetchTransfer}
               onClick={onQuickTransfer}
               className="pixel-btn kd-transfer-btn inline-flex flex-1 items-center justify-center gap-1.5 px-5 py-3 text-sm font-semibold"
             >
@@ -179,9 +185,10 @@ function SummaryCards({
             </button>
           </div>
 
-          {/* Subtle Budget Pill Trigger */}
           <button
             type="button"
+            onPointerDown={onPrefetchBudget}
+            onTouchStart={onPrefetchBudget}
             onClick={onOpenBudgetModal}
             className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-white/[0.08]"
           >
@@ -375,6 +382,8 @@ function SummaryCards({
               </div>
               <button
                 type="button"
+                onPointerDown={onPrefetchBudget}
+                onTouchStart={onPrefetchBudget}
                 onClick={onOpenBudgetModal}
                 className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[11px] font-bold"
               >
@@ -422,6 +431,8 @@ function SummaryCards({
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
+              onPointerDown={onPrefetchTx}
+              onTouchStart={onPrefetchTx}
               onClick={onQuickAddTx}
               className="pixel-btn kd-accent-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 font-pixel text-[9px] uppercase"
             >
@@ -430,6 +441,8 @@ function SummaryCards({
             </button>
             <button
               type="button"
+              onPointerDown={onPrefetchTransfer}
+              onTouchStart={onPrefetchTransfer}
               onClick={onQuickTransfer}
               className="pixel-btn kd-transfer-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 font-pixel text-[9px] uppercase"
             >

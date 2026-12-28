@@ -126,7 +126,11 @@ export default function TransactionModal({
 
   const manualCategoryRef = useRef(false);
   const autoCategoryTimerRef = useRef(null);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
+  const activeTabIndex = Math.max(
+    0,
+    TRANSACTION_TABS.findIndex((tab) => tab.value === type)
+  );
 
   const quickPresets = useMemo(
     () => buildQuickPresets(transactions, wallets),
@@ -277,10 +281,11 @@ export default function TransactionModal({
       className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="Catat Transaksi"
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
       >
         <div
@@ -290,7 +295,7 @@ export default function TransactionModal({
           <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-20" />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="kd-sheet-handle flex items-center justify-between gap-2" {...handleProps}>
           <h3 className="kd-heading-accent font-pixel text-xs font-bold uppercase sm:text-sm">
             Catat Transaksi
           </h3>
@@ -330,19 +335,23 @@ export default function TransactionModal({
         )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4 font-mono">
-          {/* Type Switcher */}
-          <div className="pixel-input kd-surface-alt grid grid-cols-3 gap-1.5 p-1">
+          <div className="pixel-input kd-surface-alt kd-tx-segmented">
+            <span
+              aria-hidden="true"
+              data-type={type}
+              className="kd-tx-tab-indicator"
+              style={{ transform: `translate3d(${activeTabIndex * 100}%, 0, 0)` }}
+            />
             {TRANSACTION_TABS.map((tab) => {
               const active = type === tab.value;
               return (
                 <button
                   key={tab.value}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => handleTabChange(tab.value)}
-                  className={`rounded-xl border py-2 font-pixel text-[10px] font-bold uppercase transition ${
-                    active
-                      ? `border-black/30 ${tab.activeBg}`
-                      : 'border-transparent opacity-70 hover:opacity-100'
+                  className={`kd-tx-tab-btn rounded-lg py-2 font-pixel text-[10px] font-bold uppercase ${
+                    active ? 'text-[#111827]' : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   {tab.label}
@@ -351,21 +360,15 @@ export default function TransactionModal({
             })}
           </div>
 
-          {/* Note / Title first so Smart Auto-Kategori works immediately as user types */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase opacity-80">
-              Judul / Catatan
-            </label>
-            <input
-              type="text"
-              autoFocus
-              value={note}
-              onChange={(e) => handleNoteChange(e.target.value)}
-              placeholder="Misal: Kopi pagi, Gojek, Pulsa..."
-              maxLength={120}
-              className="pixel-input kd-surface-alt w-full px-3.5 py-2.5 text-sm placeholder:opacity-50 focus:outline-none"
-            />
-          </div>
+          <input
+            type="text"
+            aria-label="Judul atau catatan transaksi"
+            value={note}
+            onChange={(e) => handleNoteChange(e.target.value)}
+            placeholder="Judul / catatan: Kopi pagi, Gojek, Pulsa..."
+            maxLength={120}
+            className="pixel-input kd-surface-alt w-full px-3.5 py-2.5 text-sm placeholder:opacity-50 focus:outline-none"
+          />
 
           {/* Nominal */}
           <div>
@@ -385,66 +388,51 @@ export default function TransactionModal({
             </div>
           </div>
 
-          {/* Category (for INCOME / EXPENSE) */}
-          {type !== 'TRANSFER' && (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label className="block text-xs font-semibold uppercase opacity-80">
-                  Kategori
-                </label>
-                {!manualCategoryRef.current && note.trim() && (
-                  <span className="text-[10px] font-medium text-emerald-400">Auto-kategori aktif</span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {DEFAULT_CATEGORIES.map((cat) => {
-                  const selected = category === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                        selected
-                          ? 'kd-accent-btn border-[color:var(--kd-border)]'
-                          : 'kd-surface-alt border-current/20 opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Wallets */}
-          <div className={`grid gap-3 ${type === 'TRANSFER' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase opacity-80">
-                {type === 'TRANSFER' ? 'Dari Dompet' : 'Dompet'}
-              </label>
-              <select
-                value={walletId}
-                onChange={(e) => setWalletId(e.target.value)}
-                className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-semibold focus:outline-none"
-              >
-                {wallets.map((w) => (
-                  <option key={w.id} value={String(w.id)}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {type === 'TRANSFER' && (
+          <div key={type === 'TRANSFER' ? 'tx-transfer-fields' : 'tx-standard-fields'} className="kd-tx-tab-panel space-y-4">
+            {type !== 'TRANSFER' ? (
               <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="block text-xs font-semibold uppercase opacity-80">
+                    Kategori
+                  </label>
+                  {!manualCategoryRef.current && note.trim() && (
+                    <span className="text-[10px] font-medium text-emerald-400">Auto-kategori aktif</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {DEFAULT_CATEGORIES.map((cat) => {
+                    const selected = category === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => handleSelectCategory(cat)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          selected
+                            ? 'kd-accent-btn border-[color:var(--kd-border)]'
+                            : 'kd-surface-alt border-current/20 opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="kd-surface-alt rounded-xl border border-current/15 px-3.5 py-2.5 text-xs opacity-80">
+                Pindahkan saldo antar dompet tanpa mempengaruhi total pemasukan atau pengeluaran.
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={type === 'TRANSFER' ? '' : 'sm:col-span-2'}>
                 <label className="mb-1.5 block text-xs font-semibold uppercase opacity-80">
-                  Ke Dompet
+                  {type === 'TRANSFER' ? 'Dari Dompet' : 'Dompet'}
                 </label>
                 <select
-                  value={toWalletId}
-                  onChange={(e) => setToWalletId(e.target.value)}
+                  value={walletId}
+                  onChange={(e) => setWalletId(e.target.value)}
                   className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-semibold focus:outline-none"
                 >
                   {wallets.map((w) => (
@@ -454,7 +442,26 @@ export default function TransactionModal({
                   ))}
                 </select>
               </div>
-            )}
+
+              {type === 'TRANSFER' && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase opacity-80">
+                    Ke Dompet
+                  </label>
+                  <select
+                    value={toWalletId}
+                    onChange={(e) => setToWalletId(e.target.value)}
+                    className="pixel-input kd-surface-alt w-full px-3 py-2.5 text-sm font-semibold focus:outline-none"
+                  >
+                    {wallets.map((w) => (
+                      <option key={w.id} value={String(w.id)}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Date */}

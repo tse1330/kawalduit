@@ -19,7 +19,7 @@ export default function BudgetModal({
   const [submitting, setSubmitting] = useState(false);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState(null);
   const [deletingBudgetId, setDeletingBudgetId] = useState(null);
-  const { sheetStyle, handleProps } = useSwipeDismiss(onClose, isOpen);
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   const categoryOptions =
     editingBudget && !EXPENSE_CATEGORIES.includes(editingBudget.category)
@@ -103,10 +103,11 @@ export default function BudgetModal({
       className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label={editingBudget ? 'Edit Budget Kategori' : 'Atur Budget Kategori'}
-        style={sheetStyle}
+        {...sheetProps}
         className="pixel-sheet kd-sheet-in max-h-[92vh] w-full max-w-md overflow-y-auto p-5 sm:p-6"
       >
         <div
@@ -116,7 +117,7 @@ export default function BudgetModal({
           <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-25" />
         </div>
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="kd-sheet-handle flex items-center justify-between gap-2" {...handleProps}>
           <h3 className="kd-heading-accent font-pixel text-xs uppercase">
             {editingBudget ? 'Edit Budget' : 'Atur Budget'}
           </h3>
@@ -166,7 +167,6 @@ export default function BudgetModal({
                 id="budget-limit"
                 type="text"
                 inputMode="numeric"
-                autoFocus
                 value={limitText}
                 onChange={(e) => setLimitText(formatThousandInput(e.target.value))}
                 placeholder="1.500.000"

@@ -46,17 +46,31 @@ import {
   saveTheme,
 } from './lib/themes';
 
+const loadTransactionModal = () => import('./components/TransactionModal');
+const loadTransferModal = () => import('./components/TransferModal');
+const loadWalletModal = () => import('./components/WalletModal');
+const loadBudgetModal = () => import('./components/BudgetModal');
+const loadAvatarModal = () => import('./components/AvatarModal');
+const loadSettingsModal = () => import('./components/SettingsModal');
+
 const AnalyticsSection = lazy(() => import('./components/AnalyticsSection'));
 const WorkTracker = lazy(() => import('./components/WorkTracker'));
-const TransactionModal = lazy(() => import('./components/TransactionModal'));
-const TransferModal = lazy(() => import('./components/TransferModal'));
-const WalletModal = lazy(() => import('./components/WalletModal'));
-const BudgetModal = lazy(() => import('./components/BudgetModal'));
+const TransactionModal = lazy(loadTransactionModal);
+const TransferModal = lazy(loadTransferModal);
+const WalletModal = lazy(loadWalletModal);
+const BudgetModal = lazy(loadBudgetModal);
 const BudgetAlertToast = lazy(() => import('./components/BudgetAlertToast'));
 const AdminModal = lazy(() => import('./components/AdminModal'));
-const AvatarModal = lazy(() => import('./components/AvatarModal'));
+const AvatarModal = lazy(loadAvatarModal);
 const UsernameModal = lazy(() => import('./components/UsernameModal'));
-const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const SettingsModal = lazy(loadSettingsModal);
+
+const prefetchTxModal = () => void loadTransactionModal();
+const prefetchTransferModal = () => void loadTransferModal();
+const prefetchWalletModal = () => void loadWalletModal();
+const prefetchBudgetModal = () => void loadBudgetModal();
+const prefetchAvatarModal = () => void loadAvatarModal();
+const prefetchSettingsModal = () => void loadSettingsModal();
 
 const NAV_TABS = [
   { id: 'money', label: 'Duit', Icon: Wallet },
@@ -455,8 +469,36 @@ function Dashboard({
     [handleFilterChange]
   );
 
+  useEffect(() => {
+    const warmUp = () => {
+      prefetchTxModal();
+      prefetchTransferModal();
+      prefetchBudgetModal();
+      prefetchWalletModal();
+      prefetchAvatarModal();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warmUp, { timeout: 1500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmUp, 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const showToast = useCallback((message) => {
+    setThemeToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
+  }, []);
+
   const handleQuickAddTx = useCallback(() => setTxModalOpen(true), []);
-  const handleQuickTransfer = useCallback(() => setTransferModalOpen(true), []);
+  const handleQuickTransfer = useCallback(() => {
+    if (wallets.length < 2) {
+      showToast('Tambahkan minimal 2 dompet untuk transfer');
+      return;
+    }
+    setTransferModalOpen(true);
+  }, [wallets.length, showToast]);
   const handleOpenBudgetModal = useCallback(() => {
     setEditingBudget(null);
     setBudgetModalOpen(true);
@@ -526,14 +568,12 @@ function Dashboard({
         onLock={onLock}
         onToggleTheme={handleSecretToggleTheme}
         theme={theme}
-        auraMode={auraMode}
-        onToggleAuraMode={onToggleAuraMode}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
         displayName={displayName}
         avatarUrl={avatarUrl}
-        onOpenSettings={handleOpenSettings}
         onOpenAvatarModal={handleOpenAvatarModal}
+        onPrefetchAvatarModal={prefetchAvatarModal}
         onEditUsername={handleEditUsername}
         isOffline={isOffline}
         isSyncing={isSyncing}
@@ -592,6 +632,9 @@ function Dashboard({
                     onQuickAddTx={handleQuickAddTx}
                     onQuickTransfer={handleQuickTransfer}
                     onOpenBudgetModal={handleOpenBudgetModal}
+                    onPrefetchTx={prefetchTxModal}
+                    onPrefetchTransfer={prefetchTransferModal}
+                    onPrefetchBudget={prefetchBudgetModal}
                   />
 
                   <WalletStrip
@@ -601,6 +644,7 @@ function Dashboard({
                     theme={theme}
                     onSelectWallet={handleSelectWallet}
                     onAddWallet={handleAddWallet}
+                    onPrefetchAddWallet={prefetchWalletModal}
                     onDeleteWallet={handleDeleteWallet}
                   />
 
@@ -720,6 +764,11 @@ function Dashboard({
             displayName={displayName}
             currentAvatarUrl={avatarUrl}
             onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+            theme={theme}
+            auraMode={auraMode}
+            onToggleAuraMode={handleToggleAuraMode}
+            onOpenSettings={handleOpenSettings}
+            onPrefetchSettings={prefetchSettingsModal}
           />
         )}
 

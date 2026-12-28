@@ -35,6 +35,7 @@ function WalletStrip({
   theme = 'aura',
   onSelectWallet,
   onAddWallet,
+  onPrefetchAddWallet,
   onDeleteWallet,
 }) {
   const [walletToDelete, setWalletToDelete] = useState(null);
@@ -87,6 +88,8 @@ function WalletStrip({
         {isRetro && (
           <button
             type="button"
+            onPointerDown={onPrefetchAddWallet}
+            onTouchStart={onPrefetchAddWallet}
             onClick={onAddWallet}
             className="pixel-btn-sm kd-accent-btn inline-flex items-center gap-1 px-3 py-1.5 font-mono text-xs font-bold"
           >
@@ -213,6 +216,8 @@ function WalletStrip({
         {!isRetro && (
           <button
             type="button"
+            onPointerDown={onPrefetchAddWallet}
+            onTouchStart={onPrefetchAddWallet}
             onClick={onAddWallet}
             className="aura-wallet-add flex min-h-[124px] min-w-[160px] flex-col items-center justify-center gap-2 rounded-[20px] p-4 sm:min-w-0"
           >
