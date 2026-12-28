@@ -161,15 +161,7 @@ export default function SettingsModal({
           )}
         </section>
 
-        <div className="mt-5 flex items-center justify-between border-t border-current/10 pt-3 font-mono">
-          <a
-            href="https://saweria.co/kawalduit"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs opacity-65 underline underline-offset-2 transition hover:opacity-100"
-          >
-            Traktir Kopi
-          </a>
+        <div className="mt-5 flex items-center justify-end border-t border-current/10 pt-3 font-mono">
           <button
             type="button"
             onClick={onClose}

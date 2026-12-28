@@ -156,27 +156,42 @@ export default function AvatarModal({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-b border-current/15 pb-3">
-          <div>
-            <h2 className="font-pixel text-xs uppercase sm:text-sm">
-              {cropSource ? 'Potong Foto' : 'Profil & Avatar'}
-            </h2>
-            {(displayName || username) && (
-              <p className="mt-1 font-mono text-xs font-bold opacity-75">
-                {displayName || `@${username}`}
-                {displayName && username ? ` · @${username}` : ''}
-              </p>
-            )}
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              {cropSource && (
+                <h2 className="font-pixel text-xs uppercase sm:text-sm">
+                  Potong Foto
+                </h2>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {!cropSource && !isRetro && (
+                <button
+                  type="button"
+                  onClick={onToggleAuraMode}
+                  aria-label={isAuraLight ? 'Aktifkan mode gelap Aura' : 'Aktifkan mode terang Aura'}
+                  title={isAuraLight ? 'Mode Gelap' : 'Mode Terang'}
+                  className="kd-theme-toggle-btn pixel-btn-sm kd-surface-alt inline-flex h-8 w-8 shrink-0 items-center justify-center transition hover:opacity-90"
+                >
+                  <span className="kd-theme-toggle-icon" data-mode={auraMode}>
+                    {isAuraLight ? (
+                      <Sun className="h-4 w-4 stroke-[2]" />
+                    ) : (
+                      <Moon className="h-4 w-4 stroke-[2]" />
+                    )}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Tutup modal avatar"
+                className="pixel-btn-sm kd-surface-alt p-1.5"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup modal avatar"
-            className="pixel-btn-sm kd-surface-alt p-1.5"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
         {error && (
           <div
@@ -270,30 +285,19 @@ export default function AvatarModal({
                 )}
               </div>
 
-              <p className="mt-3 text-center font-mono text-[11px] opacity-60">
+              {(displayName || username) && (
+                <p className="mt-3 text-center font-mono text-xs font-bold opacity-85">
+                  {displayName || `@${username}`}
+                  {displayName && username ? ` · @${username}` : ''}
+                </p>
+              )}
+
+              <p className="mt-1.5 text-center font-mono text-[11px] opacity-60">
                 Ketuk ikon pensil untuk upload atau reset avatar
               </p>
             </div>
 
-            <div className="mt-5 flex items-center gap-2 font-mono">
-              {!isRetro && (
-                <button
-                  type="button"
-                  onClick={onToggleAuraMode}
-                  aria-label={isAuraLight ? 'Aktifkan mode gelap Aura' : 'Aktifkan mode terang Aura'}
-                  title={isAuraLight ? 'Mode Gelap' : 'Mode Terang'}
-                  className="kd-theme-toggle-btn pixel-card-sm kd-surface-alt inline-flex h-11 w-11 shrink-0 items-center justify-center transition hover:opacity-90"
-                >
-                  <span className="kd-theme-toggle-icon" data-mode={auraMode}>
-                    {isAuraLight ? (
-                      <Sun className="h-4 w-4 stroke-[2]" />
-                    ) : (
-                      <Moon className="h-4 w-4 stroke-[2]" />
-                    )}
-                  </span>
-                </button>
-              )}
-
+            <div className="mt-5 font-mono">
               <button
                 type="button"
                 onPointerDown={onPrefetchSettings}
@@ -302,7 +306,7 @@ export default function AvatarModal({
                   onClose();
                   onOpenSettings?.();
                 }}
-                className="pixel-card-sm kd-surface-alt flex h-11 min-w-0 flex-1 items-center justify-between gap-2 px-3.5 text-left transition hover:opacity-90"
+                className="pixel-card-sm kd-surface-alt flex h-11 w-full items-center justify-between gap-2 px-3.5 text-left transition hover:opacity-90"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <Settings className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />

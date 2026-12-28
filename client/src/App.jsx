@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, BriefcaseBusiness, Wallet } from 'lucide-react';
+import { ArrowUp, BriefcaseBusiness, Coffee, Wallet } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
@@ -693,6 +693,19 @@ function Dashboard({
               )}
             </div>
           </main>
+
+          <footer className="flex items-center justify-center px-4 pb-5 pt-1 sm:px-6">
+            <a
+              href="https://saweria.co/kawalduit"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Support KawalDuit via Saweria"
+              className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs font-bold opacity-80 transition hover:opacity-100"
+            >
+              <Coffee className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Support</span>
+            </a>
+          </footer>
         </div>
       </div>
 
