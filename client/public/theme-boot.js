@@ -8,7 +8,8 @@
     localStorage.setItem('kawalduit_theme', theme);
     var auraMode = localStorage.getItem('kawalduit_aura_mode') === 'light' ? 'light' : 'dark';
     var isAuraLight = theme === 'aura' && auraMode === 'light';
-    var colors = { aura: isAuraLight ? '#F3F7F6' : '#0B111A', '8bit': '#0B111A' };
+    var colors = { aura: isAuraLight ? '#F3F9F7' : '#0B111A', '8bit': '#0B111A' };
+    document.documentElement.style.backgroundColor = colors[theme];
     document.documentElement.setAttribute('data-theme', theme);
     if (theme === 'aura') {
       document.documentElement.setAttribute('data-aura-mode', auraMode);

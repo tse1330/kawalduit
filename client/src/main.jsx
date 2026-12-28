@@ -1,11 +1,16 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import ErrorBoundary from './components/ErrorBoundary';
+import ErrorBoundary, { tryReloadForChunkError } from './components/ErrorBoundary';
 import { applyThemeToDocument, getStoredAuraMode, getStoredTheme } from './lib/themes';
 import './index.css';
 
 applyThemeToDocument(getStoredTheme(), getStoredAuraMode());
+
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  tryReloadForChunkError();
+});
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

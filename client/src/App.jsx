@@ -89,9 +89,10 @@ const INITIAL_FILTERS = {
 
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
 const DISMISSED_ANNOUNCEMENT_KEY = 'kd_dismissed_announcement';
-const AUTO_LOCK_MS = 43_200_000;
+const AUTO_LOCK_MS = 60_000;
 const AUTO_LOCK_SECONDS = AUTO_LOCK_MS / 1000;
-const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
+const ACTIVITY_THROTTLE_MS = 1_000;
+const ACTIVITY_EVENTS = ['pointerdown', 'touchstart', 'keydown', 'scroll', 'mousemove'];
 
 function getInitialHideBalance() {
   try {
@@ -945,6 +946,8 @@ export default function App() {
   const [auraMode, setAuraMode] = useState(getStoredAuraMode);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
+  const lastActivityRef = useRef(0);
+  const lastBackgroundAtRef = useRef(null);
 
   useEffect(() => {
     const activeTheme = saveTheme(theme, activeUser);
@@ -1020,27 +1023,74 @@ export default function App() {
 
   useEffect(() => {
     if (!isUnlocked) {
+      lastBackgroundAtRef.current = null;
       setIdleSecondsLeft(AUTO_LOCK_SECONDS);
       return;
     }
 
-    lockDeadlineRef.current = Date.now() + AUTO_LOCK_MS;
+    const now = Date.now();
+    lockDeadlineRef.current = now + AUTO_LOCK_MS;
+    lastActivityRef.current = now;
+    lastBackgroundAtRef.current = null;
     setIdleSecondsLeft(AUTO_LOCK_SECONDS);
 
+    let locked = false;
+    function triggerLock() {
+      if (locked) return;
+      locked = true;
+      lastBackgroundAtRef.current = null;
+      handleLock();
+    }
+
     function resetIdleTimer() {
-      lockDeadlineRef.current = Date.now() + AUTO_LOCK_MS;
+      if (locked || document.visibilityState === 'hidden') return;
+      const currentTime = Date.now();
+      if (currentTime - lastActivityRef.current < ACTIVITY_THROTTLE_MS) return;
+      lastActivityRef.current = currentTime;
+      lockDeadlineRef.current = currentTime + AUTO_LOCK_MS;
       setIdleSecondsLeft((prev) => (prev === AUTO_LOCK_SECONDS ? prev : AUTO_LOCK_SECONDS));
+    }
+
+    function markBackground() {
+      if (locked || lastBackgroundAtRef.current !== null) return;
+      lastBackgroundAtRef.current = Date.now();
+    }
+
+    function checkResumeLock() {
+      if (locked) return;
+      const backgroundAt = lastBackgroundAtRef.current;
+      if (backgroundAt !== null) {
+        lastBackgroundAtRef.current = null;
+        if (Date.now() - backgroundAt >= AUTO_LOCK_MS) {
+          triggerLock();
+          return;
+        }
+      }
+      if (Date.now() >= lockDeadlineRef.current) {
+        triggerLock();
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        markBackground();
+      } else if (document.visibilityState === 'visible') {
+        checkResumeLock();
+      }
     }
 
     for (const evt of ACTIVITY_EVENTS) {
       window.addEventListener(evt, resetIdleTimer, { passive: true, capture: true });
     }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', markBackground);
+    window.addEventListener('pageshow', checkResumeLock);
 
     const intervalId = window.setInterval(() => {
       const remaining = Math.max(0, Math.ceil((lockDeadlineRef.current - Date.now()) / 1000));
       if (remaining <= 0) {
         window.clearInterval(intervalId);
-        handleLock();
+        triggerLock();
         return;
       }
       setIdleSecondsLeft((prev) => (prev === remaining ? prev : remaining));
@@ -1051,6 +1101,9 @@ export default function App() {
       for (const evt of ACTIVITY_EVENTS) {
         window.removeEventListener(evt, resetIdleTimer, { capture: true });
       }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', markBackground);
+      window.removeEventListener('pageshow', checkResumeLock);
     };
   }, [isUnlocked, handleLock]);
 
@@ -1093,12 +1146,17 @@ export default function App() {
 
   const appReady = !restoringSession && (!isUnlocked || dashboardReady);
   const splashExiting = (splashMinDone && appReady) || splashForceDone;
+  const isLightMode = theme === 'aura' && auraMode === 'light';
 
   return (
     <>
       {!isUnlocked ? (
         restoringSession ? (
-          <div className="min-h-dvh bg-[#0B111A]" aria-hidden="true" />
+          <div
+            className="min-h-dvh"
+            style={{ backgroundColor: isLightMode ? '#F3F9F7' : '#0B111A' }}
+            aria-hidden="true"
+          />
         ) : (
           <PinLockScreen
             theme={theme}
@@ -1130,7 +1188,11 @@ export default function App() {
         />
       )}
       {splashMounted && (
-        <LaunchSplash exiting={splashExiting} onExited={handleSplashExited} />
+        <LaunchSplash
+          exiting={splashExiting}
+          onExited={handleSplashExited}
+          isLight={isLightMode}
+        />
       )}
     </>
   );

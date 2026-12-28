@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kawalduit-v4';
+const CACHE_NAME = 'kawalduit-v5';
 const PRECACHE_URLS = [
   '/',
   '/theme-boot.js',
@@ -91,6 +91,31 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(async () => (await caches.match(request)) || Response.error())
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(async (cached) => {
+        if (cached && !cached.headers.get('Content-Type')?.toLowerCase().includes('text/html')) {
+          return cached;
+        }
+        try {
+          const response = await fetch(request);
+          const contentType = response.headers.get('Content-Type')?.toLowerCase() || '';
+          if (contentType.includes('text/html')) {
+            return Response.error();
+          }
+          if (response.ok && response.type === 'basic') {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          return Response.error();
+        }
+      })
     );
     return;
   }

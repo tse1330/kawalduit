@@ -17,6 +17,30 @@
       rel="stylesheet"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('kawalduit_theme');
+          var theme =
+            raw === '8bit' || raw === 'black-gothic' || raw === 'gore-brutal' || raw === 'solarpaper'
+              ? '8bit'
+              : 'aura';
+          var isLight = theme === 'aura' && localStorage.getItem('kawalduit_aura_mode') === 'light';
+          var bg = isLight ? '#F3F9F7' : '#0B111A';
+          document.documentElement.style.backgroundColor = bg;
+          document.documentElement.setAttribute('data-theme', theme);
+          if (theme === 'aura') {
+            document.documentElement.setAttribute('data-aura-mode', isLight ? 'light' : 'dark');
+            document.documentElement.classList.toggle('dark', !isLight);
+          } else {
+            document.documentElement.removeAttribute('data-aura-mode');
+            document.documentElement.classList.add('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', bg);
+        } catch (e) {}
+      })();
+    </script>
     <script src="/theme-boot.js"></script>
     <title>KawalDuit</title>
   </head>
