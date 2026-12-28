@@ -200,7 +200,25 @@ export async function ensureMultiUserSchema(db, env) {
     }
 
     try {
+      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code_hash TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN recovery_code TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
       await db.prepare('ALTER TABLE users ADD COLUMN avatar_url TEXT').run();
+    } catch {
+      // Column already exists
+    }
+
+    try {
+      await db.prepare('ALTER TABLE users ADD COLUMN display_name TEXT').run();
     } catch {
       // Column already exists
     }
@@ -217,6 +235,16 @@ export async function ensureMultiUserSchema(db, env) {
           key TEXT PRIMARY KEY,
           failures INTEGER NOT NULL DEFAULT 0,
           locked_until TEXT,
+          updated_at TEXT NOT NULL
+        )
+      `)
+      .run();
+
+    await db
+      .prepare(`
+        CREATE TABLE IF NOT EXISTS app_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
           updated_at TEXT NOT NULL
         )
       `)
@@ -318,13 +346,28 @@ export async function clearAuthFailures(db, key) {
 }
 
 export function generateRecoveryCode() {
-  const bytes = new Uint8Array(12);
+  const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   let raw = '';
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 8; i++) {
     raw += RECOVERY_ALPHABET[bytes[i] % RECOVERY_ALPHABET.length];
   }
-  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
+  return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+}
+
+export async function ensureUserRecoveryCode(db, userId, existingCode) {
+  if (typeof existingCode === 'string' && existingCode.trim()) {
+    return existingCode.trim();
+  }
+  const code = generateRecoveryCode();
+  const codeHash = await hashPin(code);
+  await db
+    .prepare(
+      'UPDATE users SET recovery_code = ?, recovery_code_hash = ?, recovery_hash = ? WHERE id = ?'
+    )
+    .bind(code, codeHash, codeHash, userId)
+    .run();
+  return code;
 }
 
 export function generateStrongTempPin() {

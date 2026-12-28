@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 const STORAGE_KEY = 'kd_work_notes';
 const STATUS_ORDER = { revisi: 0, proses: 1, selesai: 2 };
@@ -153,7 +153,7 @@ export default function WorkTracker() {
         <h2 id="work-tracker-title" className="font-pixel text-sm tracking-wide">
           LOG KERJA
         </h2>
-        <p className="font-mono text-xs opacity-70">Catat progres proyek dan klien.</p>
+        <p className="font-mono text-xs opacity-70">Catat proyek dan klien.</p>
       </header>
 
       <form onSubmit={addNote} className="flex flex-col gap-2 sm:flex-row">
@@ -230,98 +230,83 @@ export default function WorkTracker() {
                   </span>
                 )}
               </div>
-              <div
-                role="group"
-                aria-label={`Status pembayaran ${note.title}`}
-                className="flex items-center gap-2"
-              >
-                {[
-                  ['belum', 'Belum', '#ef4444', '#991b1b'],
-                  ['lunas', 'Lunas', '#22c55e', '#166534'],
-                ].map(([paymentStatus, label, fill, border]) => {
-                  const isActive = note.paymentStatus === paymentStatus;
-                  return (
-                    <button
-                      key={paymentStatus}
-                      type="button"
-                      disabled={paymentStatus === 'belum' && note.paymentStatus === 'lunas'}
-                      aria-pressed={isActive}
-                      onClick={() => updateNote(note.id, { paymentStatus })}
-                      style={
-                        isActive
-                          ? {
-                              backgroundColor: fill,
-                              borderColor: border,
-                              borderWidth: '2px',
-                              color: '#111827',
-                            }
-                          : undefined
-                      }
-                      className={`pixel-btn-sm inline-flex min-h-9 min-w-20 items-center justify-center px-3 py-2 font-mono text-[10px] font-bold ${
-                        isActive
-                          ? ''
-                          : paymentStatus === 'belum'
-                            ? 'kd-surface-alt opacity-55 hover:opacity-90'
-                            : 'kd-surface-alt hover:opacity-90'
-                      } ${
-                        paymentStatus === 'belum' && note.paymentStatus === 'lunas'
-                          ? 'pointer-events-none cursor-not-allowed opacity-35'
-                          : ''
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
+              <div className="space-y-1">
+                <p className="font-pixel text-[9px] tracking-wide opacity-75">
+                  STATUS PEMBAYARAN
+                </p>
+                <div
+                  role="group"
+                  aria-label={`Status pembayaran ${note.title}`}
+                  className="flex items-center gap-2"
+                >
+                  {[
+                    ['belum', 'Belum', '#ef4444', '#991b1b'],
+                    ['lunas', 'Lunas', '#22c55e', '#166534'],
+                  ].map(([paymentStatus, label, fill, border]) => {
+                    const isActive = note.paymentStatus === paymentStatus;
+                    return (
+                      <button
+                        key={paymentStatus}
+                        type="button"
+                        disabled={paymentStatus === 'belum' && note.paymentStatus === 'lunas'}
+                        aria-pressed={isActive}
+                        onClick={() => updateNote(note.id, { paymentStatus })}
+                        style={
+                          isActive
+                            ? {
+                                backgroundColor: fill,
+                                borderColor: border,
+                                borderWidth: '2px',
+                                color: '#111827',
+                              }
+                            : undefined
+                        }
+                        className={`pixel-btn-sm inline-flex min-h-9 min-w-20 items-center justify-center px-3 py-2 font-mono text-[10px] font-bold ${
+                          isActive
+                            ? ''
+                            : paymentStatus === 'belum'
+                              ? 'kd-surface-alt opacity-55 hover:opacity-90'
+                              : 'kd-surface-alt hover:opacity-90'
+                        } ${
+                          paymentStatus === 'belum' && note.paymentStatus === 'lunas'
+                            ? 'pointer-events-none cursor-not-allowed opacity-35'
+                            : ''
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs">{note.doneCount} progres</span>
+              {note.status === 'selesai' ? (
                 <button
                   type="button"
-                  aria-label={`Kurangi progres ${note.title}`}
-                  disabled={note.doneCount === 0}
-                  onClick={() => updateNote(note.id, { doneCount: note.doneCount - 1 })}
-                  className="pixel-btn-sm kd-surface-alt inline-flex h-8 w-8 items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={() =>
+                    updateNote(note.id, {
+                      status: 'revisi',
+                      revisiCount: note.revisiCount + 1,
+                      completedAt: null,
+                    })
+                  }
+                  className="pixel-btn-sm kd-surface-alt inline-flex items-center px-3 py-2 font-mono text-[11px] font-bold"
                 >
-                  <Minus className="h-4 w-4" aria-hidden="true" />
+                  ↻ Revisi
                 </button>
+              ) : (
                 <button
                   type="button"
-                  aria-label={`Tambah progres ${note.title}`}
-                  onClick={() => updateNote(note.id, { doneCount: note.doneCount + 1 })}
-                  className="pixel-btn-sm kd-surface-alt inline-flex h-8 w-8 items-center justify-center"
+                  onClick={() =>
+                    updateNote(note.id, {
+                      status: 'selesai',
+                      completedAt: new Date().toISOString(),
+                    })
+                  }
+                  className="pixel-btn-sm kd-accent-btn inline-flex items-center px-3 py-2 font-mono text-[11px] font-bold"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  ✓ Selesai
                 </button>
-                {note.status === 'selesai' ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateNote(note.id, {
-                        status: 'revisi',
-                        revisiCount: note.revisiCount + 1,
-                        completedAt: null,
-                      })
-                    }
-                    className="pixel-btn-sm kd-surface-alt inline-flex items-center px-3 py-2 font-mono text-[11px] font-bold"
-                  >
-                    ↻ Revisi
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateNote(note.id, {
-                        status: 'selesai',
-                        completedAt: new Date().toISOString(),
-                      })
-                    }
-                    className="pixel-btn-sm kd-accent-btn inline-flex items-center px-3 py-2 font-mono text-[11px] font-bold"
-                  >
-                    ✓ Selesai
-                  </button>
-                )}
-              </div>
+              )}
             </li>
           ))}
         </ul>

@@ -14,6 +14,8 @@ export function formatRupiah(amount) {
   return idrFormatter.format(num);
 }
 
+export const MASKED_BALANCE = 'Rp ••••••••';
+
 export function formatCompactRupiah(amount) {
   const num = Number(amount) || 0;
   const abs = Math.abs(num);
@@ -25,7 +27,42 @@ export function formatCompactRupiah(amount) {
   if (abs >= 1_000) {
     return `${sign}${Math.round(abs / 1_000)}rb`;
   }
-  return `${sign}${abs}`;
+  return `${sign}${Math.round(abs)}`;
+}
+
+// Formats Y-axis ticks cleanly so sub-million values never collapse into "0rb"
+export function formatAxisRupiah(amount) {
+  const num = Number(amount) || 0;
+  const abs = Math.abs(num);
+  if (abs === 0) return '0';
+  const sign = num < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    const millions = abs / 1_000_000;
+    const formatted = Number.isInteger(millions) ? String(millions) : millions.toFixed(1);
+    return `${sign}${formatted}jt`;
+  }
+  if (abs >= 1_000) {
+    const thousands = abs / 1_000;
+    return `${sign}${Math.round(thousands)}rb`;
+  }
+  return `${sign}${Math.round(abs)}`;
+}
+
+export function formatShortMonthLabel(yyyyMm) {
+  if (!yyyyMm || !/^\d{4}-\d{2}$/.test(yyyyMm)) return '';
+  const [year, month] = yyyyMm.split('-').map(Number);
+  const d = new Date(year, month - 1, 1);
+  return new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(d);
+}
+
+export function getElapsedDaysInMonth(yyyyMm) {
+  if (!yyyyMm || !/^\d{4}-\d{2}$/.test(yyyyMm)) return 1;
+  const [year, month] = yyyyMm.split('-').map(Number);
+  const now = new Date();
+  if (now.getFullYear() === year && now.getMonth() + 1 === month) {
+    return Math.max(1, now.getDate());
+  }
+  return Math.max(1, new Date(year, month, 0).getDate());
 }
 
 export function formatThousandInput(rawValue) {

@@ -205,13 +205,27 @@ export async function registerAccount({ username, pin }) {
 
 export async function resetUserPin({ username, recoveryCode, newPin }) {
   const normalizedUser = (username || '').trim();
-  return request('/api/auth/reset-pin', {
+  return request('/api/auth/recover', {
     method: 'POST',
     body: JSON.stringify({
       username: normalizedUser,
       recoveryCode,
       newPin,
     }),
+  });
+}
+
+export function changeUserPin({ currentPin, newPin }) {
+  return request('/api/auth/pin', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'change', currentPin, newPin }),
+  });
+}
+
+export function regenerateRecoveryCode(currentPin) {
+  return request('/api/auth/pin', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'rotate_recovery', currentPin }),
   });
 }
 
@@ -224,6 +238,30 @@ export function adminResetUserPin(userId) {
     method: 'POST',
     body: JSON.stringify({ userId }),
   });
+}
+
+export function adminDeleteUser(userId) {
+  return request('/api/admin/delete-user', {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  });
+}
+
+export function adminSaveAnnouncement(message) {
+  return request('/api/admin/announcement', {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+}
+
+export function adminDeleteAnnouncement() {
+  return request('/api/admin/announcement', {
+    method: 'DELETE',
+  });
+}
+
+export function fetchAnnouncement() {
+  return request('/api/announcement');
 }
 
 export function updateAvatar(avatarUrl) {
@@ -242,16 +280,26 @@ export function updateAvatar(avatarUrl) {
   });
 }
 
-export async function updateUsername(newUsername, currentPin) {
+export async function updateUsername(newUsername, currentPin, displayName) {
+  const payload = { newUsername, currentPin };
+  if (displayName !== undefined) {
+    payload.displayName = displayName;
+  }
   const data = await request('/api/auth/username', {
     method: 'POST',
-    body: JSON.stringify({ newUsername, currentPin }),
+    body: JSON.stringify(payload),
   });
   if (data?.ok !== true || typeof data.username !== 'string') {
-    throw new Error('Respons perubahan username tidak valid.');
+    throw new Error('Respons perubahan akun tidak valid.');
   }
   activeUser = data.username;
-  return data;
+  return {
+    ok: true,
+    username: data.username,
+    displayName: typeof data.displayName === 'string' && data.displayName.trim()
+      ? data.displayName.trim()
+      : null,
+  };
 }
 
 export function fetchWallets() {

@@ -2,11 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { Save, X } from 'lucide-react';
 import { USERNAME_REGEX } from '../../../shared/pinValidation';
 import { updateUsername } from '../lib/api';
+import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
 const USERNAME_ERROR =
   'Username harus 3-24 karakter (huruf, angka, titik, underscore).';
 
-export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
+export default function UsernameModal({
+  isOpen,
+  username,
+  displayName,
+  onClose,
+  onSaved,
+}) {
+  const [draftDisplayName, setDraftDisplayName] = useState(displayName || '');
   const [draftUsername, setDraftUsername] = useState(username || '');
   const [currentPin, setCurrentPin] = useState('');
   const [saving, setSaving] = useState(false);
@@ -14,33 +22,55 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
 
   useEffect(() => {
     if (isOpen) {
+      setDraftDisplayName(displayName || '');
       setDraftUsername(username || '');
       setCurrentPin('');
       setServerError('');
     }
-  }, [isOpen, username]);
+  }, [isOpen, username, displayName]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
 
   if (!isOpen) return null;
 
   const normalizedUsername = draftUsername.trim();
+  const normalizedDisplayName = draftDisplayName.trim();
+  const currentDisplayNormalized = String(displayName || '').trim();
+
   const validationError = !normalizedUsername
     ? 'Username wajib diisi.'
     : USERNAME_REGEX.test(normalizedUsername)
       ? ''
       : USERNAME_ERROR;
 
+  const hasChanges =
+    normalizedUsername !== username || normalizedDisplayName !== currentDisplayNormalized;
+
   async function handleSubmit(event) {
     event.preventDefault();
-    if (validationError || !currentPin || normalizedUsername === username) return;
+    if (validationError || !currentPin || !hasChanges) return;
 
     setSaving(true);
     setServerError('');
     try {
-      const result = await updateUsername(normalizedUsername, currentPin);
-      onSaved(result.username);
+      const result = await updateUsername(
+        normalizedUsername,
+        currentPin,
+        normalizedDisplayName
+      );
+      onSaved(result.username, result.displayName);
       handleClose();
     } catch (error) {
-      setServerError(error.message || 'Gagal mengubah username.');
+      setServerError(error.message || 'Gagal memperbarui akun.');
     } finally {
       setSaving(false);
     }
@@ -52,41 +82,39 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
     onClose();
   }
 
-  function handleUsernameChange(event) {
-    setDraftUsername(event.target.value);
-    setServerError('');
-  }
-
-  function handlePinChange(event) {
-    setCurrentPin(event.target.value);
-    setServerError('');
-  }
-
-  const canSave =
-    !saving && !validationError && Boolean(currentPin) && normalizedUsername !== username;
+  const canSave = !saving && !validationError && Boolean(currentPin) && hasChanges;
 
   return (
     <div
-      className="kd-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-[#0B090A]/80 p-4 backdrop-blur-sm"
+      className="kd-modal-overlay-sheet kd-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) handleClose();
       }}
     >
       <section
-        className="pixel-card kd-surface kd-username-modal relative w-full max-w-sm p-5"
+        ref={sheetRef}
+        {...sheetProps}
+        className="pixel-sheet kd-sheet-in kd-username-modal relative w-full max-w-sm p-5 sm:p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="username-modal-title"
       >
+        <div
+          className="kd-sheet-handle -mx-5 -mt-5 px-5 pb-3 pt-4 sm:hidden"
+          {...handleProps}
+        >
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-current opacity-20" />
+        </div>
+
         <div className="flex items-center justify-between border-b border-current/15 pb-3">
           <h2 id="username-modal-title" className="font-pixel text-xs uppercase">
-            Ubah Username
+            Ubah Akun
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Tutup modal username"
+            aria-label="Tutup modal ubah akun"
             className="pixel-btn-sm kd-surface-alt p-1.5"
           >
             <X className="h-4 w-4" />
@@ -95,8 +123,32 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} className="mt-4 font-mono">
           <label
-            htmlFor="new-username"
+            htmlFor="display-name-input"
             className="mb-1.5 block text-xs font-bold uppercase opacity-80"
+          >
+            Nama
+          </label>
+          <input
+            id="display-name-input"
+            type="text"
+            autoComplete="name"
+            autoFocus
+            maxLength={40}
+            value={draftDisplayName}
+            onChange={(e) => {
+              setDraftDisplayName(e.target.value);
+              setServerError('');
+            }}
+            placeholder="Nama tampilan kamu"
+            className="pixel-input kd-surface-alt kd-username-input w-full px-3 py-2.5 text-sm font-bold placeholder:font-normal placeholder:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
+          />
+          <p className="mt-1.5 text-xs opacity-65">
+            Ditampilkan di header. Kosongkan untuk pakai username.
+          </p>
+
+          <label
+            htmlFor="new-username"
+            className="mb-1.5 mt-4 block text-xs font-bold uppercase opacity-80"
           >
             Username baru
           </label>
@@ -107,10 +159,12 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            autoFocus
             maxLength={24}
             value={draftUsername}
-            onChange={handleUsernameChange}
+            onChange={(e) => {
+              setDraftUsername(e.target.value);
+              setServerError('');
+            }}
             aria-invalid={Boolean(validationError)}
             aria-describedby="username-validation"
             className="pixel-input kd-surface-alt kd-username-input w-full px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
@@ -136,16 +190,19 @@ export default function UsernameModal({ isOpen, username, onClose, onSaved }) {
             inputMode="numeric"
             autoComplete="current-password"
             value={currentPin}
-            onChange={handlePinChange}
+            onChange={(e) => {
+              setCurrentPin(e.target.value);
+              setServerError('');
+            }}
             aria-describedby="current-pin-hint"
             className="pixel-input kd-surface-alt kd-username-input w-full px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[var(--kd-accent)]/60"
           />
           <p id="current-pin-hint" className="mt-1.5 text-xs opacity-65">
-            Masukkan PIN yang saat ini digunakan.
+            Wajib untuk verifikasi perubahan akun.
           </p>
 
           {serverError && (
-            <div role="alert" className="mt-3 border border-rose-500/60 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-200">
+            <div role="alert" className="mt-3 rounded-xl border border-rose-500/60 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-200">
               {serverError}
             </div>
           )}

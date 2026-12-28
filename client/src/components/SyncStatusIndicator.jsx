@@ -12,13 +12,7 @@ export default function SyncStatusIndicator({
   const indicatorRef = useRef(null);
   const displayCount = pendingCount;
   const showSyncing = isSyncing && pendingCount > 0;
-  const signalColor = isOffline
-    ? theme === 'gore-brutal'
-      ? '#ffffff'
-      : '#ef4444'
-    : theme === 'solarpaper'
-      ? '#16a34a'
-      : '#22c55e';
+  const signalColor = isOffline ? '#ef4444' : '#22c55e';
   const statusText = isOffline
     ? pendingCount
       ? `Offline • ${pendingCount} menunggu sync`

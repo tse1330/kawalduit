@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const user = await env.DB.prepare(
-    'SELECT id, username, recovery_hash FROM users WHERE username = ?'
+    'SELECT id, username, recovery_hash, recovery_code_hash FROM users WHERE username = ?'
   )
     .bind(username)
     .first();
@@ -94,8 +94,9 @@ export async function onRequestPost({ request, env }) {
   if (user.id === 'niko') {
     authorized = Boolean(appPin && code === appPin);
   } else {
-    const recoveryCheck = user.recovery_hash
-      ? await verifyPinHash(code.toUpperCase(), user.recovery_hash)
+    const storedRecoveryHash = user.recovery_code_hash || user.recovery_hash;
+    const recoveryCheck = storedRecoveryHash
+      ? await verifyPinHash(code.toUpperCase(), storedRecoveryHash)
       : { valid: false, needsRehash: false };
     authorized = Boolean(code && recoveryCheck.valid);
   }
@@ -119,8 +120,9 @@ export async function onRequestPost({ request, env }) {
   const nextRecoveryHash = await hashPin(newRecoveryCode);
 
   await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pin_hash = ?, recovery_hash = ? WHERE id = ?')
-      .bind(nextPinHash, nextRecoveryHash, user.id),
+    env.DB.prepare(
+      'UPDATE users SET pin_hash = ?, recovery_hash = ?, recovery_code_hash = ?, recovery_code = ? WHERE id = ?'
+    ).bind(nextPinHash, nextRecoveryHash, nextRecoveryHash, newRecoveryCode, user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
   ]);
 

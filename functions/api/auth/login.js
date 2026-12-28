@@ -1,12 +1,14 @@
 import {
   checkRateLimit,
   clearAuthFailures,
+  ensureUserRecoveryCode,
   hashPin,
   jsonResponse,
   parseJsonBody,
   recordAuthFailure,
   verifyPinHash,
 } from '../../../shared/d1.js';
+import { PIN_REGEX } from '../../../shared/pinValidation.js';
 
 export async function onRequestPost(context) {
   const db = context.env.DB;
@@ -18,10 +20,13 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);
   }
   const username = body.username.trim();
-  const pin = body.pin;
+  const pin = body.pin.trim();
 
   if (!username || !pin) {
     return jsonResponse({ error: 'Username dan PIN wajib diisi.' }, 400);
+  }
+  if (!PIN_REGEX.test(pin)) {
+    return jsonResponse({ error: 'PIN harus berupa 4-6 digit angka.' }, 400);
   }
 
   const cleanUser = username.toLowerCase();
@@ -44,7 +49,9 @@ export async function onRequestPost(context) {
   }
 
   const user = await db
-    .prepare('SELECT id, username, pin_hash, avatar_url FROM users WHERE LOWER(username) = ?')
+    .prepare(
+      'SELECT id, username, display_name, pin_hash, avatar_url, recovery_code FROM users WHERE LOWER(username) = ?'
+    )
     .bind(cleanUser)
     .first();
 
@@ -91,13 +98,17 @@ export async function onRequestPost(context) {
     .bind(token, user.id, expiresAt, now)
     .run();
 
+  const activeRecoveryCode = await ensureUserRecoveryCode(db, user.id, user.recovery_code);
+
   const response = jsonResponse({
     token,
     user: {
       id: user.id,
       username: user.username,
+      displayName: user.display_name || null,
       isOwner: user.id === 'niko',
       avatarUrl: user.avatar_url || null,
+      recovery_code: activeRecoveryCode,
       sessionExpiresAt: expiresAt,
     },
   });

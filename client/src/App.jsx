@@ -1,9 +1,8 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { BriefcaseBusiness, Wallet } from 'lucide-react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUp, BriefcaseBusiness, Coffee, Megaphone, Wallet, X } from 'lucide-react';
 import Header from './components/Header';
 import SummaryCards from './components/SummaryCards';
 import WalletStrip from './components/WalletStrip';
-import WorkTracker from './components/WorkTracker';
 import FilterBar from './components/FilterBar';
 import TransactionList from './components/TransactionList';
 import PinLockScreen from './components/PinLockScreen';
@@ -13,6 +12,7 @@ import {
   createWallet,
   deleteWallet,
   deleteBudget,
+  fetchAnnouncement,
   fetchAuthUser,
   fetchBudgets,
   fetchSummary,
@@ -25,7 +25,6 @@ import {
   setAuthSession,
   setUnauthorizedHandler,
 } from './lib/api';
-import { exportTransactionsCsv } from './lib/csv';
 import {
   enqueueOfflineTransaction,
   listOfflineTransactions,
@@ -37,22 +36,48 @@ import {
 } from './lib/offlineDb.ts';
 import { installAudioUnlockListeners, playBudgetAlertChime } from './lib/budgetAlertAudio';
 import { getNewlyExceededBudgets, resetBudgetAlertState } from './lib/budgetAlerts';
-import { getCurrentMonth } from './lib/format';
+import { getCurrentMonth, shiftMonth } from './lib/format';
 import {
   applyThemeToDocument,
+  getStoredAuraMode,
   getStoredTheme,
+  getThemeMeta,
+  getToggledTheme,
+  saveAuraMode,
   saveTheme,
 } from './lib/themes';
 
+const loadTransactionModal = () => import('./components/TransactionModal');
+const loadTransferModal = () => import('./components/TransferModal');
+const loadWalletModal = () => import('./components/WalletModal');
+const loadBudgetModal = () => import('./components/BudgetModal');
+const loadAvatarModal = () => import('./components/AvatarModal');
+const loadSettingsModal = () => import('./components/SettingsModal');
+
 const AnalyticsSection = lazy(() => import('./components/AnalyticsSection'));
-const TransactionModal = lazy(() => import('./components/TransactionModal'));
-const TransferModal = lazy(() => import('./components/TransferModal'));
-const WalletModal = lazy(() => import('./components/WalletModal'));
-const BudgetModal = lazy(() => import('./components/BudgetModal'));
+const WorkTracker = lazy(() => import('./components/WorkTracker'));
+const TransactionModal = lazy(loadTransactionModal);
+const TransferModal = lazy(loadTransferModal);
+const WalletModal = lazy(loadWalletModal);
+const BudgetModal = lazy(loadBudgetModal);
 const BudgetAlertToast = lazy(() => import('./components/BudgetAlertToast'));
 const AdminModal = lazy(() => import('./components/AdminModal'));
-const AvatarModal = lazy(() => import('./components/AvatarModal'));
+const AvatarModal = lazy(loadAvatarModal);
 const UsernameModal = lazy(() => import('./components/UsernameModal'));
+const SettingsModal = lazy(loadSettingsModal);
+const PinSecurityModal = lazy(() => import('./components/PinSecurityModal'));
+
+const prefetchTxModal = () => void loadTransactionModal();
+const prefetchTransferModal = () => void loadTransferModal();
+const prefetchWalletModal = () => void loadWalletModal();
+const prefetchBudgetModal = () => void loadBudgetModal();
+const prefetchAvatarModal = () => void loadAvatarModal();
+const prefetchSettingsModal = () => void loadSettingsModal();
+
+const NAV_TABS = [
+  { id: 'money', label: 'Duit', Icon: Wallet },
+  { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
+];
 
 const INITIAL_FILTERS = {
   type: '',
@@ -62,6 +87,7 @@ const INITIAL_FILTERS = {
 };
 
 const HIDE_BALANCE_STORAGE_KEY = 'kawalduit_hide_balance';
+const DISMISSED_ANNOUNCEMENT_KEY = 'kd_dismissed_announcement';
 const AUTO_LOCK_MS = 43_200_000;
 const AUTO_LOCK_SECONDS = AUTO_LOCK_MS / 1000;
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'];
@@ -99,9 +125,13 @@ function Dashboard({
   onLock,
   theme,
   onSelectTheme,
+  auraMode,
+  onToggleAuraMode,
   idleSecondsLeft,
   username,
-  onUsernameUpdated,
+  displayName,
+  recoveryCode,
+  onAccountUpdated,
 }) {
   const [month, setMonth] = useState(getCurrentMonth);
   const [days, setDays] = useState(14);
@@ -112,6 +142,7 @@ function Dashboard({
 
   const [wallets, setWallets] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [prevSummary, setPrevSummary] = useState(null);
   const [budgets, setBudgets] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [budgetAlerts, setBudgetAlerts] = useState([]);
@@ -120,22 +151,25 @@ function Dashboard({
   const [syncingCount, setSyncingCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const syncingRef = useRef(false);
+  const [themeToast, setThemeToast] = useState('');
+  const toastTimerRef = useRef(null);
 
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingTransactions, setLoadingTransactions] = useState(true);
-  const [exporting, setExporting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const [txModalOpen, setTxModalOpen] = useState(false);
-  const [transferModalOpen, setTransferModalOpen] = useState(false);
-  const [walletModalOpen, setWalletModalOpen] = useState(false);
-  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
+  const [activeSheet, setActiveSheet] = useState(null);
   const [editingBudget, setEditingBudget] = useState(null);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
-  const [usernameModalOpen, setUsernameModalOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [announcement, setAnnouncement] = useState(null);
+  const [dismissedAnnouncementAt, setDismissedAnnouncementAt] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISSED_ANNOUNCEMENT_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -146,7 +180,41 @@ function Dashboard({
 
   useEffect(() => installAudioUnlockListeners(), []);
 
-  function handleToggleHideBalance() {
+  useEffect(() => {
+    let active = true;
+    fetchAnnouncement()
+      .then((res) => {
+        if (active) setAnnouncement(res?.announcement || null);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDismissAnnouncement = useCallback(() => {
+    const key = announcement?.updatedAt || announcement?.message || '';
+    setDismissedAnnouncementAt(key);
+    try {
+      localStorage.setItem(DISMISSED_ANNOUNCEMENT_KEY, key);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [announcement]);
+
+  const handleAnnouncementChange = useCallback((nextAnnouncement) => {
+    setAnnouncement(nextAnnouncement || null);
+    if (nextAnnouncement) {
+      setDismissedAnnouncementAt('');
+      try {
+        localStorage.removeItem(DISMISSED_ANNOUNCEMENT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
+  const handleToggleHideBalance = useCallback(() => {
     setHideBalance((prev) => {
       const next = !prev;
       try {
@@ -156,20 +224,26 @@ function Dashboard({
       }
       return next;
     });
-  }
+  }, []);
 
   const loadWalletsAndSummary = useCallback(async () => {
     setLoadingDashboard(true);
     try {
-      const [walletsRes, summaryRes, budgetsRes] = await Promise.all([
+      const prevMonth = shiftMonth(month, -1);
+      const [walletsRes, summaryRes, prevSummaryRes, budgetsRes] = await Promise.all([
         fetchWallets(),
         fetchSummary(month, days),
+        fetchSummary(prevMonth, days).catch(() => null),
         fetchBudgets(),
       ]);
       setWallets(walletsRes.wallets);
       setSummary(summaryRes);
+      setPrevSummary(prevSummaryRes);
       setIsOwner(Boolean(summaryRes?.user?.isOwner));
       setAvatarUrl(summaryRes?.user?.avatarUrl || null);
+      if (summaryRes?.user?.displayName !== undefined) {
+        onAccountUpdated(summaryRes.user.username || username, summaryRes.user.displayName || null);
+      }
       setBudgets(budgetsRes.budgets || []);
       setIsOffline(isApiOffline());
       setErrorMsg('');
@@ -179,7 +253,7 @@ function Dashboard({
     } finally {
       setLoadingDashboard(false);
     }
-  }, [month, days]);
+  }, [month, days, onAccountUpdated, username]);
 
   const loadTransactions = useCallback(async () => {
     setLoadingTransactions(true);
@@ -325,14 +399,6 @@ function Dashboard({
     await refreshAll();
   }
 
-  async function handleDeleteWallet(walletId) {
-    await deleteWallet(walletId);
-    if (String(filters.wallet_id) === String(walletId)) {
-      handleFilterChange({ wallet_id: '' });
-    }
-    await refreshAll();
-  }
-
   async function handleSaveBudget(payload) {
     const result = await saveBudget(payload);
     if (result?.budget?.id) resetBudgetAlertState(username, result.budget.id);
@@ -421,207 +487,436 @@ function Dashboard({
     };
   }, [syncOfflineTransactions, refreshAll]);
 
-  async function handleExportCsv() {
-    setExporting(true);
-    try {
-      const res = await fetchTransactions({ month });
-      exportTransactionsCsv(res.transactions, month);
-    } catch (err) {
-      setErrorMsg(err.message || 'Gagal mengunduh CSV.');
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  function handleFilterChange(patch) {
+  const handleFilterChange = useCallback((patch) => {
     setFilters((prev) => ({ ...prev, ...patch }));
-  }
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setFilters(INITIAL_FILTERS);
+  }, []);
+
+  const handleDeleteWallet = useCallback(async (walletId) => {
+    await deleteWallet(walletId);
+    setFilters((prev) =>
+      String(prev.wallet_id) === String(walletId) ? { ...prev, wallet_id: '' } : prev
+    );
+    await refreshAll();
+  }, [refreshAll]);
+
+  const handleSelectWallet = useCallback(
+    (walletId) => handleFilterChange({ wallet_id: walletId }),
+    [handleFilterChange]
+  );
+
+  useEffect(() => {
+    const warmUp = () => {
+      prefetchTxModal();
+      prefetchTransferModal();
+      prefetchBudgetModal();
+      prefetchWalletModal();
+      prefetchAvatarModal();
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warmUp, { timeout: 1500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmUp, 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const showToast = useCallback((message) => {
+    setThemeToast(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
+  }, []);
+
+  const closeSheet = useCallback((sheetId) => {
+    setActiveSheet((prev) => (sheetId && prev !== sheetId ? prev : null));
+    if (!sheetId || sheetId === 'budget') {
+      setEditingBudget(null);
+    }
+  }, []);
+
+  const handleQuickAddTx = useCallback(() => setActiveSheet('tx'), []);
+  const handleQuickTransfer = useCallback(() => {
+    if (wallets.length < 2) {
+      showToast('Tambahkan minimal 2 dompet untuk transfer');
+      return;
+    }
+    setActiveSheet('transfer');
+  }, [wallets.length, showToast]);
+  const handleOpenBudgetModal = useCallback(() => {
+    setEditingBudget(null);
+    setActiveSheet('budget');
+  }, []);
+  const handleAddWallet = useCallback(() => setActiveSheet('wallet'), []);
+  const handleOpenSettings = useCallback(() => setActiveSheet('settings'), []);
+  const handleOpenAvatarModal = useCallback(() => setActiveSheet('avatar'), []);
+  const handleEditUsername = useCallback(() => setActiveSheet('username'), []);
+  const handleOpenPinSecurity = useCallback(() => setActiveSheet('pin-security'), []);
+  const handleOpenAdmin = useCallback(() => {
+    if (isOwner) setActiveSheet('admin');
+  }, [isOwner]);
+
+  const existingBudgetCategories = useMemo(
+    () => budgets.map((b) => b.category),
+    [budgets]
+  );
+
+  const txResetKey = useMemo(
+    () => `${month}|${filters.search}|${filters.type}|${filters.category}|${filters.wallet_id}`,
+    [month, filters.search, filters.type, filters.category, filters.wallet_id]
+  );
+
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 200);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    },
+    []
+  );
+
+  const showThemeToast = useCallback((nextTheme) => {
+    const meta = getThemeMeta(nextTheme);
+    setThemeToast(meta.toastLabel || meta.name);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setThemeToast(''), 2200);
+  }, []);
+
+  const handleSecretToggleTheme = useCallback(() => {
+    const nextTheme = getToggledTheme(theme);
+    onSelectTheme(nextTheme);
+    showThemeToast(nextTheme);
+  }, [theme, onSelectTheme, showThemeToast]);
+
+  const handleSelectThemeWithToast = useCallback(
+    (nextTheme) => {
+      onSelectTheme(nextTheme);
+      showThemeToast(nextTheme);
+    },
+    [onSelectTheme, showThemeToast]
+  );
+
+  const handleSyncClick = useCallback(() => void syncOfflineTransactions(), [syncOfflineTransactions]);
+
+  const isDeficit = Math.round(Number(summary?.netCashflow) || 0) < 0;
 
   return (
-    <div className="kd-app-shell relative">
-      {/* Radikal Gore crimson vignette overlay */}
-      <div className="gore-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true" />
+    <div className="kd-app-shell relative" data-deficit={isDeficit ? 'true' : 'false'}>
+      <div className="aura-mesh-glow" aria-hidden="true" />
 
       <Header
         onLock={onLock}
+        onToggleTheme={handleSecretToggleTheme}
         theme={theme}
         idleSecondsLeft={idleSecondsLeft}
         username={username}
+        displayName={displayName}
         avatarUrl={avatarUrl}
-        isOwner={isOwner}
-        onOpenAdmin={() => setAdminModalOpen(true)}
-        onOpenAvatarModal={() => setAvatarModalOpen(true)}
-        onEditUsername={() => setUsernameModalOpen(true)}
+        onOpenAvatarModal={handleOpenAvatarModal}
+        onPrefetchAvatarModal={prefetchAvatarModal}
+        onEditUsername={handleEditUsername}
         isOffline={isOffline}
         isSyncing={isSyncing}
         pendingCount={pendingTransactions.length}
         syncingCount={syncingCount}
-        onSync={() => void syncOfflineTransactions()}
+        onSync={handleSyncClick}
       />
 
-      <div className="relative z-10 mx-auto max-w-6xl lg:my-6 lg:px-4">
+      <div className="relative z-10 mx-auto max-w-6xl lg:my-4 lg:px-4">
         <div className="rpg-window-frame">
-          <main className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+          <main className="space-y-6 px-4 py-4 sm:px-6 sm:py-5">
             {errorMsg && (
-              <div className="pixel-card-sm bg-rose-600 px-4 py-3 font-mono text-xs font-bold text-white">
+              <div className="pixel-card-sm bg-rose-600 px-4 py-3 text-xs font-bold text-white">
                 {errorMsg}
               </div>
             )}
 
-            <nav
-              aria-label="Navigasi utama"
-              className="flex gap-2 border-b border-[var(--kd-border)] pb-3"
-            >
-              {[
-                { id: 'money', label: 'Duit', Icon: Wallet },
-                { id: 'work', label: 'Kerja', Icon: BriefcaseBusiness },
-              ].map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={activeView === id}
-                  onClick={() => setActiveView(id)}
-                  className={`pixel-btn-sm inline-flex items-center gap-2 px-4 py-2 font-mono text-xs font-bold ${
-                    activeView === id ? 'kd-accent-btn' : 'kd-surface-alt opacity-75 hover:opacity-100'
-                  }`}
+            {announcement?.message &&
+              dismissedAnnouncementAt !== (announcement.updatedAt || announcement.message) && (
+                <div
+                  role="status"
+                  className="pixel-card-sm kd-surface-alt flex items-start justify-between gap-2.5 border-emerald-500/40 px-3.5 py-2.5 font-mono text-xs"
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {label}
-                </button>
-              ))}
-            </nav>
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                    <p className="break-words font-bold">{announcement.message}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDismissAnnouncement}
+                    aria-label="Tutup pengumuman"
+                    className="shrink-0 rounded p-0.5 opacity-70 transition hover:opacity-100"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
-            {activeView === 'money' ? (
-              <>
-                <SummaryCards
-                  summary={summary}
-                  loading={loadingDashboard}
-                  hideBalance={hideBalance}
-                  onToggleHideBalance={handleToggleHideBalance}
-                  walletsCount={wallets.length}
-                  budgets={budgets}
-                  theme={theme}
-                  onQuickAddTx={() => setTxModalOpen(true)}
-                  onQuickTransfer={() => setTransferModalOpen(true)}
-                  onOpenBudgetModal={() => {
-                    setEditingBudget(null);
-                    setBudgetModalOpen(true);
+            <div className="flex justify-center">
+              <nav aria-label="Navigasi utama" className="aura-segmented">
+                <span
+                  aria-hidden="true"
+                  className="aura-segmented-indicator"
+                  style={{
+                    transform:
+                      activeView === 'work' ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)',
                   }}
                 />
+                {NAV_TABS.map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={activeView === id}
+                    onClick={() => setActiveView(id)}
+                    className="aura-segmented-btn"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
 
-                <WalletStrip
-                  wallets={wallets}
-                  selectedWalletId={filters.wallet_id}
-                  hideBalance={hideBalance}
-                  onSelectWallet={(walletId) => handleFilterChange({ wallet_id: walletId })}
-                  onAddWallet={() => setWalletModalOpen(true)}
-                  onOpenTransfer={() => setTransferModalOpen(true)}
-                  onDeleteWallet={handleDeleteWallet}
-                />
+            <div key={activeView} className="kd-tab-panel space-y-6">
+              {activeView === 'money' ? (
+                <>
+                  <SummaryCards
+                    summary={summary}
+                    prevSummary={prevSummary}
+                    month={month}
+                    loading={loadingDashboard}
+                    hideBalance={hideBalance}
+                    onToggleHideBalance={handleToggleHideBalance}
+                    walletsCount={wallets.length}
+                    budgets={budgets}
+                    theme={theme}
+                    onQuickAddTx={handleQuickAddTx}
+                    onQuickTransfer={handleQuickTransfer}
+                    onOpenBudgetModal={handleOpenBudgetModal}
+                    onPrefetchTx={prefetchTxModal}
+                    onPrefetchTransfer={prefetchTransferModal}
+                    onPrefetchBudget={prefetchBudgetModal}
+                  />
 
+                  <WalletStrip
+                    wallets={wallets}
+                    selectedWalletId={filters.wallet_id}
+                    hideBalance={hideBalance}
+                    theme={theme}
+                    onSelectWallet={handleSelectWallet}
+                    onAddWallet={handleAddWallet}
+                    onPrefetchAddWallet={prefetchWalletModal}
+                    onDeleteWallet={handleDeleteWallet}
+                  />
+
+                  <Suspense
+                    fallback={
+                      <div className="pixel-card kd-surface h-56 animate-pulse motion-reduce:animate-none" aria-label="Memuat analitik" />
+                    }
+                  >
+                    <AnalyticsSection
+                      summary={summary}
+                      days={days}
+                      onDaysChange={setDays}
+                      hideBalance={hideBalance}
+                      theme={theme}
+                    />
+                  </Suspense>
+
+                  <section className="space-y-4">
+                    <FilterBar
+                      filters={filters}
+                      wallets={wallets}
+                      month={month}
+                      onMonthChange={setMonth}
+                      onChange={handleFilterChange}
+                      onReset={handleResetFilters}
+                    />
+                    <TransactionList
+                      transactions={transactions}
+                      loading={loadingTransactions}
+                      hideBalance={hideBalance}
+                      theme={theme}
+                      resetKey={txResetKey}
+                    />
+                  </section>
+                </>
+              ) : (
                 <Suspense
                   fallback={
-                    <div className="pixel-card kd-surface h-56 animate-pulse" aria-label="Memuat analitik" />
+                    <div className="pixel-card kd-surface h-56 animate-pulse motion-reduce:animate-none" aria-label="Memuat catatan kerja" />
                   }
                 >
-                  <AnalyticsSection summary={summary} days={days} onDaysChange={setDays} theme={theme} />
+                  <WorkTracker />
                 </Suspense>
-
-                <section className="space-y-3.5">
-                  <FilterBar
-                    filters={filters}
-                    wallets={wallets}
-                    month={month}
-                    onMonthChange={setMonth}
-                    onChange={handleFilterChange}
-                    onReset={() => setFilters(INITIAL_FILTERS)}
-                  />
-                  <TransactionList
-                    transactions={transactions}
-                    loading={loadingTransactions}
-                  />
-                </section>
-              </>
-            ) : (
-              <WorkTracker />
-            )}
+              )}
+            </div>
           </main>
+
+          <footer className="flex items-center justify-center px-4 pb-5 pt-1 sm:px-6">
+            <a
+              href="https://saweria.co/kawalduit"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Support KawalDuit via Saweria"
+              className="pixel-btn-sm kd-surface-alt inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs font-bold opacity-80 transition hover:opacity-100"
+            >
+              <Coffee className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Support</span>
+            </a>
+          </footer>
         </div>
       </div>
+
+      {themeToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="kd-theme-toast kd-popover-in fixed left-1/2 top-20 z-[70] -translate-x-1/2 rounded-full px-4 py-2 text-xs font-bold"
+        >
+          {themeToast}
+        </div>
+      )}
 
       <Suspense fallback={null}>
         {budgetAlerts.length > 0 && (
           <BudgetAlertToast alerts={budgetAlerts} onDismiss={dismissBudgetAlerts} />
         )}
 
-        {txModalOpen && (
-          <TransactionModal
-            isOpen={txModalOpen}
-            wallets={wallets}
-            onClose={() => setTxModalOpen(false)}
-            onSubmit={handleCreateTransaction}
-          />
-        )}
-
-        {transferModalOpen && (
-          <TransferModal
-            isOpen={transferModalOpen}
-            wallets={wallets}
-            hideBalance={hideBalance}
-            onClose={() => setTransferModalOpen(false)}
-            onSubmit={handleCreateTransaction}
-          />
-        )}
-
-        {walletModalOpen && (
-          <WalletModal
-            isOpen={walletModalOpen}
-            onClose={() => setWalletModalOpen(false)}
-            onSubmit={handleCreateWallet}
-          />
-        )}
-
-        {budgetModalOpen && (
-          <BudgetModal
-            isOpen={budgetModalOpen}
-            editingBudget={editingBudget}
-            budgets={budgets}
-            existingCategories={budgets.map((b) => b.category)}
-            onClose={() => {
-              setBudgetModalOpen(false);
-              setEditingBudget(null);
-            }}
-            onSubmit={handleSaveBudget}
-            onDelete={handleDeleteBudget}
-          />
-        )}
-
-        {adminModalOpen && (
-          <AdminModal isOpen={adminModalOpen} onClose={() => setAdminModalOpen(false)} />
-        )}
-
-        {avatarModalOpen && (
-          <AvatarModal
-            isOpen={avatarModalOpen}
-            onClose={() => setAvatarModalOpen(false)}
-            username={username}
-            currentAvatarUrl={avatarUrl}
-            onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
-            theme={theme}
-            onSelectTheme={onSelectTheme}
-          />
-        )}
-
-        {usernameModalOpen && (
-          <UsernameModal
-            isOpen={usernameModalOpen}
-            username={username}
-            onClose={() => setUsernameModalOpen(false)}
-            onSaved={onUsernameUpdated}
-          />
-        )}
+        {(() => {
+          switch (activeSheet) {
+            case 'tx':
+              return (
+                <TransactionModal
+                  key="sheet-tx"
+                  isOpen
+                  wallets={wallets}
+                  transactions={transactions}
+                  onClose={() => closeSheet('tx')}
+                  onSubmit={handleCreateTransaction}
+                />
+              );
+            case 'transfer':
+              return (
+                <TransferModal
+                  key="sheet-transfer"
+                  isOpen
+                  wallets={wallets}
+                  hideBalance={hideBalance}
+                  onClose={() => closeSheet('transfer')}
+                  onSubmit={handleCreateTransaction}
+                />
+              );
+            case 'wallet':
+              return (
+                <WalletModal
+                  key="sheet-wallet"
+                  isOpen
+                  onClose={() => closeSheet('wallet')}
+                  onSubmit={handleCreateWallet}
+                />
+              );
+            case 'budget':
+              return (
+                <BudgetModal
+                  key="sheet-budget"
+                  isOpen
+                  editingBudget={editingBudget}
+                  budgets={budgets}
+                  existingCategories={existingBudgetCategories}
+                  onClose={() => closeSheet('budget')}
+                  onSubmit={handleSaveBudget}
+                  onDelete={handleDeleteBudget}
+                />
+              );
+            case 'admin':
+              return isOwner ? (
+                <AdminModal
+                  key="sheet-admin"
+                  isOpen
+                  onClose={() => closeSheet('admin')}
+                  onAnnouncementChange={handleAnnouncementChange}
+                />
+              ) : null;
+            case 'avatar':
+              return (
+                <AvatarModal
+                  key="sheet-avatar"
+                  isOpen
+                  onClose={() => closeSheet('avatar')}
+                  username={username}
+                  displayName={displayName}
+                  currentAvatarUrl={avatarUrl}
+                  onSaved={(nextUrl) => setAvatarUrl(nextUrl)}
+                  theme={theme}
+                  auraMode={auraMode}
+                  onToggleAuraMode={onToggleAuraMode}
+                  onOpenSettings={handleOpenSettings}
+                  onPrefetchSettings={prefetchSettingsModal}
+                />
+              );
+            case 'username':
+              return (
+                <UsernameModal
+                  key="sheet-username"
+                  isOpen
+                  username={username}
+                  displayName={displayName}
+                  onClose={() => closeSheet('username')}
+                  onSaved={onAccountUpdated}
+                />
+              );
+            case 'settings':
+              return (
+                <SettingsModal
+                  key="sheet-settings"
+                  isOpen
+                  onClose={() => closeSheet('settings')}
+                  username={username}
+                  displayName={displayName}
+                  isOwner={isOwner}
+                  theme={theme}
+                  onSelectTheme={handleSelectThemeWithToast}
+                  onEditAccount={handleEditUsername}
+                  onOpenPinSecurity={handleOpenPinSecurity}
+                  onOpenAdmin={handleOpenAdmin}
+                />
+              );
+            case 'pin-security':
+              return (
+                <PinSecurityModal
+                  key="sheet-pin-security"
+                  isOpen
+                  recoveryCode={recoveryCode}
+                  onClose={() => closeSheet('pin-security')}
+                />
+              );
+            default:
+              return null;
+          }
+        })()}
       </Suspense>
 
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Kembali ke atas"
+          title="Kembali ke atas"
+          className="pixel-btn-sm kd-accent-btn kd-safe-area-action fixed z-30 flex h-10 w-10 items-center justify-center font-mono text-base font-bold"
+        >
+          <ArrowUp className="h-4 w-4 stroke-[3]" />
+        </button>
+      )}
     </div>
   );
 }
@@ -629,22 +924,27 @@ function Dashboard({
 export default function App() {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [activeUser, setActiveUser] = useState('');
+  const [displayName, setDisplayName] = useState(null);
+  const [recoveryCode, setRecoveryCode] = useState('');
   const [restoringSession, setRestoringSession] = useState(true);
   const [theme, setTheme] = useState(getStoredTheme);
+  const [auraMode, setAuraMode] = useState(getStoredAuraMode);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(AUTO_LOCK_SECONDS);
   const lockDeadlineRef = useRef(Date.now() + AUTO_LOCK_MS);
 
   useEffect(() => {
     const activeTheme = saveTheme(theme, activeUser);
-    applyThemeToDocument(activeTheme);
+    applyThemeToDocument(activeTheme, auraMode);
     if (activeTheme !== theme) {
       setTheme(activeTheme);
     }
-  }, [activeUser, theme]);
+  }, [activeUser, theme, auraMode]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setActiveUser('');
+      setDisplayName(null);
+      setRecoveryCode('');
       setIsUnlocked(false);
     });
     return () => setUnauthorizedHandler(null);
@@ -658,6 +958,8 @@ export default function App() {
         if (!active) return;
         setAuthSession(user.username, '');
         setActiveUser(user.username);
+        setDisplayName(user.displayName || null);
+        setRecoveryCode(user.recovery_code || '');
         setTheme(getStoredTheme(user.username));
         setIsUnlocked(true);
       } catch (error) {
@@ -671,6 +973,8 @@ export default function App() {
             ) {
               setAuthSession(cachedUser.username, '');
               setActiveUser(cachedUser.username);
+              setDisplayName(cachedUser.displayName || null);
+              setRecoveryCode(cachedUser.recovery_code || '');
               setTheme(getStoredTheme(cachedUser.username));
               setIsUnlocked(true);
             }
@@ -691,6 +995,8 @@ export default function App() {
   const handleLock = useCallback(() => {
     clearAuthSession();
     setActiveUser('');
+    setDisplayName(null);
+    setRecoveryCode('');
     setIsUnlocked(false);
   }, []);
 
@@ -730,9 +1036,25 @@ export default function App() {
     };
   }, [isUnlocked, handleLock]);
 
-  function handleSelectTheme(nextTheme) {
-    setTheme(saveTheme(nextTheme, activeUser));
-  }
+  const handleSelectTheme = useCallback(
+    (nextTheme) => {
+      setTheme(saveTheme(nextTheme, activeUser));
+    },
+    [activeUser]
+  );
+
+  const handleToggleAuraMode = useCallback(() => {
+    setAuraMode((prev) => saveAuraMode(prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const handleAccountUpdated = useCallback((nextUsername, nextDisplayName) => {
+    if (typeof nextUsername === 'string' && nextUsername) {
+      setActiveUser(nextUsername);
+    }
+    if (nextDisplayName !== undefined) {
+      setDisplayName(nextDisplayName || null);
+    }
+  }, []);
 
   if (!isUnlocked) {
     if (restoringSession) {
@@ -748,6 +1070,7 @@ export default function App() {
         onUnlock={(unlockedUsername) => {
           const username = unlockedUsername || '';
           setActiveUser(username);
+          setDisplayName(null);
           setTheme(getStoredTheme(username));
           setIsUnlocked(true);
         }}
@@ -760,9 +1083,13 @@ export default function App() {
       onLock={handleLock}
       theme={theme}
       onSelectTheme={handleSelectTheme}
+      auraMode={auraMode}
+      onToggleAuraMode={handleToggleAuraMode}
       idleSecondsLeft={idleSecondsLeft}
       username={activeUser}
-      onUsernameUpdated={setActiveUser}
+      displayName={displayName}
+      recoveryCode={recoveryCode}
+      onAccountUpdated={handleAccountUpdated}
     />
   );
 }
