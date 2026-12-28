@@ -3,7 +3,7 @@
   "host": "kawalduit.pages.dev",
   "name": "KawalDuit",
   "launcherName": "KawalDuit",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "themeColor": "#0B111A",
   "themeColorDark": "#0B111A",
