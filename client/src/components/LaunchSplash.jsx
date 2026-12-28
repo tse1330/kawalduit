@@ -13,7 +13,7 @@ export default function LaunchSplash({ exiting = false, onExited }) {
     const timer = window.setTimeout(() => {
       setHidden(true);
       onExited?.();
-    }, 300);
+    }, 450);
     return () => window.clearTimeout(timer);
   }, [exiting, onExited]);
 
@@ -88,7 +88,7 @@ export default function LaunchSplash({ exiting = false, onExited }) {
       <footer className="kd-launch-footer">
         <span className="kd-launch-security">
           <Lock size={12} strokeWidth={2.2} aria-hidden="true" />
-          Secured by KawalDuit Ledger
+          Secured by KawalDuit Vault
         </span>
         <span className="kd-launch-version">{APP_VERSION_LABEL}</span>
       </footer>

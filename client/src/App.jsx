@@ -1075,8 +1075,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const minTimer = window.setTimeout(() => setSplashMinDone(true), 1100);
-    const maxTimer = window.setTimeout(() => setSplashForceDone(true), 2500);
+    const minTimer = window.setTimeout(() => setSplashMinDone(true), 2300);
+    const maxTimer = window.setTimeout(() => setSplashForceDone(true), 4000);
     return () => {
       window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
