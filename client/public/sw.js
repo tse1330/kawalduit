@@ -1,5 +1,13 @@
-const CACHE_NAME = 'kawalduit-v3';
-const PRECACHE_URLS = ['/', '/theme-boot.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'kawalduit-v4';
+const PRECACHE_URLS = [
+  '/',
+  '/theme-boot.js',
+  '/manifest.json',
+  '/icon-192.png?v=2',
+  '/icon-512.png?v=2',
+  '/apple-touch-icon.png?v=2',
+  '/favicon.svg?v=2',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
