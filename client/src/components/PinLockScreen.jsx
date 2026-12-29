@@ -21,7 +21,7 @@ import {
   verifyCredentials,
 } from '../lib/api';
 import { PIN_REGEX, USERNAME_REGEX, validatePinStrength } from '../../../shared/pinValidation';
-import { fetchLatestAppVersion, getInitialAppVersion } from '../lib/version';
+import useAppVersion from '../hooks/useAppVersion';
 
 export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
   const [tab, setTab] = useState('login');
@@ -35,21 +35,15 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
   const [pendingRecovery, setPendingRecovery] = useState(null);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [appVersion, setAppVersion] = useState(() => getInitialAppVersion());
+  const appVersion = useAppVersion();
   const copyTimerRef = useRef(null);
 
-  useEffect(() => {
-    let active = true;
-    fetchLatestAppVersion().then((latest) => {
-      if (active && latest && latest !== appVersion) {
-        setAppVersion(latest);
-      }
-    });
-    return () => {
-      active = false;
+  useEffect(
+    () => () => {
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
+    },
+    []
+  );
 
   function switchTab(nextTab, { nextSuccess = '', nextRecoveryCode = '' } = {}) {
     setTab(nextTab);
@@ -528,7 +522,7 @@ export default function PinLockScreen({ onUnlock, theme = 'aura' }) {
       </div>
 
       <footer className="kd-auth-footer relative z-10 mt-auto flex w-full items-center justify-center gap-3 border-t py-3 font-mono text-xs">
-        <span>KawalDuit v{appVersion}</span>
+        <span>{appVersion ? `KawalDuit ${appVersion}` : 'KawalDuit'}</span>
         <span aria-hidden="true">·</span>
         <a
           href="https://github.com/tse1330/kawalduit/releases/latest"

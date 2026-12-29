@@ -633,7 +633,8 @@ function Dashboard({
         avatarUrl={avatarUrl}
         onOpenAvatarModal={handleOpenAvatarModal}
         onPrefetchAvatarModal={prefetchAvatarModal}
-        onEditUsername={handleEditUsername}
+        pinEnabled
+        onOpenPinSecurity={handleOpenPinSecurity}
         isOffline={isOffline}
         isSyncing={isSyncing}
         pendingCount={pendingTransactions.length}

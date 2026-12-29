@@ -33,9 +33,25 @@
   top: 0;
   left: 0;
   right: 0;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: clamp(12px, calc(10px + env(safe-area-inset-top, 0px)), 24px);
+  padding-bottom: 12px;
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease,
+    backdrop-filter 200ms ease;
+}
+
+.kd-header-avatar {
+  border: 1.5px solid color-mix(in srgb, var(--kd-accent) 65%, transparent);
+  background: color-mix(in srgb, var(--kd-accent) 14%, var(--kd-surface-solid, transparent));
+  color: var(--kd-text);
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.kd-header-name {
+  color: var(--kd-text);
+  opacity: 0.9;
+  transition: color 200ms ease, opacity 200ms ease;
 }
 
 .kd-modal-overlay {
@@ -365,8 +381,16 @@
 }
 
 /* Sync indicator */
+:root {
+  --kd-signal-track: rgba(148, 163, 184, 0.32);
+}
+
 .kd-sync-indicator--online {
-  color: var(--kd-muted);
+  color: #10B981;
+}
+
+.kd-sync-indicator--slow {
+  color: #F59E0B;
 }
 
 .kd-sync-indicator--syncing,
@@ -375,7 +399,7 @@
 }
 
 .kd-sync-indicator--offline {
-  color: #f59e0b;
+  color: #EF4444;
 }
 
 .kd-sync-count {
