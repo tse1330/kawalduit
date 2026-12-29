@@ -24,6 +24,7 @@ html[data-theme='8bit'] {
   --kd-shadow-frame: none;
   --kd-heading-font: 'Press Start 2P', monospace;
   --kd-body-font: 'Space Mono', ui-monospace, SFMono-Regular, monospace;
+  --kd-signal-track: rgba(168, 156, 161, 0.28);
   --kd-gothic-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/svg%3E");
   --kd-gothic-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg transform='translate(16 0) scale(-1 1)'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/g%3E%3C/svg%3E");
   --kd-gothic-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cg transform='translate(0 16) scale(1 -1)'%3E%3Cpath fill='%234A3D44' d='M0 0h16v2H2v14H0zM4 4h6v2H6v4H4zM10 10h4v2h-2v2h-2z'/%3E%3C/g%3E%3C/svg%3E");
@@ -154,6 +155,18 @@ html[data-theme='8bit'] .kd-lock-btn {
   color: #EFEAEB;
 }
 
+html[data-theme='8bit'] .kd-lock-btn--active {
+  border-color: #8C2D3A;
+  background-color: #2A161A;
+  color: #EFEAEB;
+}
+
+html[data-theme='8bit'] .kd-lock-btn--inactive {
+  border-color: #3E3338;
+  background-color: #141113;
+  color: #85787D;
+}
+
 html[data-theme='8bit'] .kd-transfer-btn:hover:not(:disabled),
 html[data-theme='8bit'] .kd-lock-btn:hover:not(:disabled) {
   background-color: #241D21;
@@ -162,6 +175,19 @@ html[data-theme='8bit'] .kd-lock-btn:hover:not(:disabled) {
 html[data-theme='8bit'] .kd-header {
   border-bottom: 1px solid #4A3D44;
   background-color: #0B090A;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-theme='8bit'] .kd-header-avatar {
+  border: 1px solid #4A3D44;
+  background-color: #141113;
+  color: #EFEAEB;
+}
+
+html[data-theme='8bit'] .kd-header-name {
+  color: #EFEAEB;
+  opacity: 0.88;
 }
 
 html[data-theme='8bit'] .kd-header h1 {

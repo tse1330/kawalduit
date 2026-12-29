@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
+import useNetworkStatus from '../hooks/useNetworkStatus';
+
+const BARS = [
+  { x: 2, y: 16, width: 3.5, height: 6 },
+  { x: 7.5, y: 12, width: 3.5, height: 10 },
+  { x: 13, y: 8, width: 3.5, height: 14 },
+  { x: 18.5, y: 4, width: 3.5, height: 18 },
+];
 
 export default function SyncStatusIndicator({
-  theme,
   isOffline,
   isSyncing,
   pendingCount,
@@ -10,25 +17,46 @@ export default function SyncStatusIndicator({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const indicatorRef = useRef(null);
-  const displayCount = pendingCount;
+  const network = useNetworkStatus();
+
+  const effectiveOffline = isOffline || !network.isOnline;
+  const activeBars = effectiveOffline ? 1 : network.bars;
+  const signalColor = effectiveOffline ? '#EF4444' : network.color;
+  const isSlow = !effectiveOffline && network.tier === 'slow';
   const showSyncing = isSyncing && pendingCount > 0;
-  const signalColor = isOffline ? '#ef4444' : '#22c55e';
-  const statusText = isOffline
+  const displayCount = pendingCount;
+
+  const statusText = effectiveOffline
     ? pendingCount
       ? `Offline • ${pendingCount} menunggu sync`
       : 'Offline • Disimpan lokal'
     : showSyncing
       ? `Menyinkronkan ${syncingCount || pendingCount} transaksi...`
       : pendingCount
-        ? `Online • ${pendingCount} transaksi menunggu sync`
-        : 'Online • Tersinkron';
-  const signalState = isOffline
+        ? `${network.label} • ${pendingCount} transaksi menunggu sync`
+        : isSlow
+          ? `${network.label} • Koneksi lambat`
+          : `${network.label} • Tersinkron`;
+
+  const signalMeta =
+    !effectiveOffline && (network.downlink !== null || network.rtt !== null)
+      ? [
+          network.downlink !== null ? `${network.downlink.toFixed(1)} Mbps` : null,
+          network.rtt !== null ? `${Math.round(network.rtt)} ms` : null,
+        ]
+          .filter(Boolean)
+          .join(' • ')
+      : '';
+
+  const signalState = effectiveOffline
     ? 'offline'
     : showSyncing
       ? 'syncing'
       : pendingCount
         ? 'pending'
-        : 'online';
+        : isSlow
+          ? 'slow'
+          : 'online';
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -62,28 +90,37 @@ export default function SyncStatusIndicator({
         aria-label={`Status koneksi: ${statusText}`}
         aria-controls="sync-status-popover"
         aria-expanded={isOpen}
-        className="kd-sync-button relative flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="kd-sync-button relative flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
       >
         <svg
           viewBox="0 0 24 24"
-          className={`h-5 w-5 ${showSyncing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
-          fill="currentColor"
-          style={{ color: signalColor }}
+          className={`h-[18px] w-[18px] ${showSyncing ? 'animate-pulse motion-reduce:animate-none' : ''}`}
           aria-hidden="true"
         >
-          <rect x="2" y="16" width="3.5" height="6" rx=".5" />
-          <rect x="7.5" y="12" width="3.5" height="10" rx=".5" />
-          <rect x="13" y="8" width="3.5" height="14" rx=".5" />
-          <rect x="18.5" y="4" width="3.5" height="18" rx=".5" />
-          {isOffline && (
+          {BARS.map((bar, index) => {
+            const isActive = index < activeBars;
+            return (
+              <rect
+                key={bar.x}
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+                rx="0.75"
+                fill={isActive ? signalColor : 'var(--kd-signal-track)'}
+                opacity={effectiveOffline && isActive ? 0.65 : 1}
+              />
+            );
+          })}
+          {effectiveOffline && (
             <line
               x1="4"
               y1="20"
               x2="20"
               y2="4"
-              stroke="currentColor"
+              stroke={signalColor}
               strokeLinecap="round"
-              strokeWidth="2.5"
+              strokeWidth="2.4"
             />
           )}
         </svg>
@@ -98,13 +135,16 @@ export default function SyncStatusIndicator({
         id="sync-status-popover"
         className="kd-sync-popover pixel-card kd-surface absolute right-0 top-full z-[60] mt-2 w-max max-w-[calc(100vw-2rem)] p-3 font-mono text-xs"
       >
-        <p aria-live="polite" aria-atomic="true">{statusText}</p>
-        {!isOffline && displayCount > 0 && (
+        <p aria-live="polite" aria-atomic="true" className="font-semibold">
+          {statusText}
+        </p>
+        {signalMeta && (
+          <p className="mt-1 text-[10px] opacity-70">{signalMeta}</p>
+        )}
+        {!effectiveOffline && displayCount > 0 && (
           <button
             type="button"
-            onClick={() => {
-              onSync();
-            }}
+            onClick={() => onSync?.()}
             disabled={showSyncing}
             className="pixel-btn-sm kd-accent-btn mt-2 px-2.5 py-1.5 font-bold disabled:opacity-60"
           >
