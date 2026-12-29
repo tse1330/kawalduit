@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
-import clientPkg from '../../package.json';
+import useAppVersion from '../hooks/useAppVersion';
 
 const SPINNER_DOTS = [0, 1, 2, 3, 4];
-const APP_VERSION_LABEL = `v${String(clientPkg?.version || '1.0.5').replace(/^v/i, '')}`;
 
 export default function LaunchSplash({ exiting = false, onExited, isLight }) {
   const [hidden, setHidden] = useState(false);
+  const appVersion = useAppVersion();
   const resolvedIsLight =
     typeof isLight === 'boolean'
       ? isLight
@@ -96,7 +96,7 @@ export default function LaunchSplash({ exiting = false, onExited, isLight }) {
           <Lock size={12} strokeWidth={2.2} aria-hidden="true" />
           Secured by KawalDuit Vault
         </span>
-        <span className="kd-launch-version">{APP_VERSION_LABEL}</span>
+        <span className="kd-launch-version">{appVersion}</span>
       </footer>
     </div>
   );

@@ -1,16 +1,25 @@
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/tse1330/kawalduit/releases/latest';
 const CACHE_KEY = 'kd_latest_app_version';
 const CACHE_TTL_MS = 30 * 60 * 1000;
-const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+const SEMVER_CORE_PATTERN = /^v?(\d+\.\d+\.\d+)/i;
 
-function normalizeVersion(value) {
-  const cleaned = String(value || '').trim().replace(/^v/i, '');
-  return SEMVER_PATTERN.test(cleaned) ? cleaned : '';
+function extractCoreVersion(value) {
+  const match = String(value || '').trim().match(SEMVER_CORE_PATTERN);
+  return match ? match[1] : '';
+}
+
+const RAW_BUILD_VERSION = typeof __APP_VERSION__ !== 'undefined' ? String(__APP_VERSION__).trim() : '';
+const IS_DEV_BUILD = /-dev$/i.test(RAW_BUILD_VERSION);
+
+function formatDisplayVersion(value, isDev = IS_DEV_BUILD) {
+  const core = extractCoreVersion(value);
+  if (!core) return '';
+  return isDev ? `v${core}-dev` : `v${core}`;
 }
 
 function compareCoreVersions(a, b) {
-  const left = a.split(/[+-]/)[0].split('.').map(Number);
-  const right = b.split(/[+-]/)[0].split('.').map(Number);
+  const left = extractCoreVersion(a).split('.').map(Number);
+  const right = extractCoreVersion(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) {
     const diff = (left[i] || 0) - (right[i] || 0);
     if (diff !== 0) return diff;
@@ -19,22 +28,23 @@ function compareCoreVersions(a, b) {
 }
 
 function pickNewerVersion(baseVersion, candidateVersion) {
-  if (!candidateVersion) return baseVersion;
-  if (!baseVersion) return candidateVersion;
-  return compareCoreVersions(candidateVersion, baseVersion) > 0
-    ? candidateVersion
-    : baseVersion;
+  const baseCore = extractCoreVersion(baseVersion);
+  const candidateCore = extractCoreVersion(candidateVersion);
+  if (!candidateCore) return formatDisplayVersion(baseCore);
+  if (!baseCore) return formatDisplayVersion(candidateCore);
+  return compareCoreVersions(candidateCore, baseCore) > 0
+    ? formatDisplayVersion(candidateCore)
+    : formatDisplayVersion(baseCore);
 }
 
-export const APP_VERSION =
-  normalizeVersion(typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '') || '1.0.5';
+export const APP_VERSION = formatDisplayVersion(RAW_BUILD_VERSION);
 
 function readCachedRelease() {
   try {
     const raw = window.localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    const version = normalizeVersion(parsed?.version);
+    const version = extractCoreVersion(parsed?.version);
     const checkedAt = Number(parsed?.checkedAt);
     if (!version || !Number.isFinite(checkedAt)) return null;
     return { version, checkedAt };
@@ -43,11 +53,11 @@ function readCachedRelease() {
   }
 }
 
-function writeCachedRelease(version) {
+function writeCachedRelease(coreVersion) {
   try {
     window.localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ version, checkedAt: Date.now() })
+      JSON.stringify({ version: coreVersion, checkedAt: Date.now() })
     );
   } catch {
     // Ignore storage quota or privacy-mode errors.
@@ -82,11 +92,11 @@ export async function fetchLatestAppVersion() {
     });
     if (!response.ok) return fallback;
     const data = await response.json();
-    const latestVersion = normalizeVersion(data?.tag_name);
-    if (!latestVersion) return fallback;
+    const latestCore = extractCoreVersion(data?.tag_name);
+    if (!latestCore) return fallback;
 
-    writeCachedRelease(latestVersion);
-    return pickNewerVersion(APP_VERSION, latestVersion);
+    writeCachedRelease(latestCore);
+    return pickNewerVersion(APP_VERSION, latestCore);
   } catch {
     return fallback;
   } finally {

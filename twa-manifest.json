@@ -20,7 +20,7 @@
     "alias": "kawalduit"
   },
   "appVersionCode": 1,
-  "appVersionName": "1.0.0",
+  "appVersionName": "0.0.0",
   "webManifestUrl": "https://kawalduit.pages.dev/manifest.json",
   "fallbackType": "customtabs"
 }
