@@ -35,15 +35,12 @@ jobs:
         id: release
         env:
           BUMP: ${{ inputs.bump || 'patch' }}
-          RUN_NUMBER: ${{ github.run_number }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ ! "$RUN_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "Invalid GitHub run number" >&2
-            exit 1
-          fi
           case "$BUMP" in
             patch|minor|major) ;;
             *) echo "Invalid SemVer bump: $BUMP" >&2; exit 1 ;;
@@ -55,7 +52,16 @@ jobs:
               head -n 1 || true
           )"
           previous_tag="$latest_tag"
-          if [[ -z "$latest_tag" ]]; then
+
+          if [[ "$REF_TYPE" == "tag" && "$REF_NAME" =~ ^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            version="${REF_NAME#v}"
+            previous_tag="$(
+              git tag --sort=-v:refname |
+                grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
+                grep -vx "v$version" |
+                head -n 1 || true
+            )"
+          elif [[ -z "$latest_tag" ]]; then
             version="1.0.0"
           else
             IFS=. read -r major minor patch <<< "${latest_tag#v}"
@@ -65,6 +71,17 @@ jobs:
               patch) patch=$((patch + 1)) ;;
             esac
             version="$major.$minor.$patch"
+          fi
+
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Invalid resolved version: '$version'" >&2
+            exit 1
+          fi
+
+          IFS=. read -r v_major v_minor v_patch <<< "$version"
+          version_code=$((10#$v_major * 10000 + 10#$v_minor * 100 + 10#$v_patch))
+          if (( version_code < 1 )); then
+            version_code=1
           fi
 
           changelog_file="$RUNNER_TEMP/release-changelog.md"
@@ -132,6 +149,7 @@ jobs:
 
           {
             echo "version=$version"
+            echo "version_code=$version_code"
             echo "tag=v$version"
             echo "title=KawalDuit Android v$version"
             echo "previous_tag=$previous_tag"
@@ -164,13 +182,24 @@ jobs:
 
       - name: Set app version
         env:
-          RUN_NUMBER: ${{ github.run_number }}
           APP_VERSION: ${{ steps.release.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.release.outputs.version_code }}
+        shell: bash
         run: |
-          jq --argjson code "$RUN_NUMBER" --arg name "$APP_VERSION" \
-            '.appVersionCode = $code | .appVersionName = $name' \
+          set -euo pipefail
+          if [[ -z "$APP_VERSION" || "$APP_VERSION" == "null" || ! "$APP_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Invalid APP_VERSION: '$APP_VERSION'" >&2
+            exit 1
+          fi
+          if [[ ! "$APP_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid APP_VERSION_CODE: '$APP_VERSION_CODE'" >&2
+            exit 1
+          fi
+          jq --argjson code "$APP_VERSION_CODE" --arg name "$APP_VERSION" \
+            '.appVersionCode = $code | .appVersionName = $name | .appVersion = $name' \
             twa-manifest.json > twa-manifest.tmp
           mv twa-manifest.tmp twa-manifest.json
+          grep -E '"appVersion(Name|Code)?"' twa-manifest.json
 
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
@@ -183,7 +212,20 @@ jobs:
           cat ~/.bubblewrap/config.json
 
       - name: Update Android project
-        run: yes y | bubblewrap update --skipVersionUpgrade
+        env:
+          APP_VERSION: ${{ steps.release.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.release.outputs.version_code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes y | bubblewrap update --skipVersionUpgrade --appVersionName="$APP_VERSION"
+          for gradle_file in app/build.gradle android/app/build.gradle; do
+            if [[ -f "$gradle_file" ]]; then
+              sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $APP_VERSION_CODE/g" "$gradle_file"
+              sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"$APP_VERSION\"/g" "$gradle_file"
+              grep -E 'version(Code|Name)' "$gradle_file"
+            fi
+          done
 
       - name: Build signed APK
         env:
