@@ -100,7 +100,7 @@ function Header({
 
   return (
     <header className="kd-header sticky top-0 z-30">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-10">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-[clamp(14px,4vw,24px)] sm:gap-3 lg:px-10">
         <div className="flex min-w-0 items-center">
           <button
             type="button"
@@ -109,13 +109,13 @@ function Header({
             onTouchStart={onPrefetchAvatarModal}
             title={fullIdentity ? `Profil & Pengaturan (${fullIdentity})` : 'Profil & Pengaturan'}
             aria-label={fullIdentity ? `Buka pengaturan profil ${fullIdentity}` : 'Buka pengaturan profil'}
-            className="flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full pr-1 text-left transition hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            className="flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full pr-1 text-left transition hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current sm:gap-2"
           >
             <span
-              className={`kd-header-avatar flex shrink-0 items-center justify-center overflow-hidden text-[11px] font-bold tracking-wide ${
+              className={`kd-header-avatar flex h-[clamp(30px,8vw,38px)] w-[clamp(30px,8vw,38px)] shrink-0 items-center justify-center overflow-hidden text-[11px] font-bold tracking-wide ${
                 isRetro
-                  ? 'pixel-badge kd-gothic-icon-frame kd-surface h-9 w-9'
-                  : 'h-9 w-9 rounded-full'
+                  ? 'pixel-badge kd-gothic-icon-frame kd-surface'
+                  : 'rounded-full'
               }`}
             >
               {showAvatarImage ? (
@@ -128,7 +128,7 @@ function Header({
               ) : initials ? (
                 <span aria-hidden="true">{initials}</span>
               ) : isRetro ? (
-                <GothicCrestSvg className="h-7 w-7" />
+                <GothicCrestSvg className="h-[72%] w-[72%]" />
               ) : (
                 <Wallet className="h-4 w-4 stroke-[2]" />
               )}
@@ -136,7 +136,7 @@ function Header({
 
             {fullIdentity && (
               <span
-                className={`kd-header-name min-w-0 max-w-[78px] truncate text-xs font-semibold sm:max-w-[180px] ${
+                className={`kd-header-name min-w-0 max-w-[clamp(56px,22vw,150px)] truncate text-xs font-semibold ${
                   isRetro ? 'font-mono' : ''
                 }`}
               >
@@ -158,8 +158,8 @@ function Header({
           title="KAWALDUIT"
           className={`kd-heading-accent shrink-0 select-none touch-manipulation whitespace-nowrap bg-transparent px-1 py-1 focus:outline-none ${
             isRetro
-              ? 'font-pixel text-[11px] tracking-tight sm:text-sm'
-              : 'text-sm font-extrabold tracking-[0.16em] sm:text-[15px] sm:tracking-[0.18em]'
+              ? 'font-pixel text-[clamp(10px,3vw,14px)] tracking-tight'
+              : 'text-[clamp(13px,3.8vw,17px)] font-extrabold tracking-[clamp(0.12em,0.4vw,0.22em)]'
           }`}
         >
           KAWALDUIT
@@ -185,7 +185,7 @@ function Header({
                   ? `Kunci (${idleSecondsLeft}s)`
                   : 'Kunci sesi'
             }
-            className={`kd-lock-btn inline-flex h-9 shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-semibold transition ${
+            className={`kd-lock-btn inline-flex h-[clamp(32px,8.5vw,38px)] min-w-[clamp(32px,8.5vw,38px)] shrink-0 items-center justify-center gap-1 px-2 text-xs font-semibold transition ${
               pinEnabled ? 'kd-lock-btn--active' : 'kd-lock-btn--inactive'
             } ${isRetro ? 'pixel-btn-sm' : 'rounded-full border'} ${
               showAutoLockWarning ? 'animate-pulse bg-rose-600 text-white' : ''
