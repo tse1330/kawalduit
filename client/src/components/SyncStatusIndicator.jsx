@@ -90,7 +90,7 @@ export default function SyncStatusIndicator({
         aria-label={`Status koneksi: ${statusText}`}
         aria-controls="sync-status-popover"
         aria-expanded={isOpen}
-        className="kd-sync-button relative flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+        className="kd-sync-button relative flex h-[clamp(32px,8.5vw,38px)] w-[clamp(32px,8.5vw,38px)] shrink-0 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
       >
         <svg
           viewBox="0 0 24 24"

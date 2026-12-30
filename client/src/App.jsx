@@ -951,6 +951,21 @@ export default function App() {
   const lastBackgroundAtRef = useRef(null);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || window.navigator?.standalone !== true) return;
+    const probe = document.createElement('div');
+    probe.style.cssText =
+      'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
+    document.body.appendChild(probe);
+    const insetTop = parseFloat(window.getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    if (insetTop > 0) return;
+    const minDim = Math.min(window.screen.width || 0, window.screen.height || 0);
+    const maxDim = Math.max(window.screen.width || 0, window.screen.height || 0);
+    const fallbackPx = maxDim >= 852 ? 59 : minDim >= 375 && maxDim >= 812 ? 47 : 20;
+    document.documentElement.style.setProperty('--safe-top-fallback', `${fallbackPx}px`);
+  }, []);
+
+  useEffect(() => {
     const activeTheme = saveTheme(theme, activeUser);
     applyThemeToDocument(activeTheme, auraMode);
     if (activeTheme !== theme) {
