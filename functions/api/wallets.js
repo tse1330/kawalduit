@@ -1,14 +1,13 @@
-import { ALLOWED_WALLET_TYPES, jsonResponse, parseJsonBody } from '../../shared/d1.js';
+import {
+  ALLOWED_WALLET_TYPES,
+  jsonResponse,
+  parseJsonBody,
+  reconcileUserWallets,
+} from '../../shared/d1.js';
 
 export async function onRequestGet({ env, data }) {
   const userId = data.user.id;
-  const { results: wallets } = await env.DB.prepare(
-    'SELECT id, name, type, balance FROM wallets WHERE user_id = ? AND COALESCE(is_archived, 0) = 0 ORDER BY id ASC'
-  )
-    .bind(userId)
-    .all();
-
-  const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
+  const { wallets, totalBalance } = await reconcileUserWallets(env.DB, userId);
   return jsonResponse({ wallets, totalBalance });
 }
 
@@ -43,14 +42,15 @@ export async function onRequestPost({ request, env, data }) {
     );
   }
 
+  const nowIso = new Date().toISOString();
   const insertResult = await env.DB.prepare(
-    'INSERT INTO wallets (user_id, name, type, balance) VALUES (?, ?, ?, ?)'
+    'INSERT INTO wallets (user_id, name, type, balance, initial_balance, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
   )
-    .bind(userId, name, type, balance)
+    .bind(userId, name, type, balance, balance, nowIso)
     .run();
 
   const wallet = await env.DB.prepare(
-    'SELECT id, name, type, balance FROM wallets WHERE id = ? AND user_id = ?'
+    'SELECT id, name, type, balance, updated_at FROM wallets WHERE id = ? AND user_id = ?'
   )
     .bind(insertResult.meta.last_row_id, userId)
     .first();

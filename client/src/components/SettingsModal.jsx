@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Check, ChevronRight, Lock, Shield, UserRoundPen, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, ChevronRight, Lock, RefreshCw, Shield, UserRoundPen, X } from 'lucide-react';
 import { THEMES } from '../lib/themes';
 import useSwipeDismiss from '../hooks/useSwipeDismiss';
 
@@ -14,17 +14,41 @@ export default function SettingsModal({
   onEditAccount,
   onOpenPinSecurity,
   onOpenAdmin,
+  onReconcileWallets,
 }) {
   const { sheetRef, handleProps, sheetProps } = useSwipeDismiss(onClose, isOpen);
+  const [confirmReconcile, setConfirmReconcile] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+  const [reconcileError, setReconcileError] = useState('');
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen) {
+      setConfirmReconcile(false);
+      setReconciling(false);
+      setReconcileError('');
+      return undefined;
+    }
     function onKeyDown(e) {
       if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
+
+  async function handleConfirmReconcile() {
+    if (!onReconcileWallets || reconciling) return;
+    setReconciling(true);
+    setReconcileError('');
+    try {
+      await onReconcileWallets();
+      setConfirmReconcile(false);
+      onClose();
+    } catch (err) {
+      setReconcileError(err?.message || 'Gagal menghitung ulang saldo dompet.');
+    } finally {
+      setReconciling(false);
+    }
+  }
 
   if (!isOpen) return null;
 
@@ -179,6 +203,61 @@ export default function SettingsModal({
             </button>
           )}
         </section>
+
+        {onReconcileWallets && (
+          <section className="mt-5 space-y-2 font-mono" aria-label="Dompet dan data">
+            <h3 className="mb-2 text-xs font-bold uppercase opacity-80">Dompet & Data</h3>
+            {!confirmReconcile ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setReconcileError('');
+                  setConfirmReconcile(true);
+                }}
+                className="pixel-card-sm kd-surface-alt flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:opacity-90"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <RefreshCw className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold">Hitung Ulang Saldo Dompet</p>
+                    <p className="truncate text-[11px] opacity-65">Sinkronkan saldo dengan riwayat D1</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="pixel-card-sm kd-surface-alt space-y-2.5 border-emerald-500/40 px-3.5 py-3">
+                <p className="text-[11px] leading-relaxed opacity-85">
+                  Hitung ulang saldo semua dompet berdasarkan riwayat transaksi valid di server D1?
+                </p>
+                {reconcileError && (
+                  <p className="text-[11px] font-bold text-rose-400">{reconcileError}</p>
+                )}
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={reconciling}
+                    onClick={() => {
+                      setConfirmReconcile(false);
+                      setReconcileError('');
+                    }}
+                    className="pixel-btn-sm kd-surface px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reconciling}
+                    onClick={handleConfirmReconcile}
+                    className="pixel-btn-sm kd-accent-btn px-3 py-1.5 text-[11px] font-bold disabled:opacity-50"
+                  >
+                    {reconciling ? 'Menghitung...' : 'Ya, Hitung Ulang'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="mt-5 flex items-center justify-end border-t border-current/10 pt-3 font-mono">
           <button

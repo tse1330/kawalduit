@@ -265,6 +265,8 @@ export async function ensureMultiUserSchema(db, env) {
     await ensureColumns(db, 'wallets', {
       user_id: "TEXT NOT NULL DEFAULT 'niko'",
       is_archived: 'INTEGER NOT NULL DEFAULT 0',
+      initial_balance: 'INTEGER NOT NULL DEFAULT 0',
+      updated_at: 'TEXT',
     });
 
     await ensureColumns(db, 'transactions', {
@@ -570,15 +572,16 @@ export function buildBalanceStatements(
     : guardTransactionId === undefined
       ? ''
       : ' AND EXISTS (SELECT 1 FROM transactions WHERE id = ? AND user_id = ?)';
+  const nowIso = new Date().toISOString();
   const stmt = db.prepare(
-    `UPDATE wallets SET balance = balance + ? WHERE id = ? AND user_id = ?${guard}`
+    `UPDATE wallets SET balance = balance + ?, updated_at = ? WHERE id = ? AND user_id = ?${guard}`
   );
   const bind = (amount, walletId) =>
     clientTxId
-      ? stmt.bind(amount, walletId, userId, userId, clientTxId)
+      ? stmt.bind(amount, nowIso, walletId, userId, userId, clientTxId)
       : guardTransactionId === undefined
-        ? stmt.bind(amount, walletId, userId)
-        : stmt.bind(amount, walletId, userId, guardTransactionId, userId);
+        ? stmt.bind(amount, nowIso, walletId, userId)
+        : stmt.bind(amount, nowIso, walletId, userId, guardTransactionId, userId);
 
   if (tx.type === 'INCOME') {
     return [bind(delta, tx.wallet_id)];
@@ -590,6 +593,105 @@ export function buildBalanceStatements(
     return [bind(-delta, tx.wallet_id), bind(delta, tx.to_wallet_id)];
   }
   return [];
+}
+
+function toSafeInt(value) {
+  const num = Number(value);
+  return Number.isSafeInteger(num) ? num : 0;
+}
+
+export async function reconcileUserWallets(db, userId, { forceUpdateTimestamp = false } = {}) {
+  const [walletsRes, txRes] = await db.batch([
+    db.prepare(
+      'SELECT id, name, type, balance, COALESCE(initial_balance, 0) AS initial_balance, COALESCE(is_archived, 0) AS is_archived, updated_at FROM wallets WHERE user_id = ? ORDER BY id ASC'
+    ).bind(userId),
+    db.prepare(
+      'SELECT type, amount, wallet_id, to_wallet_id FROM transactions WHERE user_id = ? AND COALESCE(balance_applied, 1) = 1'
+    ).bind(userId),
+  ]);
+
+  const walletRows = walletsRes?.results || [];
+  if (walletRows.length === 0) {
+    return { wallets: [], totalBalance: 0, updatedCount: 0, changes: [] };
+  }
+
+  const expectedById = new Map();
+  for (const w of walletRows) {
+    expectedById.set(w.id, toSafeInt(w.initial_balance));
+  }
+
+  for (const tx of txRes?.results || []) {
+    const amount = toSafeInt(tx.amount);
+    if (amount <= 0) continue;
+    const type = typeof tx.type === 'string' ? tx.type.toUpperCase() : '';
+    if (type === 'INCOME') {
+      if (expectedById.has(tx.wallet_id)) {
+        expectedById.set(tx.wallet_id, expectedById.get(tx.wallet_id) + amount);
+      }
+    } else if (type === 'EXPENSE') {
+      if (expectedById.has(tx.wallet_id)) {
+        expectedById.set(tx.wallet_id, expectedById.get(tx.wallet_id) - amount);
+      }
+    } else if (type === 'TRANSFER') {
+      if (expectedById.has(tx.wallet_id)) {
+        expectedById.set(tx.wallet_id, expectedById.get(tx.wallet_id) - amount);
+      }
+      if (tx.to_wallet_id !== null && tx.to_wallet_id !== undefined && expectedById.has(tx.to_wallet_id)) {
+        expectedById.set(tx.to_wallet_id, expectedById.get(tx.to_wallet_id) + amount);
+      }
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const statements = [];
+  const changes = [];
+  const activeWallets = [];
+
+  for (const w of walletRows) {
+    const currentBalance = toSafeInt(w.balance);
+    const expectedBalance = expectedById.has(w.id) ? Math.round(expectedById.get(w.id)) : currentBalance;
+    const safeExpected = Number.isSafeInteger(expectedBalance) ? expectedBalance : currentBalance;
+    const changed = safeExpected !== currentBalance;
+
+    if (changed) {
+      changes.push({
+        id: w.id,
+        name: w.name,
+        previousBalance: currentBalance,
+        balance: safeExpected,
+      });
+    }
+
+    if (changed || forceUpdateTimestamp) {
+      statements.push(
+        db.prepare('UPDATE wallets SET balance = ?, updated_at = ? WHERE id = ? AND user_id = ?')
+          .bind(safeExpected, nowIso, w.id, userId)
+      );
+    }
+
+    if (w.is_archived === 0) {
+      activeWallets.push({
+        id: w.id,
+        name: w.name,
+        type: w.type,
+        balance: safeExpected,
+        updated_at: changed || forceUpdateTimestamp ? nowIso : (w.updated_at || null),
+      });
+    }
+  }
+
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+
+  const totalBalance = activeWallets.reduce((sum, w) => sum + w.balance, 0);
+  return {
+    wallets: activeWallets,
+    totalBalance,
+    updatedCount: changes.length,
+    changes,
+    reconciledAt: nowIso,
+  };
 }
 
 export async function validateAndNormalizeTxPayload(db, body, userId) {

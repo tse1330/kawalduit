@@ -23,7 +23,7 @@ export default function SyncStatusIndicator({
   const activeBars = effectiveOffline ? 1 : network.bars;
   const signalColor = effectiveOffline ? '#EF4444' : network.color;
   const isSlow = !effectiveOffline && network.tier === 'slow';
-  const showSyncing = isSyncing && pendingCount > 0;
+  const showSyncing = isSyncing;
   const displayCount = pendingCount;
 
   const statusText = effectiveOffline
@@ -141,12 +141,12 @@ export default function SyncStatusIndicator({
         {signalMeta && (
           <p className="mt-1 text-[10px] opacity-70">{signalMeta}</p>
         )}
-        {!effectiveOffline && displayCount > 0 && (
+        {!effectiveOffline && (
           <button
             type="button"
             onClick={() => onSync?.()}
             disabled={showSyncing}
-            className="pixel-btn-sm kd-accent-btn mt-2 px-2.5 py-1.5 font-bold disabled:opacity-60"
+            className="pixel-btn-sm kd-accent-btn mt-2 w-full px-2.5 py-1.5 font-bold disabled:opacity-60"
           >
             {showSyncing ? 'Menyinkronkan...' : 'Sync Sekarang'}
           </button>

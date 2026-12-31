@@ -122,6 +122,7 @@ async function request(url, options = {}) {
   let res;
   try {
     res = await fetch(url, {
+      cache: 'no-store',
       ...restOptions,
       credentials: 'same-origin',
       headers: {
@@ -317,6 +318,17 @@ export function deleteWallet(walletId) {
   return request(`/api/wallets/${walletId}`, {
     method: 'DELETE',
   });
+}
+
+export async function reconcileWallets() {
+  const data = await request('/api/wallets/reconcile', {
+    method: 'POST',
+  });
+  await writeCache(cacheKey('wallets'), {
+    wallets: data?.wallets || [],
+    totalBalance: data?.totalBalance ?? 0,
+  });
+  return data;
 }
 
 export function fetchTransactions(filters = {}) {

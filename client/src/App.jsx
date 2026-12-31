@@ -22,6 +22,7 @@ import {
   hasOfflineSession,
   isApiOffline,
   isNetworkError,
+  reconcileWallets,
   saveBudget,
   setAuthSession,
   setUnauthorizedHandler,
@@ -422,13 +423,13 @@ function Dashboard({
 
   const dismissBudgetAlerts = useCallback(() => setBudgetAlerts([]), []);
 
-  const syncOfflineTransactions = useCallback(async () => {
+  const syncOfflineTransactions = useCallback(async ({ forcePull = false } = {}) => {
     if (syncingRef.current || !navigator.onLine) return;
     syncingRef.current = true;
     let startedSync = false;
     try {
       const queue = await listOfflineTransactions(username);
-      if (queue.length === 0) return;
+      if (queue.length === 0 && !forcePull) return;
       startedSync = true;
       setSyncingCount(queue.length);
       setIsSyncing(true);
@@ -484,17 +485,23 @@ function Dashboard({
     const handleOffline = () => setIsOffline(true);
     const handleOnline = () => {
       setIsOffline(false);
-      void syncOfflineTransactions();
-      void refreshAll();
+      void syncOfflineTransactions({ forcePull: true });
+    };
+    const handleVisibilityResume = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void syncOfflineTransactions({ forcePull: true });
+      }
     };
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityResume);
     if (navigator.onLine) void syncOfflineTransactions();
     return () => {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityResume);
     };
-  }, [syncOfflineTransactions, refreshAll]);
+  }, [syncOfflineTransactions]);
 
   const handleFilterChange = useCallback((patch) => {
     setFilters((prev) => ({ ...prev, ...patch }));
@@ -615,7 +622,24 @@ function Dashboard({
     [onSelectTheme, showThemeToast]
   );
 
-  const handleSyncClick = useCallback(() => void syncOfflineTransactions(), [syncOfflineTransactions]);
+  const handleSyncClick = useCallback(async () => {
+    await syncOfflineTransactions({ forcePull: true });
+    if (!isApiOffline()) showToast('Data tersinkron dengan D1');
+  }, [syncOfflineTransactions, showToast]);
+
+  const handleReconcileWallets = useCallback(async () => {
+    const result = await reconcileWallets();
+    if (Array.isArray(result?.wallets)) {
+      setWallets(result.wallets);
+    }
+    await refreshAll();
+    const updatedCount = Number(result?.updatedCount || 0);
+    showToast(
+      updatedCount > 0
+        ? `${updatedCount} saldo dompet diperbarui`
+        : 'Semua saldo dompet sudah konsisten'
+    );
+  }, [refreshAll, showToast]);
 
   const isDeficit = Math.round(Number(summary?.netCashflow) || 0) < 0;
 
@@ -900,6 +924,7 @@ function Dashboard({
                   onEditAccount={handleEditUsername}
                   onOpenPinSecurity={handleOpenPinSecurity}
                   onOpenAdmin={handleOpenAdmin}
+                  onReconcileWallets={handleReconcileWallets}
                 />
               );
             case 'pin-security':

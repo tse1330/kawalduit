@@ -1,4 +1,4 @@
-import { jsonResponse } from '../../shared/d1.js';
+import { jsonResponse, reconcileUserWallets } from '../../shared/d1.js';
 
 function pad(n) {
   return String(n).padStart(2, '0');
@@ -38,8 +38,9 @@ export async function onRequestGet({ request, env, data }) {
   const startKey = formatDateKey(startDate);
   const endKey = formatDateKey(endDate);
 
-  const [balanceRes, totalsRes, categoriesRes, budgetCategoriesRes, dailyRes] = await env.DB.batch([
-    env.DB.prepare('SELECT COALESCE(SUM(balance), 0) AS totalBalance FROM wallets WHERE user_id = ? AND COALESCE(is_archived, 0) = 0').bind(userId),
+  const reconciled = await reconcileUserWallets(env.DB, userId);
+
+  const [totalsRes, categoriesRes, budgetCategoriesRes, dailyRes] = await env.DB.batch([
     env.DB.prepare(`
       SELECT type, COALESCE(SUM(amount), 0) AS total
       FROM transactions
@@ -86,7 +87,7 @@ export async function onRequestGet({ request, env, data }) {
     `).bind(userId, startKey, endKey),
   ]);
 
-  const totalBalance = balanceRes.results[0]?.totalBalance ?? 0;
+  const totalBalance = reconciled.totalBalance ?? 0;
 
   let income = 0;
   let expense = 0;
